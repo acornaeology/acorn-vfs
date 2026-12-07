@@ -1801,8 +1801,8 @@
     },
     {
       "addr": 42905,
-      "name": "call_pointer_command",
-      "title": "Call the pointer command handler",
+      "name": "call_cmd_handler",
+      "title": "Call a pointer or video command handler",
       "description": "JMP (zp_cmd_handler)."
     },
     {
@@ -2034,6 +2034,24 @@
       }
     },
     {
+      "addr": 44861,
+      "name": "pointer_off",
+      "title": "Turn the pointer driver off",
+      "description": "If the driver is on, disable the user VIA CB1 and CB2 interrupts, remove the pointer from the screen and mark the driver off."
+    },
+    {
+      "addr": 45090,
+      "name": "hide_pointer",
+      "title": "Remove the pointer from the screen",
+      "description": "If it is drawn, clear ptr_visible and erase it. ACCCON bit 2 (X) is\nset to match bit 1 (E) meanwhile, so that the CPU reaches the same\nscreen memory (main or shadow) as the VDU drivers."
+    },
+    {
+      "addr": 45125,
+      "name": "move_pointer",
+      "title": "Redraw the pointer if it has moved",
+      "description": "If ptr_x or ptr_y differ from where the pointer was last drawn, erase\nit and draw it at the new position."
+    },
+    {
       "addr": 45539,
       "name": "pointer_leave",
       "title": "Leave the pointer driver context",
@@ -2053,10 +2071,65 @@
       "description": "Swap the driver's &0900-&0932 in from private workspace, save the\nuser's zero page &84-&90 and put the driver's &8E and &8F in place.\npointer_leave undoes this."
     },
     {
+      "addr": 46619,
+      "name": "pointer_poll_tick",
+      "title": "Service &15: 100 Hz poll",
+      "description": "Every fifth call, count down video_timeout until it goes negative. Then,\nif the pointer driver is on, check the buttons and redraw the pointer\nif it is shown and has moved. Decrement Y, the count of polling\nrequests, and claim the call if it reaches 0.",
+      "on_entry": {
+        "y": "polling requests outstanding"
+      }
+    },
+    {
+      "addr": 46683,
+      "name": "detect_pointer_device",
+      "title": "Identify the pointing device wiring",
+      "description": "Return ptr_device in X, first trying to identify it from user VIA\nport B if it is not yet known. If any of PB5-PB7 is low, it is type\n7 (buttons on PB5-PB7). If they are all high but PB3 or PB4 is low,\nit is type 0 (buttons on PB0-PB2). If none is low the type is left\nunknown and 7 is used for now.",
+      "on_exit": {
+        "x": "0 or 7"
+      }
+    },
+    {
+      "addr": 46718,
+      "name": "check_pointer_buttons",
+      "title": "Turn button presses into keypresses",
+      "description": "Read the buttons (active low). When a new combination has been read\nthe same on two successive polls and a button is pressed, insert a\ncharacter into the keyboard buffer: CR for the first button, the\ncharacter that TAB produces (OSBYTE &DB) for the second, and &C0 for\nthe third. Holding a button does not repeat it."
+    },
+    {
+      "addr": 46804,
+      "name": "swap_pointer_position",
+      "title": "Exchange the pointer position bytes",
+      "description": "Exchange &0904-&090A with the seven bytes at (&84), the private copy, so that the interrupt handler can update the position whether or not the driver block is swapped in."
+    },
+    {
       "addr": 46821,
       "name": "swap_video_state",
       "title": "Exchange the video state bytes",
       "description": "Exchange video_state (&0933-&093A) with the copy at offset &73 of the\nthird page of VFS private workspace."
+    },
+    {
+      "addr": 46852,
+      "name": "parse_number16",
+      "title": "Parse a 16-bit decimal number",
+      "description": "Skip spaces and commas, then read a decimal number from\n(zp_tmp_ptr),Y up to a space, comma or CR. C is set if there are no\ndigits, a non-digit, or a value over 65535. parse_scratch is\npreserved.",
+      "on_entry": {
+        "y": "offset"
+      },
+      "on_exit": {
+        "a": "low byte (also zp_number_value)",
+        "x": "high byte",
+        "y": "offset of the terminator",
+        "c": "set on error"
+      }
+    },
+    {
+      "addr": 47114,
+      "name": "video_star_command",
+      "title": "Run a videodisc player *command",
+      "description": "Called from fscv_star_command with the command line at X,Y. Match it\nagainst tbl_video_commands as service_pointer_hooks does (with an\noptional \"LV\" prefix; the name may also end at a '\"'). If it is not\none, return. Otherwise swap the video state in; unless the command\nis *RESET, wait for any pending search to finish, read the player's\nreply and clear fcode_buffer. Then run the handler with frame_retries\n0, swap the state back and return to fscv_star_command's caller,\nclaiming the command.\n\nThe same mistake as in service_pointer_hooks increments the low byte\nof zp_tmp_ptr where the high byte is meant.",
+      "on_entry": {
+        "x": "command line address low",
+        "y": "command line address high"
+      }
     }
   ],
   "banners": [
@@ -2445,6 +2518,40 @@
       "align": "before_label"
     },
     {
+      "addr": 44908,
+      "name": "star_trackerball",
+      "title": "*MOUSE and *TRACKERBALL [0|1]",
+      "description": "With no argument or an odd one, turn the pointer driver on; with an\neven one, turn it off. Turning it on needs IRQ1V, raising \"IRQ already\nindirected\" if another program had it at reset. It sets up the user\nVIA (port B all inputs, CB1 and CB2 interrupting on a negative edge,\nlatching off), enables the CB1 and CB2 interrupts, marks the device\nas not yet identified and the pointer hidden, puts the pointer at\n(640,512) and sets the boundaries to &7F7F and 0.",
+      "align": "before_label"
+    },
+    {
+      "addr": 45018,
+      "name": "star_pointer",
+      "title": "*POINTER [0|1|2]",
+      "description": "Bit 0 of the argument (1 if there is none) shows the pointer, or\nhides it if clear. Bit 1 disables the user VIA CB1 and CB2 interrupts\nso the pointer stops moving (\"hide & halt\" in *HELP for 2); otherwise\nthey are enabled. Showing needs the driver to be on.",
+      "align": "before_label"
+    },
+    {
+      "addr": 46790,
+      "title": "Pointing device bit masks",
+      "description": "Indexed by ptr_device (0 or 7) from each label. tbl_device_masks:\nall buttons (&07 or &E0); +1: the button for CR (&01 or &20); +2:\nthe button for TAB (&02 or &40); +3: the button for &C0 (&04 or &80);\n+4: Y direction (&10 or &04); +5: X direction (&08 or &01). The first\nbyte, &18, is not used.",
+      "align": "before_label"
+    },
+    {
+      "addr": 47003,
+      "name": "star_tmax",
+      "title": "*TMAX <x>,<y>",
+      "description": "Set the pointer boundaries returned by ADVAL(5) and ADVAL(6), rounded\ndown to a multiple of 4, and force the pointer to be redrawn.",
+      "align": "before_label"
+    },
+    {
+      "addr": 47052,
+      "name": "star_tset",
+      "title": "*TSET <x>,<y>",
+      "description": "Move the pointer. X is limited to 0-&4FC and Y to 0-&3FC: a value\nwith a high byte of &80 or more becomes 0, and any other value\nbeyond the range becomes the maximum. Both are rounded down to a\nmultiple of 4.",
+      "align": "before_label"
+    },
+    {
       "addr": 47273,
       "name": "tbl_video_commands",
       "title": "Videodisc player command table",
@@ -2550,23 +2657,23 @@
     "ind3v": 564,
     "l0291": 657,
     "tube_entry": 1030,
-    "l0900": 2304,
+    "ptr_bounds": 2304,
     "l0901": 2305,
     "l0902": 2306,
     "l0903": 2307,
-    "l0904": 2308,
+    "ptr_x": 2308,
     "l0905": 2309,
-    "l0906": 2310,
+    "ptr_y": 2310,
     "l0907": 2311,
     "ptr_screen_mode": 2312,
-    "l0909": 2313,
-    "l090a": 2314,
+    "ptr_visible": 2313,
+    "ptr_device": 2314,
     "l090b": 2315,
-    "l090c": 2316,
-    "l090d": 2317,
-    "l090e": 2318,
+    "ptr_buttons_sample": 2316,
+    "ptr_buttons_changed": 2317,
+    "ptr_drawn_x": 2318,
     "l090f": 2319,
-    "l0910": 2320,
+    "ptr_drawn_y": 2320,
     "l0911": 2321,
     "l0912": 2322,
     "l0913": 2323,
@@ -2575,37 +2682,29 @@
     "l0916": 2326,
     "l0917": 2327,
     "ext_vector_table_ptr": 2331,
-    "l091c": 2332,
     "saved_bytev_ext": 2333,
-    "l091e": 2334,
-    "l091f": 2335,
     "irq1v_in_use": 2339,
     "ptr_saved_8e": 2340,
     "l0925": 2341,
     "ptr_saved_user_zp": 2342,
-    "l0932": 2354,
+    "ptr_saved_acccon": 2354,
     "video_state": 2355,
     "play_start_frame": 2359,
     "l0938": 2360,
     "frame_retries": 2361,
     "search_pending": 2362,
-    "l093b": 2363,
+    "parse_scratch": 2363,
     "l093c": 2364,
     "l093d": 2365,
     "l093e": 2366,
-    "l0d92": 3474,
+    "pointer_enabled": 3474,
     "video_timeout": 3475,
     "l0d94": 3476,
     "poll_prescaler": 3477,
-    "l0d96": 3478,
+    "reset_cleared_0d96": 3478,
     "saved_bytev": 3479,
-    "l0d98": 3480,
     "irq1v_stub": 3481,
-    "l0d9a": 3482,
-    "l0d9b": 3483,
-    "l0d9c": 3484,
     "saved_irq1v": 3485,
-    "l0d9e": 3486,
     "rom_wksp_table": 3568,
     "fsm_sector_0": 49152,
     "fsm_s0_pre_disc_size": 49403,
@@ -2708,7 +2807,7 @@
     "wksp_cmd_tail": 49878,
     "wksp_saved_acccon": 49879,
     "wksp_config_flags": 49880,
-    "lc2d9": 49881,
+    "wksp_error_in_progress": 49881,
     "wksp_alt_csd_sector": 49918,
     "wksp_csd_name": 49920,
     "wksp_lib_name": 49930,
@@ -2838,9 +2937,8 @@
     "cube_tube_status": 65277,
     "mos_ext_vector_irq1v": 65286,
     "mos_ext_vector_bytev": 65295,
-    "lff4e": 65358,
+    "mos_ext_vector_ind3v": 65358,
     "mos_default_vector_table_ptr": 65463,
-    "lffb8": 65464,
     "osrdsc": 65465,
     "vduchr": 65468,
     "oseven": 65471,
@@ -3345,6 +3443,41 @@
       "description": "MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations."
     },
     {
+      "addr": 2304,
+      "name": "ptr_bounds",
+      "length": 4,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w",
+        "b"
+      ],
+      "description": "Pointer boundaries set by *TMAX: X (&0900-&0901) and Y (&0902-&0903), read by ADVAL(5) and ADVAL(6)."
+    },
+    {
+      "addr": 2308,
+      "name": "ptr_x",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w",
+        "b"
+      ],
+      "description": "Pointer X coordinate, 0-&4FC in steps of 4; ADVAL(7)."
+    },
+    {
+      "addr": 2310,
+      "name": "ptr_y",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer Y coordinate, 0-&3FC in steps of 4; ADVAL(8)."
+    },
+    {
       "addr": 2312,
       "name": "ptr_screen_mode",
       "length": 1,
@@ -3354,6 +3487,72 @@
         "w"
       ],
       "description": "Screen mode (0-7) when the current pointer *command was issued."
+    },
+    {
+      "addr": 2313,
+      "name": "ptr_visible",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Nonzero while the pointer is drawn on the screen."
+    },
+    {
+      "addr": 2314,
+      "name": "ptr_device",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointing device wiring: 0 or 7, an index into tbl_device_masks; &FF until it has been detected."
+    },
+    {
+      "addr": 2316,
+      "name": "ptr_buttons_sample",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Button bits read at the last 100 Hz poll."
+    },
+    {
+      "addr": 2317,
+      "name": "ptr_buttons_changed",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "New button bits waiting to be confirmed by a second identical reading; 0 when there are none."
+    },
+    {
+      "addr": 2318,
+      "name": "ptr_drawn_x",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer X coordinate at which the pointer was last drawn."
+    },
+    {
+      "addr": 2320,
+      "name": "ptr_drawn_y",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer Y coordinate at which the pointer was last drawn."
     },
     {
       "addr": 2331,
@@ -3412,6 +3611,17 @@
       "description": "The user's zero page &84-&90 while the pointer driver is using it."
     },
     {
+      "addr": 2354,
+      "name": "ptr_saved_acccon",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "ACCCON saved while the pointer is drawn or erased."
+    },
+    {
       "addr": 2355,
       "name": "video_state",
       "length": 4,
@@ -3457,6 +3667,29 @@
       "description": "Nonzero while a frame search started by *SEARCH or *FRAME has not been seen to finish."
     },
     {
+      "addr": 2363,
+      "name": "parse_scratch",
+      "length": 4,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w",
+        "b"
+      ],
+      "description": "Working value for parse_number16, saved on the stack and restored around each use."
+    },
+    {
+      "addr": 3474,
+      "name": "pointer_enabled",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "&FF while *MOUSE or *TRACKERBALL has the pointer driver on, 0 when it is off."
+    },
+    {
       "addr": 3475,
       "name": "video_timeout",
       "length": 2,
@@ -3477,6 +3710,17 @@
         "w"
       ],
       "description": "Counts 100 Hz service calls from 4 down, so that video_timeout is decremented on every fifth."
+    },
+    {
+      "addr": 3478,
+      "name": "reset_cleared_0d96",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Cleared at reset; nothing else in VFS uses it."
     },
     {
       "addr": 3479,
@@ -4615,6 +4859,17 @@
         "w"
       ],
       "description": "Bit 6 of the VFS configuration byte in CMOS RAM (0 or &40), copied at reset; the drive-selection code consults it when the current drive is unset."
+    },
+    {
+      "addr": 49881,
+      "name": "wksp_error_in_progress",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Set (to &C6) while an error message is being built and cleared by fs_call_exit. Nothing in VFS reads it."
     },
     {
       "addr": 49918,
@@ -12066,12 +12321,12 @@
         217,
         194
       ],
-      "comment_inline": "Save OSBYTE number for the SPOOL check",
+      "comment_inline": "Flag an error in progress (the value is not used)",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lc2d9",
+      "operand": "wksp_error_in_progress",
       "target": 49881,
-      "target_label": "lc2d9"
+      "target_label": "wksp_error_in_progress"
     },
     {
       "addr": 33719,
@@ -41033,9 +41288,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0d96",
+      "operand": "reset_cleared_0d96",
       "target": 3478,
-      "target_label": "l0d96"
+      "target_label": "reset_cleared_0d96"
     },
     {
       "addr": 37739,
@@ -41046,9 +41301,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0d92",
+      "operand": "pointer_enabled",
       "target": 3474,
-      "target_label": "l0d92"
+      "target_label": "pointer_enabled"
     },
     {
       "addr": 37742,
@@ -41167,9 +41422,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lffb8",
-      "target": 65464,
-      "target_label": "lffb8"
+      "operand": "mos_default_vector_table_ptr + 1",
+      "expr": {
+        "text": "mos_default_vector_table_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "mos_default_vector_table_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 65464
     },
     {
       "addr": 37766,
@@ -41404,9 +41671,21 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l091c",
-      "target": 2332,
-      "target_label": "l091c"
+      "operand": "ext_vector_table_ptr + 1",
+      "expr": {
+        "text": "ext_vector_table_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ext_vector_table_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2332
     },
     {
       "addr": 37804,
@@ -41457,9 +41736,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d98",
-      "target": 3480,
-      "target_label": "l0d98"
+      "operand": "saved_bytev + 1",
+      "expr": {
+        "text": "saved_bytev + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "saved_bytev"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3480
     },
     {
       "addr": 37816,
@@ -41620,9 +41911,21 @@
       "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l091e",
-      "target": 2334,
-      "target_label": "l091e"
+      "operand": "saved_bytev_ext + 1",
+      "expr": {
+        "text": "saved_bytev_ext + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "saved_bytev_ext"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2334
     },
     {
       "addr": 37841,
@@ -41689,9 +41992,21 @@
       "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l091f",
-      "target": 2335,
-      "target_label": "l091f"
+      "operand": "saved_bytev_ext + 2",
+      "expr": {
+        "text": "saved_bytev_ext + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "saved_bytev_ext"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2335
     },
     {
       "addr": 37851,
@@ -41795,9 +42110,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d9e",
-      "target": 3486,
-      "target_label": "l0d9e"
+      "operand": "saved_irq1v + 1",
+      "expr": {
+        "text": "saved_irq1v + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "saved_irq1v"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3486
     },
     {
       "addr": 37872,
@@ -41843,9 +42170,21 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l0d9a",
-      "target": 3482,
-      "target_label": "l0d9a"
+      "operand": "irq1v_stub + 1",
+      "expr": {
+        "text": "irq1v_stub + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "irq1v_stub"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3482
     },
     {
       "addr": 37882,
@@ -41866,9 +42205,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d9b",
-      "target": 3483,
-      "target_label": "l0d9b"
+      "operand": "irq1v_stub + 2",
+      "expr": {
+        "text": "irq1v_stub + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "irq1v_stub"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3483
     },
     {
       "addr": 37887,
@@ -41890,9 +42241,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d9c",
-      "target": 3484,
-      "target_label": "l0d9c"
+      "operand": "irq1v_stub + 3",
+      "expr": {
+        "text": "irq1v_stub + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "irq1v_stub"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3484
     },
     {
       "addr": 37892,
@@ -46076,9 +46439,9 @@
       "comment_inline": "Let the video commands try first",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb80a",
+      "operand": "video_star_command",
       "target": 47114,
-      "target_label": "sub_cb80a"
+      "target_label": "video_star_command"
     },
     {
       "addr": 38415,
@@ -56372,9 +56735,9 @@
       "comment_inline": "Clear &C2D9",
       "type": "code",
       "mnemonic": "stz",
-      "operand": "lc2d9",
+      "operand": "wksp_error_in_progress",
       "target": 49881,
-      "target_label": "lc2d9"
+      "target_label": "wksp_error_in_progress"
     },
     {
       "addr": 39947,
@@ -74071,9 +74434,9 @@
       "comment_inline": "Yes: update the pointer",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb61b",
+      "operand": "pointer_poll_tick",
       "target": 46619,
-      "target_label": "cb61b"
+      "target_label": "pointer_poll_tick"
     },
     {
       "addr": 42744,
@@ -75172,9 +75535,9 @@
       "comment_inline": "Run the command",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "call_pointer_command",
+      "operand": "call_cmd_handler",
       "target": 42905,
-      "target_label": "call_pointer_command"
+      "target_label": "call_cmd_handler"
     },
     {
       "addr": 42895,
@@ -75254,7 +75617,7 @@
         0
       ],
       "labels": [
-        "call_pointer_command"
+        "call_cmd_handler"
       ],
       "comment_inline": "Jump to the handler",
       "xref_summaries": [
@@ -83891,9 +84254,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb704",
+      "operand": "parse_number16",
       "target": 46852,
-      "target_label": "sub_cb704"
+      "target_label": "parse_number16"
     },
     {
       "addr": 44854,
@@ -83958,8 +84321,9 @@
         13
       ],
       "labels": [
-        "loop_caf3d"
+        "pointer_off"
       ],
+      "comment_inline": "Driver on?",
       "xref_summaries": [
         "&af3d referenced 1 time by &af82"
       ],
@@ -83971,9 +84335,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0d92",
+      "operand": "pointer_enabled",
       "target": 3474,
-      "target_label": "l0d92"
+      "target_label": "pointer_enabled"
     },
     {
       "addr": 44864,
@@ -83981,11 +84345,12 @@
         240,
         11
       ],
+      "comment_inline": "No: nothing to do",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_41",
+      "operand": "pointer_off_return",
       "target": 44877,
-      "target_label": "return_41"
+      "target_label": "pointer_off_return"
     },
     {
       "addr": 44866,
@@ -83993,6 +84358,7 @@
         169,
         24
       ],
+      "comment_inline": "Disable CB1 and CB2 interrupts",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&18"
@@ -84017,11 +84383,12 @@
         34,
         176
       ],
+      "comment_inline": "Remove the pointer",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cb022",
+      "operand": "hide_pointer",
       "target": 45090,
-      "target_label": "cb022"
+      "target_label": "hide_pointer"
     },
     {
       "addr": 44874,
@@ -84030,11 +84397,12 @@
         146,
         13
       ],
+      "comment_inline": "Driver off",
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0d92",
+      "operand": "pointer_enabled",
       "target": 3474,
-      "target_label": "l0d92"
+      "target_label": "pointer_enabled"
     },
     {
       "addr": 44877,
@@ -84042,7 +84410,7 @@
         96
       ],
       "labels": [
-        "return_41"
+        "pointer_off_return"
       ],
       "xref_summaries": [
         "&af4d referenced 2 times by &af40, &af87"
@@ -84068,8 +84436,9 @@
         177
       ],
       "labels": [
-        "loop_caf4e"
+        "irq_indirected_error"
       ],
+      "comment_inline": "Restore the user's zero page",
       "xref_summaries": [
         "&af4e referenced 1 time by &af8c"
       ],
@@ -84092,6 +84461,7 @@
         38,
         131
       ],
+      "comment_inline": "\"IRQ already indirected\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -84161,6 +84531,7 @@
         89,
         174
       ],
+      "comment_inline": "Skip spaces and commas",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_separators",
@@ -84173,6 +84544,7 @@
         177,
         168
       ],
+      "comment_inline": "Argument",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -84185,6 +84557,7 @@
         201,
         13
       ],
+      "comment_inline": "None: turn on",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -84197,9 +84570,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "caf84",
+      "operand": "pointer_on",
       "target": 44932,
-      "target_label": "caf84"
+      "target_label": "pointer_on"
     },
     {
       "addr": 44920,
@@ -84208,11 +84581,12 @@
         4,
         183
       ],
+      "comment_inline": "Parse it",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb704",
+      "operand": "parse_number16",
       "target": 46852,
-      "target_label": "sub_cb704"
+      "target_label": "parse_number16"
     },
     {
       "addr": 44923,
@@ -84220,11 +84594,12 @@
         144,
         3
       ],
+      "comment_inline": "Valid",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "caf80",
+      "operand": "trackerball_check_on",
       "target": 44928,
-      "target_label": "caf80"
+      "target_label": "trackerball_check_on"
     },
     {
       "addr": 44925,
@@ -84233,11 +84608,12 @@
         198,
         183
       ],
+      "comment_inline": "\"Bad number\"",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb7c6",
+      "operand": "pointer_bad_number",
       "target": 47046,
-      "target_label": "cb7c6"
+      "target_label": "pointer_bad_number"
     },
     {
       "addr": 44928,
@@ -84246,8 +84622,9 @@
         1
       ],
       "labels": [
-        "caf80"
+        "trackerball_check_on"
       ],
+      "comment_inline": "Even?",
       "xref_summaries": [
         "&af80 referenced 1 time by &af7b"
       ],
@@ -84267,11 +84644,12 @@
         240,
         185
       ],
+      "comment_inline": "Yes: turn off",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "loop_caf3d",
+      "operand": "pointer_off",
       "target": 44861,
-      "target_label": "loop_caf3d"
+      "target_label": "pointer_off"
     },
     {
       "addr": 44932,
@@ -84281,8 +84659,9 @@
         13
       ],
       "labels": [
-        "caf84"
+        "pointer_on"
       ],
+      "comment_inline": "Already on?",
       "xref_summaries": [
         "&af84 referenced 1 time by &af76"
       ],
@@ -84294,9 +84673,9 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "l0d92",
+      "operand": "pointer_enabled",
       "target": 3474,
-      "target_label": "l0d92"
+      "target_label": "pointer_enabled"
     },
     {
       "addr": 44935,
@@ -84304,11 +84683,12 @@
         208,
         196
       ],
+      "comment_inline": "Yes: return",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_41",
+      "operand": "pointer_off_return",
       "target": 44877,
-      "target_label": "return_41"
+      "target_label": "pointer_off_return"
     },
     {
       "addr": 44937,
@@ -84317,6 +84697,7 @@
         35,
         9
       ],
+      "comment_inline": "IRQ1V ours?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "irq1v_in_use",
@@ -84329,11 +84710,12 @@
         208,
         192
       ],
+      "comment_inline": "No: \"IRQ already indirected\"",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_caf4e",
+      "operand": "irq_indirected_error",
       "target": 44878,
-      "target_label": "loop_caf4e"
+      "target_label": "irq_indirected_error"
     },
     {
       "addr": 44942,
@@ -84342,11 +84724,12 @@
         13,
         9
       ],
+      "comment_inline": "No new button bits",
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l090d",
+      "operand": "ptr_buttons_changed",
       "target": 2317,
-      "target_label": "l090d"
+      "target_label": "ptr_buttons_changed"
     },
     {
       "addr": 44945,
@@ -84355,17 +84738,19 @@
         9,
         9
       ],
+      "comment_inline": "Pointer not drawn",
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l0909",
+      "operand": "ptr_visible",
       "target": 2313,
-      "target_label": "l0909"
+      "target_label": "ptr_visible"
     },
     {
       "addr": 44948,
       "bytes": [
         202
       ],
+      "comment_inline": "X=&FF",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -84376,11 +84761,12 @@
         146,
         13
       ],
+      "comment_inline": "Driver on",
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l0d92",
+      "operand": "pointer_enabled",
       "target": 3474,
-      "target_label": "l0d92"
+      "target_label": "pointer_enabled"
     },
     {
       "addr": 44952,
@@ -84389,11 +84775,12 @@
         10,
         9
       ],
+      "comment_inline": "Device not yet identified",
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l090a",
+      "operand": "ptr_device",
       "target": 2314,
-      "target_label": "l090a"
+      "target_label": "ptr_device"
     },
     {
       "addr": 44955,
@@ -84402,6 +84789,7 @@
         108,
         254
       ],
+      "comment_inline": "CB1 and CB2: negative edge, interrupt",
       "type": "code",
       "mnemonic": "lda",
       "operand": "user_via_pcr",
@@ -84438,6 +84826,7 @@
         107,
         254
       ],
+      "comment_inline": "Port B latching off",
       "type": "code",
       "mnemonic": "lda",
       "operand": "user_via_acr",
@@ -84474,7 +84863,7 @@
         169,
         152
       ],
-      "comment_inline": "A=&FF: no additional tracks",
+      "comment_inline": "Enable CB1 and CB2 interrupts",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&98"
@@ -84499,7 +84888,7 @@
         169,
         0
       ],
-      "comment_inline": "A=0: no partial sectors",
+      "comment_inline": "Port B all inputs",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -84525,9 +84914,9 @@
         128
       ],
       "labels": [
-        "set_format_sector_id"
+        "pointer_init_position"
       ],
-      "comment_inline": "Clear sector position counter",
+      "comment_inline": "X = &0280 (640)",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&80"
@@ -84542,9 +84931,9 @@
       "comment_inline": "Store in NMI workspace",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 44986,
@@ -84575,6 +84964,7 @@
         169,
         0
       ],
+      "comment_inline": "Y = &0200 (512)",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -84588,9 +84978,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 44996,
@@ -84621,6 +85011,7 @@
         169,
         127
       ],
+      "comment_inline": "Boundaries X = &7F7F",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&7f"
@@ -84634,9 +85025,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0900",
+      "operand": "ptr_bounds",
       "target": 2304,
-      "target_label": "l0900"
+      "target_label": "ptr_bounds"
     },
     {
       "addr": 45006,
@@ -84657,6 +85048,7 @@
         169,
         0
       ],
+      "comment_inline": "Y = 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -84692,6 +85084,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -84718,6 +85111,7 @@
         89,
         174
       ],
+      "comment_inline": "Skip spaces and commas",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_separators",
@@ -84730,6 +85124,7 @@
         177,
         168
       ],
+      "comment_inline": "Argument",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -84742,6 +85137,7 @@
         201,
         13
       ],
+      "comment_inline": "None?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -84754,9 +85150,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cafea",
+      "operand": "pointer_parse_arg",
       "target": 45034,
-      "target_label": "cafea"
+      "target_label": "pointer_parse_arg"
     },
     {
       "addr": 45030,
@@ -84764,6 +85160,7 @@
         169,
         1
       ],
+      "comment_inline": "Yes: 1, show",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#1"
@@ -84774,11 +85171,12 @@
         208,
         8
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "caff2",
+      "operand": "pointer_set_mode",
       "target": 45042,
-      "target_label": "caff2"
+      "target_label": "pointer_set_mode"
     },
     {
       "addr": 45034,
@@ -84788,8 +85186,9 @@
         183
       ],
       "labels": [
-        "cafea"
+        "pointer_parse_arg"
       ],
+      "comment_inline": "Parse it",
       "xref_summaries": [
         "&afea referenced 1 time by &afe4"
       ],
@@ -84801,9 +85200,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb704",
+      "operand": "parse_number16",
       "target": 46852,
-      "target_label": "sub_cb704"
+      "target_label": "parse_number16"
     },
     {
       "addr": 45037,
@@ -84811,11 +85210,12 @@
         144,
         3
       ],
+      "comment_inline": "Valid",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "caff2",
+      "operand": "pointer_set_mode",
       "target": 45042,
-      "target_label": "caff2"
+      "target_label": "pointer_set_mode"
     },
     {
       "addr": 45039,
@@ -84824,11 +85224,12 @@
         198,
         183
       ],
+      "comment_inline": "\"Bad number\"",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb7c6",
+      "operand": "pointer_bad_number",
       "target": 47046,
-      "target_label": "cb7c6"
+      "target_label": "pointer_bad_number"
     },
     {
       "addr": 45042,
@@ -84837,8 +85238,9 @@
         24
       ],
       "labels": [
-        "caff2"
+        "pointer_set_mode"
       ],
+      "comment_inline": "Disable CB1 and CB2 interrupts",
       "xref_summaries": [
         "&aff2 referenced 2 times by &afe8, &afed"
       ],
@@ -84874,6 +85276,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Save the argument",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -84883,6 +85286,7 @@
         41,
         2
       ],
+      "comment_inline": "Bit 1: halt?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#2"
@@ -84893,11 +85297,12 @@
         208,
         5
       ],
+      "comment_inline": "Yes: leave them disabled",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb001",
+      "operand": "pointer_show_or_hide",
       "target": 45057,
-      "target_label": "cb001"
+      "target_label": "pointer_show_or_hide"
     },
     {
       "addr": 45052,
@@ -84905,6 +85310,7 @@
         169,
         152
       ],
+      "comment_inline": "Enable them again",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&98"
@@ -84928,8 +85334,9 @@
         104
       ],
       "labels": [
-        "cb001"
+        "pointer_show_or_hide"
       ],
+      "comment_inline": "Argument",
       "xref_summaries": [
         "&b001 referenced 1 time by &affa"
       ],
@@ -84948,6 +85355,7 @@
         41,
         1
       ],
+      "comment_inline": "Bit 0: show?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#1"
@@ -84958,11 +85366,12 @@
         240,
         28
       ],
+      "comment_inline": "No: hide",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb022",
+      "operand": "hide_pointer",
       "target": 45090,
-      "target_label": "cb022"
+      "target_label": "hide_pointer"
     },
     {
       "addr": 45062,
@@ -84971,11 +85380,12 @@
         146,
         13
       ],
+      "comment_inline": "Driver on?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0d92",
+      "operand": "pointer_enabled",
       "target": 3474,
-      "target_label": "l0d92"
+      "target_label": "pointer_enabled"
     },
     {
       "addr": 45065,
@@ -84983,11 +85393,12 @@
         240,
         22
       ],
+      "comment_inline": "No: return",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_42",
+      "operand": "pointer_return",
       "target": 45089,
-      "target_label": "return_42"
+      "target_label": "pointer_return"
     },
     {
       "addr": 45067,
@@ -84996,11 +85407,12 @@
         9,
         9
       ],
+      "comment_inline": "Already drawn?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0909",
+      "operand": "ptr_visible",
       "target": 2313,
-      "target_label": "l0909"
+      "target_label": "ptr_visible"
     },
     {
       "addr": 45070,
@@ -85008,11 +85420,12 @@
         208,
         17
       ],
+      "comment_inline": "Yes: return",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_42",
+      "operand": "pointer_return",
       "target": 45089,
-      "target_label": "return_42"
+      "target_label": "pointer_return"
     },
     {
       "addr": 45072,
@@ -85020,6 +85433,7 @@
         169,
         255
       ],
+      "comment_inline": "Draw at the current position",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&ff"
@@ -85056,11 +85470,12 @@
         4,
         9
       ],
+      "comment_inline": "Make the drawn X differ",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 45082,
@@ -85077,11 +85492,12 @@
         14,
         9
       ],
+      "comment_inline": "so that it is redrawn",
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l090e",
+      "operand": "ptr_drawn_x",
       "target": 2318,
-      "target_label": "l090e"
+      "target_label": "ptr_drawn_x"
     },
     {
       "addr": 45086,
@@ -85090,11 +85506,12 @@
         9,
         9
       ],
+      "comment_inline": "Mark the pointer drawn",
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0909",
+      "operand": "ptr_visible",
       "target": 2313,
-      "target_label": "l0909"
+      "target_label": "ptr_visible"
     },
     {
       "addr": 45089,
@@ -85102,8 +85519,9 @@
         96
       ],
       "labels": [
-        "return_42"
+        "pointer_return"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&b021 referenced 4 times by &b009, &b00e, &b025, &b063"
       ],
@@ -85136,8 +85554,9 @@
         9
       ],
       "labels": [
-        "cb022"
+        "hide_pointer"
       ],
+      "comment_inline": "Drawn?",
       "xref_summaries": [
         "&b022 referenced 2 times by &af47, &b004"
       ],
@@ -85153,9 +85572,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0909",
+      "operand": "ptr_visible",
       "target": 2313,
-      "target_label": "l0909"
+      "target_label": "ptr_visible"
     },
     {
       "addr": 45093,
@@ -85163,11 +85582,12 @@
         240,
         250
       ],
+      "comment_inline": "No: return",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_42",
+      "operand": "pointer_return",
       "target": 45089,
-      "target_label": "return_42"
+      "target_label": "pointer_return"
     },
     {
       "addr": 45095,
@@ -85176,11 +85596,12 @@
         9,
         9
       ],
+      "comment_inline": "Not any more",
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0909",
+      "operand": "ptr_visible",
       "target": 2313,
-      "target_label": "l0909"
+      "target_label": "ptr_visible"
     },
     {
       "addr": 45098,
@@ -85189,6 +85610,7 @@
         52,
         254
       ],
+      "comment_inline": "Save ACCCON",
       "type": "code",
       "mnemonic": "lda",
       "operand": "acccon",
@@ -85204,9 +85626,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0932",
+      "operand": "ptr_saved_acccon",
       "target": 2354,
-      "target_label": "l0932"
+      "target_label": "ptr_saved_acccon"
     },
     {
       "addr": 45104,
@@ -85214,6 +85636,7 @@
         41,
         251
       ],
+      "comment_inline": "Clear bit 2 (X)",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&fb"
@@ -85224,6 +85647,7 @@
         137,
         2
       ],
+      "comment_inline": "Bit 1 (E) set?",
       "type": "code",
       "mnemonic": "bit",
       "operand": "#2"
@@ -85234,11 +85658,12 @@
         240,
         2
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb038",
+      "operand": "hide_pointer_set_acccon",
       "target": 45112,
-      "target_label": "cb038"
+      "target_label": "hide_pointer_set_acccon"
     },
     {
       "addr": 45110,
@@ -85246,6 +85671,7 @@
         9,
         4
       ],
+      "comment_inline": "Yes: set X to match",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#4"
@@ -85258,8 +85684,9 @@
         254
       ],
       "labels": [
-        "cb038"
+        "hide_pointer_set_acccon"
       ],
+      "comment_inline": "CPU now sees the memory the VDU drivers use",
       "xref_summaries": [
         "&b038 referenced 1 time by &b034"
       ],
@@ -85282,6 +85709,7 @@
         64,
         178
       ],
+      "comment_inline": "Erase the pointer",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "sub_cb240",
@@ -85295,11 +85723,12 @@
         50,
         9
       ],
+      "comment_inline": "Restore ACCCON",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0932",
+      "operand": "ptr_saved_acccon",
       "target": 2354,
-      "target_label": "l0932"
+      "target_label": "ptr_saved_acccon"
     },
     {
       "addr": 45121,
@@ -85319,6 +85748,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -85330,8 +85760,9 @@
         9
       ],
       "labels": [
-        "sub_cb045"
+        "move_pointer"
       ],
+      "comment_inline": "X low changed?",
       "xref_summaries": [
         "&b045 referenced 1 time by &b649"
       ],
@@ -85343,9 +85774,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 45128,
@@ -85356,9 +85787,9 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l090e",
+      "operand": "ptr_drawn_x",
       "target": 2318,
-      "target_label": "l090e"
+      "target_label": "ptr_drawn_x"
     },
     {
       "addr": 45131,
@@ -85379,11 +85810,12 @@
         6,
         9
       ],
+      "comment_inline": "Y low changed?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 45136,
@@ -85394,9 +85826,9 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l0910",
+      "operand": "ptr_drawn_y",
       "target": 2320,
-      "target_label": "l0910"
+      "target_label": "ptr_drawn_y"
     },
     {
       "addr": 45139,
@@ -85417,6 +85849,7 @@
         5,
         9
       ],
+      "comment_inline": "X high changed?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0905",
@@ -85455,6 +85888,7 @@
         7,
         9
       ],
+      "comment_inline": "Y high changed?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0907",
@@ -85480,11 +85914,12 @@
         240,
         188
       ],
+      "comment_inline": "No: nothing to do",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_42",
+      "operand": "pointer_return",
       "target": 45089,
-      "target_label": "return_42"
+      "target_label": "pointer_return"
     },
     {
       "addr": 45157,
@@ -85496,6 +85931,7 @@
       "labels": [
         "cb065"
       ],
+      "comment_inline": "Save ACCCON",
       "xref_summaries": [
         "&b065 referenced 3 times by &b04b, &b053, &b05b"
       ],
@@ -85528,9 +85964,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0932",
+      "operand": "ptr_saved_acccon",
       "target": 2354,
-      "target_label": "l0932"
+      "target_label": "ptr_saved_acccon"
     },
     {
       "addr": 45163,
@@ -85538,6 +85974,7 @@
         41,
         251
       ],
+      "comment_inline": "Clear bit 2 (X)",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&fb"
@@ -85548,6 +85985,7 @@
         137,
         2
       ],
+      "comment_inline": "Bit 1 (E) set?",
       "type": "code",
       "mnemonic": "bit",
       "operand": "#2"
@@ -85570,6 +86008,7 @@
         9,
         4
       ],
+      "comment_inline": "Yes: set X to match",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#4"
@@ -85584,6 +86023,7 @@
       "labels": [
         "cb073"
       ],
+      "comment_inline": "CPU now sees the memory the VDU drivers use",
       "xref_summaries": [
         "&b073 referenced 1 time by &b06f"
       ],
@@ -85606,11 +86046,12 @@
         6,
         9
       ],
+      "comment_inline": "Remember the new position",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 45177,
@@ -85621,9 +86062,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0910",
+      "operand": "ptr_drawn_y",
       "target": 2320,
-      "target_label": "l0910"
+      "target_label": "ptr_drawn_y"
     },
     {
       "addr": 45180,
@@ -85660,9 +86101,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 45189,
@@ -85673,9 +86114,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l090e",
+      "operand": "ptr_drawn_x",
       "target": 2318,
-      "target_label": "l090e"
+      "target_label": "ptr_drawn_x"
     },
     {
       "addr": 45192,
@@ -85773,9 +86214,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 45210,
@@ -85786,9 +86227,9 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l0900",
+      "operand": "ptr_bounds",
       "target": 2304,
-      "target_label": "l0900"
+      "target_label": "ptr_bounds"
     },
     {
       "addr": 45213,
@@ -85991,9 +86432,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 45243,
@@ -86167,9 +86608,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 45267,
@@ -86436,9 +86877,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 45315,
@@ -87761,9 +88202,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0932",
+      "operand": "ptr_saved_acccon",
       "target": 2354,
-      "target_label": "l0932"
+      "target_label": "ptr_saved_acccon"
     },
     {
       "addr": 45535,
@@ -88148,9 +88589,9 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "l0900,y",
+      "operand": "ptr_bounds,y",
       "target": 2304,
-      "target_label": "l0900"
+      "target_label": "ptr_bounds"
     },
     {
       "addr": 45587,
@@ -88174,9 +88615,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0900,y",
+      "operand": "ptr_bounds,y",
       "target": 2304,
-      "target_label": "l0900"
+      "target_label": "ptr_bounds"
     },
     {
       "addr": 45592,
@@ -88458,7 +88899,7 @@
         96
       ],
       "labels": [
-        "return_43"
+        "return_41"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -88576,9 +89017,9 @@
       ],
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "return_43",
+      "operand": "return_41",
       "target": 45631,
-      "target_label": "return_43"
+      "target_label": "return_41"
     },
     {
       "addr": 45648,
@@ -90906,9 +91347,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_44",
+      "operand": "return_42",
       "target": 46016,
-      "target_label": "return_44"
+      "target_label": "return_42"
     },
     {
       "addr": 46014,
@@ -90928,7 +91369,7 @@
         96
       ],
       "labels": [
-        "return_44"
+        "return_42"
       ],
       "xref_summaries": [
         "&b3c0 referenced 1 time by &b3bc"
@@ -92550,6 +92991,7 @@
       "labels": [
         "bytev_handler"
       ],
+      "comment_inline": "OSBYTE &80 (ADVAL)?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&80"
@@ -92560,11 +93002,12 @@
         240,
         80
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb50a",
+      "operand": "bytev_adval",
       "target": 46346,
-      "target_label": "cb50a"
+      "target_label": "bytev_adval"
     },
     {
       "addr": 46266,
@@ -92572,8 +93015,9 @@
         72
       ],
       "labels": [
-        "cb4ba"
+        "bytev_pass_on"
       ],
+      "comment_inline": "Save A",
       "xref_summaries": [
         "&b4ba referenced 2 times by &b50e, &b512"
       ],
@@ -92597,11 +93041,24 @@
         152,
         13
       ],
+      "comment_inline": "Old BYTEV in the MOS extended vector page?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0d98",
-      "target": 3480,
-      "target_label": "l0d98"
+      "operand": "saved_bytev + 1",
+      "expr": {
+        "text": "saved_bytev + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "saved_bytev"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3480
     },
     {
       "addr": 46270,
@@ -92619,17 +93076,19 @@
         240,
         4
       ],
+      "comment_inline": "Yes: pass it on through IND3V",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb4c6",
+      "operand": "bytev_pass_via_ind3v",
       "target": 46278,
-      "target_label": "cb4c6"
+      "target_label": "bytev_pass_via_ind3v"
     },
     {
       "addr": 46274,
       "bytes": [
         104
       ],
+      "comment_inline": "Restore A",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -92640,6 +93099,7 @@
         151,
         13
       ],
+      "comment_inline": "Pass to the old BYTEV",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "(saved_bytev)",
@@ -92652,8 +93112,9 @@
         8
       ],
       "labels": [
-        "cb4c6"
+        "bytev_pass_via_ind3v"
       ],
+      "comment_inline": "Save flags",
       "xref_summaries": [
         "&b4c6 referenced 1 time by &b4c0"
       ],
@@ -92671,6 +93132,7 @@
       "bytes": [
         120
       ],
+      "comment_inline": "Disable interrupts",
       "type": "code",
       "mnemonic": "sei"
     },
@@ -92679,6 +93141,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "Save X",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -92687,6 +93150,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -92696,6 +93160,7 @@
         162,
         3
       ],
+      "comment_inline": "Save &A8-&AB",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#3"
@@ -92707,7 +93172,7 @@
         168
       ],
       "labels": [
-        "loop_cb4cc"
+        "bytev_save_zp_loop"
       ],
       "xref_summaries": [
         "&b4cc referenced 1 time by &b4d0"
@@ -92748,9 +93213,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_cb4cc",
+      "operand": "bytev_save_zp_loop",
       "target": 46284,
-      "target_label": "loop_cb4cc"
+      "target_label": "bytev_save_zp_loop"
     },
     {
       "addr": 46290,
@@ -92758,6 +93223,7 @@
         164,
         244
       ],
+      "comment_inline": "Our workspace page",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "romsel_copy",
@@ -92782,6 +93248,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "plus 3",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -92813,6 +93280,7 @@
         100,
         170
       ],
+      "comment_inline": "(zp_cmd_handler) = private block",
       "type": "code",
       "mnemonic": "stz",
       "operand": "zp_cmd_handler",
@@ -92825,6 +93293,7 @@
         160,
         91
       ],
+      "comment_inline": "Private copy of ext_vector_table_ptr",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&5b"
@@ -92846,6 +93315,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "plus &4E: IND3V's entry",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -92909,6 +93379,7 @@
         169,
         93
       ],
+      "comment_inline": "Private copy of saved_bytev_ext",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&5d"
@@ -92931,6 +93402,7 @@
         160,
         2
       ],
+      "comment_inline": "Three bytes",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#2"
@@ -92942,8 +93414,9 @@
         170
       ],
       "labels": [
-        "loop_cb4f2"
+        "bytev_copy_entry_loop"
       ],
+      "comment_inline": "Copy the old BYTEV entry into IND3V's",
       "xref_summaries": [
         "&b4f2 referenced 1 time by &b4f7"
       ],
@@ -92987,9 +93460,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_cb4f2",
+      "operand": "bytev_copy_entry_loop",
       "target": 46322,
-      "target_label": "loop_cb4f2"
+      "target_label": "bytev_copy_entry_loop"
     },
     {
       "addr": 46329,
@@ -92997,6 +93470,7 @@
         162,
         0
       ],
+      "comment_inline": "Restore &A8-&AB",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -93007,7 +93481,7 @@
         104
       ],
       "labels": [
-        "loop_cb4fb"
+        "bytev_restore_zp_loop"
       ],
       "xref_summaries": [
         "&b4fb referenced 1 time by &b501"
@@ -93059,15 +93533,16 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb4fb",
+      "operand": "bytev_restore_zp_loop",
       "target": 46331,
-      "target_label": "loop_cb4fb"
+      "target_label": "bytev_restore_zp_loop"
     },
     {
       "addr": 46339,
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -93076,6 +93551,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -93084,6 +93560,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "flags",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -93092,6 +93569,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "and A",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -93102,11 +93580,12 @@
         78,
         255
       ],
+      "comment_inline": "Enter the old BYTEV handler through IND3V",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "lff4e",
+      "operand": "mos_ext_vector_ind3v",
       "target": 65358,
-      "target_label": "lff4e"
+      "target_label": "mos_ext_vector_ind3v"
     },
     {
       "addr": 46346,
@@ -93115,8 +93594,9 @@
         9
       ],
       "labels": [
-        "cb50a"
+        "bytev_adval"
       ],
+      "comment_inline": "ADVAL(9): buttons?",
       "xref_summaries": [
         "&b50a referenced 1 time by &b4b8"
       ],
@@ -93138,9 +93618,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb52f",
+      "operand": "adval_buttons",
       "target": 46383,
-      "target_label": "cb52f"
+      "target_label": "adval_buttons"
     },
     {
       "addr": 46350,
@@ -93148,11 +93628,12 @@
         176,
         170
       ],
+      "comment_inline": "Above 9: pass on",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb4ba",
+      "operand": "bytev_pass_on",
       "target": 46266,
-      "target_label": "cb4ba"
+      "target_label": "bytev_pass_on"
     },
     {
       "addr": 46352,
@@ -93160,6 +93641,7 @@
         224,
         5
       ],
+      "comment_inline": "Below 5?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#5"
@@ -93170,17 +93652,19 @@
         144,
         166
       ],
+      "comment_inline": "Yes: pass on",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb4ba",
+      "operand": "bytev_pass_on",
       "target": 46266,
-      "target_label": "cb4ba"
+      "target_label": "bytev_pass_on"
     },
     {
       "addr": 46356,
       "bytes": [
         8
       ],
+      "comment_inline": "Save flags",
       "type": "code",
       "mnemonic": "php"
     },
@@ -93189,6 +93673,7 @@
       "bytes": [
         120
       ],
+      "comment_inline": "Disable interrupts",
       "type": "code",
       "mnemonic": "sei"
     },
@@ -93199,6 +93684,7 @@
         247,
         177
       ],
+      "comment_inline": "Swap in the driver block",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_pointer_block",
@@ -93210,6 +93696,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "Offset 2*(X-5)",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -93246,11 +93733,12 @@
         0,
         9
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0900,y",
+      "operand": "ptr_bounds,y",
       "target": 2304,
-      "target_label": "l0900"
+      "target_label": "ptr_bounds"
     },
     {
       "addr": 46369,
@@ -93275,11 +93763,12 @@
         0,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0900,y",
+      "operand": "ptr_bounds,y",
       "target": 2304,
-      "target_label": "l0900"
+      "target_label": "ptr_bounds"
     },
     {
       "addr": 46374,
@@ -93296,6 +93785,7 @@
         247,
         177
       ],
+      "comment_inline": "Swap the driver block out",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_pointer_block",
@@ -93307,6 +93797,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "Restore flags",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -93317,8 +93808,9 @@
         128
       ],
       "labels": [
-        "loop_cb52b"
+        "bytev_adval_return"
       ],
+      "comment_inline": "A=&80",
       "xref_summaries": [
         "&b52b referenced 1 time by &b54d"
       ],
@@ -93337,6 +93829,7 @@
       "bytes": [
         184
       ],
+      "comment_inline": "V clear",
       "type": "code",
       "mnemonic": "clv"
     },
@@ -93345,6 +93838,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -93354,8 +93848,9 @@
         8
       ],
       "labels": [
-        "cb52f"
+        "adval_buttons"
       ],
+      "comment_inline": "Save flags",
       "xref_summaries": [
         "&b52f referenced 1 time by &b50c"
       ],
@@ -93373,6 +93868,7 @@
       "bytes": [
         120
       ],
+      "comment_inline": "Disable interrupts",
       "type": "code",
       "mnemonic": "sei"
     },
@@ -93383,6 +93879,7 @@
         247,
         177
       ],
+      "comment_inline": "Swap in the driver block",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_pointer_block",
@@ -93396,11 +93893,12 @@
         91,
         182
       ],
+      "comment_inline": "Device type",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb65b",
+      "operand": "detect_pointer_device",
       "target": 46683,
-      "target_label": "sub_cb65b"
+      "target_label": "detect_pointer_device"
     },
     {
       "addr": 46391,
@@ -93409,6 +93907,7 @@
         96,
         254
       ],
+      "comment_inline": "Port B",
       "type": "code",
       "mnemonic": "lda",
       "operand": "user_via_orb_irb",
@@ -93421,6 +93920,7 @@
         224,
         0
       ],
+      "comment_inline": "Type 0?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#0"
@@ -93431,17 +93931,19 @@
         240,
         4
       ],
+      "comment_inline": "Yes: buttons in PB0-PB2",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb542",
+      "operand": "adval_buttons_bits",
       "target": 46402,
-      "target_label": "cb542"
+      "target_label": "adval_buttons_bits"
     },
     {
       "addr": 46398,
       "bytes": [
         42
       ],
+      "comment_inline": "Type 7: PB5-PB7 to bits 0-2",
       "type": "code",
       "mnemonic": "rol"
     },
@@ -93476,8 +93978,9 @@
         7
       ],
       "labels": [
-        "cb542"
+        "adval_buttons_bits"
       ],
+      "comment_inline": "Three buttons",
       "xref_summaries": [
         "&b542 referenced 1 time by &b53c"
       ],
@@ -93497,6 +94000,7 @@
         73,
         7
       ],
+      "comment_inline": "Pressed = 1",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#7"
@@ -93506,6 +94010,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "X = buttons",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -93516,6 +94021,7 @@
         247,
         177
       ],
+      "comment_inline": "Swap the driver block out",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_pointer_block",
@@ -93527,6 +94033,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "Restore flags",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -93536,6 +94043,7 @@
         160,
         0
       ],
+      "comment_inline": "Y=0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -93546,11 +94054,12 @@
         240,
         220
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "loop_cb52b",
+      "operand": "bytev_adval_return",
       "target": 46379,
-      "target_label": "loop_cb52b"
+      "target_label": "bytev_adval_return"
     },
     {
       "addr": 46415,
@@ -93560,6 +94069,7 @@
       "labels": [
         "irq1v_handler"
       ],
+      "comment_inline": "Binary mode",
       "type": "code",
       "mnemonic": "cld"
     },
@@ -93570,6 +94080,7 @@
         110,
         254
       ],
+      "comment_inline": "Enabled user VIA interrupts",
       "type": "code",
       "mnemonic": "lda",
       "operand": "user_via_ier",
@@ -93583,6 +94094,7 @@
         109,
         254
       ],
+      "comment_inline": "that are active",
       "type": "code",
       "mnemonic": "and",
       "operand": "user_via_ifr",
@@ -93595,6 +94107,7 @@
         41,
         24
       ],
+      "comment_inline": "CB1 or CB2?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&18"
@@ -93605,11 +94118,12 @@
         208,
         13
       ],
+      "comment_inline": "Yes: the pointer has moved",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb567",
+      "operand": "irq_pointer_moved",
       "target": 46439,
-      "target_label": "cb567"
+      "target_label": "irq_pointer_moved"
     },
     {
       "addr": 46426,
@@ -93617,6 +94131,7 @@
         169,
         181
       ],
+      "comment_inline": "Push a return address",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&b5"
@@ -93635,6 +94150,7 @@
         169,
         102
       ],
+      "comment_inline": "to the RTS at &B566",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&66"
@@ -93652,6 +94168,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "and flags, for RTI",
       "type": "code",
       "mnemonic": "php"
     },
@@ -93661,6 +94178,7 @@
         165,
         252
       ],
+      "comment_inline": "A as on entry",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l00fc",
@@ -93674,6 +94192,7 @@
         157,
         13
       ],
+      "comment_inline": "Pass the interrupt on",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "(saved_irq1v)",
@@ -93685,6 +94204,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return to the stub, which does RTI",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -93694,8 +94214,9 @@
         218
       ],
       "labels": [
-        "cb567"
+        "irq_pointer_moved"
       ],
+      "comment_inline": "Save X",
       "xref_summaries": [
         "&b567 referenced 1 time by &b558"
       ],
@@ -93715,6 +94236,7 @@
         96,
         254
       ],
+      "comment_inline": "Port B: direction bits",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "user_via_orb_irb",
@@ -93726,6 +94248,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "Save Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -93734,6 +94257,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "Y = interrupt bits",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -93743,6 +94267,7 @@
         165,
         132
       ],
+      "comment_inline": "Save &84 and &85",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0084",
@@ -93782,6 +94307,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "Save port B",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -93790,6 +94316,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and the interrupt bits",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -93799,6 +94326,7 @@
         164,
         244
       ],
+      "comment_inline": "Our workspace page",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "romsel_copy",
@@ -93823,6 +94351,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "plus 3",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -93854,6 +94383,7 @@
         169,
         68
       ],
+      "comment_inline": "offset &44",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&44"
@@ -93877,17 +94407,19 @@
         212,
         182
       ],
+      "comment_inline": "Swap in the position",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb6d4",
+      "operand": "swap_pointer_position",
       "target": 46804,
-      "target_label": "sub_cb6d4"
+      "target_label": "swap_pointer_position"
     },
     {
       "addr": 46470,
       "bytes": [
         122
       ],
+      "comment_inline": "Interrupt bits",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -93898,17 +94430,19 @@
         91,
         182
       ],
+      "comment_inline": "Device type",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb65b",
+      "operand": "detect_pointer_device",
       "target": 46683,
-      "target_label": "sub_cb65b"
+      "target_label": "detect_pointer_device"
     },
     {
       "addr": 46474,
       "bytes": [
         152
       ],
+      "comment_inline": "Interrupt bits",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -93918,6 +94452,7 @@
         41,
         16
       ],
+      "comment_inline": "CB1: X moved?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&10"
@@ -93928,17 +94463,19 @@
         240,
         61
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb5cc",
+      "operand": "irq_check_y",
       "target": 46540,
-      "target_label": "cb5cc"
+      "target_label": "irq_check_y"
     },
     {
       "addr": 46479,
       "bytes": [
         104
       ],
+      "comment_inline": "Port B",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -93957,11 +94494,12 @@
         204,
         182
       ],
+      "comment_inline": "X direction bit",
       "type": "code",
       "mnemonic": "and",
-      "operand": "lb6cc,x",
+      "operand": "tbl_dir_x,x",
       "target": 46796,
-      "target_label": "lb6cc"
+      "target_label": "tbl_dir_x"
     },
     {
       "addr": 46484,
@@ -93969,11 +94507,12 @@
         240,
         29
       ],
+      "comment_inline": "Clear: decrease",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb5b3",
+      "operand": "irq_x_decrease",
       "target": 46515,
-      "target_label": "cb5b3"
+      "target_label": "irq_x_decrease"
     },
     {
       "addr": 46486,
@@ -93982,6 +94521,7 @@
         5,
         9
       ],
+      "comment_inline": "At &04FC?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0905",
@@ -94006,9 +94546,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb5a4",
+      "operand": "irq_x_increase",
       "target": 46500,
-      "target_label": "cb5a4"
+      "target_label": "irq_x_increase"
     },
     {
       "addr": 46493,
@@ -94019,9 +94559,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 46496,
@@ -94039,11 +94579,12 @@
         176,
         40
       ],
+      "comment_inline": "Yes: no change",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb5cc",
+      "operand": "irq_check_y",
       "target": 46540,
-      "target_label": "cb5cc"
+      "target_label": "irq_check_y"
     },
     {
       "addr": 46500,
@@ -94053,8 +94594,9 @@
         9
       ],
       "labels": [
-        "cb5a4"
+        "irq_x_increase"
       ],
+      "comment_inline": "X + 4",
       "xref_summaries": [
         "&b5a4 referenced 1 time by &b59b"
       ],
@@ -94066,9 +94608,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 46503,
@@ -94089,9 +94631,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 46508,
@@ -94101,9 +94643,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb5b1",
+      "operand": "irq_x_done",
       "target": 46513,
-      "target_label": "cb5b1"
+      "target_label": "irq_x_done"
     },
     {
       "addr": 46510,
@@ -94125,8 +94667,9 @@
         25
       ],
       "labels": [
-        "cb5b1"
+        "irq_x_done"
       ],
+      "comment_inline": "Done with X",
       "xref_summaries": [
         "&b5b1 referenced 1 time by &b5ac"
       ],
@@ -94138,9 +94681,9 @@
       ],
       "type": "code",
       "mnemonic": "bra",
-      "operand": "cb5cc",
+      "operand": "irq_check_y",
       "target": 46540,
-      "target_label": "cb5cc"
+      "target_label": "irq_check_y"
     },
     {
       "addr": 46515,
@@ -94150,8 +94693,9 @@
         9
       ],
       "labels": [
-        "cb5b3"
+        "irq_x_decrease"
       ],
+      "comment_inline": "X already 0?",
       "xref_summaries": [
         "&b5b3 referenced 1 time by &b594"
       ],
@@ -94163,9 +94707,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 46518,
@@ -94186,11 +94730,12 @@
         240,
         17
       ],
+      "comment_inline": "Yes: no change",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb5cc",
+      "operand": "irq_check_y",
       "target": 46540,
-      "target_label": "cb5cc"
+      "target_label": "irq_check_y"
     },
     {
       "addr": 46523,
@@ -94199,11 +94744,12 @@
         4,
         9
       ],
+      "comment_inline": "X - 4",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 46526,
@@ -94232,9 +94778,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0904",
+      "operand": "ptr_x",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 46532,
@@ -94278,8 +94824,9 @@
         152
       ],
       "labels": [
-        "cb5cc"
+        "irq_check_y"
       ],
+      "comment_inline": "Interrupt bits",
       "xref_summaries": [
         "&b5cc referenced 4 times by &b58d, &b5a2, &b5b1, &b5b9"
       ],
@@ -94310,6 +94857,7 @@
         41,
         8
       ],
+      "comment_inline": "CB2: Y moved?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#8"
@@ -94320,17 +94868,19 @@
         240,
         56
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb609",
+      "operand": "irq_discard_port",
       "target": 46601,
-      "target_label": "cb609"
+      "target_label": "irq_discard_port"
     },
     {
       "addr": 46545,
       "bytes": [
         104
       ],
+      "comment_inline": "Port B",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -94341,11 +94891,12 @@
         203,
         182
       ],
+      "comment_inline": "Y direction bit",
       "type": "code",
       "mnemonic": "and",
-      "operand": "lb6cb,x",
+      "operand": "tbl_dir_y,x",
       "target": 46795,
-      "target_label": "lb6cb"
+      "target_label": "tbl_dir_y"
     },
     {
       "addr": 46549,
@@ -94353,11 +94904,12 @@
         240,
         26
       ],
+      "comment_inline": "Clear: decrease",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb5f1",
+      "operand": "irq_y_decrease",
       "target": 46577,
-      "target_label": "cb5f1"
+      "target_label": "irq_y_decrease"
     },
     {
       "addr": 46551,
@@ -94366,6 +94918,7 @@
         7,
         9
       ],
+      "comment_inline": "At &03FC?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0907",
@@ -94391,9 +94944,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 46559,
@@ -94403,9 +94956,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb5e5",
+      "operand": "irq_y_increase",
       "target": 46565,
-      "target_label": "cb5e5"
+      "target_label": "irq_y_increase"
     },
     {
       "addr": 46561,
@@ -94425,9 +94978,9 @@
       ],
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb60a",
+      "operand": "irq_done",
       "target": 46602,
-      "target_label": "cb60a"
+      "target_label": "irq_done"
     },
     {
       "addr": 46565,
@@ -94436,8 +94989,9 @@
         4
       ],
       "labels": [
-        "cb5e5"
+        "irq_y_increase"
       ],
+      "comment_inline": "Y + 4",
       "xref_summaries": [
         "&b5e5 referenced 1 time by &b5df"
       ],
@@ -94460,9 +95014,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 46570,
@@ -94472,9 +95026,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb60a",
+      "operand": "irq_done",
       "target": 46602,
-      "target_label": "cb60a"
+      "target_label": "irq_done"
     },
     {
       "addr": 46572,
@@ -94495,11 +95049,12 @@
         128,
         25
       ],
+      "comment_inline": "Done",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "cb60a",
+      "operand": "irq_done",
       "target": 46602,
-      "target_label": "cb60a"
+      "target_label": "irq_done"
     },
     {
       "addr": 46577,
@@ -94509,8 +95064,9 @@
         9
       ],
       "labels": [
-        "cb5f1"
+        "irq_y_decrease"
       ],
+      "comment_inline": "Y already 0?",
       "xref_summaries": [
         "&b5f1 referenced 1 time by &b5d5"
       ],
@@ -94522,9 +95078,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 46580,
@@ -94545,11 +95101,12 @@
         240,
         17
       ],
+      "comment_inline": "Yes: no change",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb60a",
+      "operand": "irq_done",
       "target": 46602,
-      "target_label": "cb60a"
+      "target_label": "irq_done"
     },
     {
       "addr": 46585,
@@ -94558,11 +95115,12 @@
         6,
         9
       ],
+      "comment_inline": "Y - 4",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 46588,
@@ -94591,9 +95149,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0906",
+      "operand": "ptr_y",
       "target": 2310,
-      "target_label": "l0906"
+      "target_label": "ptr_y"
     },
     {
       "addr": 46594,
@@ -94603,9 +95161,9 @@
       ],
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb60a",
+      "operand": "irq_done",
       "target": 46602,
-      "target_label": "cb60a"
+      "target_label": "irq_done"
     },
     {
       "addr": 46596,
@@ -94626,11 +95184,12 @@
         128,
         1
       ],
+      "comment_inline": "Done",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "cb60a",
+      "operand": "irq_done",
       "target": 46602,
-      "target_label": "cb60a"
+      "target_label": "irq_done"
     },
     {
       "addr": 46601,
@@ -94638,8 +95197,9 @@
         104
       ],
       "labels": [
-        "cb609"
+        "irq_discard_port"
       ],
+      "comment_inline": "Discard port B",
       "xref_summaries": [
         "&b609 referenced 1 time by &b5cf"
       ],
@@ -94660,8 +95220,9 @@
         254
       ],
       "labels": [
-        "cb60a"
+        "irq_done"
       ],
+      "comment_inline": "Read port B: clear CB1 and CB2",
       "xref_summaries": [
         "&b60a referenced 6 times by &b5e3, &b5ea, &b5ef, &b5f7, &b602, &b607"
       ],
@@ -94704,17 +95265,19 @@
         212,
         182
       ],
+      "comment_inline": "Swap the position out",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb6d4",
+      "operand": "swap_pointer_position",
       "target": 46804,
-      "target_label": "sub_cb6d4"
+      "target_label": "swap_pointer_position"
     },
     {
       "addr": 46608,
       "bytes": [
         104
       ],
+      "comment_inline": "Restore &85",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -94735,6 +95298,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "and &84",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -94755,6 +95319,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -94763,6 +95328,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -94772,6 +95338,7 @@
         165,
         252
       ],
+      "comment_inline": "A as on entry",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l00fc",
@@ -94783,6 +95350,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return to the stub",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -94792,8 +95360,9 @@
         8
       ],
       "labels": [
-        "cb61b"
+        "pointer_poll_tick"
       ],
+      "comment_inline": "Save flags",
       "xref_summaries": [
         "&b61b referenced 1 time by &a6f5"
       ],
@@ -94813,6 +95382,7 @@
         149,
         13
       ],
+      "comment_inline": "Fifth call?",
       "type": "code",
       "mnemonic": "dec",
       "operand": "poll_prescaler",
@@ -94825,17 +95395,19 @@
         16,
         49
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cb652",
+      "operand": "poll_count_request",
       "target": 46674,
-      "target_label": "cb652"
+      "target_label": "poll_count_request"
     },
     {
       "addr": 46625,
       "bytes": [
         72
       ],
+      "comment_inline": "Save A",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -94845,6 +95417,7 @@
         169,
         4
       ],
+      "comment_inline": "Reload the prescaler",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#4"
@@ -94869,6 +95442,7 @@
         148,
         13
       ],
+      "comment_inline": "Timeout expired?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0d94",
@@ -94881,11 +95455,12 @@
         48,
         11
       ],
+      "comment_inline": "Yes: leave it",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cb637",
+      "operand": "poll_check_pointer",
       "target": 46647,
-      "target_label": "cb637"
+      "target_label": "poll_check_pointer"
     },
     {
       "addr": 46636,
@@ -94894,6 +95469,7 @@
         147,
         13
       ],
+      "comment_inline": "Decrement it",
       "type": "code",
       "mnemonic": "lda",
       "operand": "video_timeout",
@@ -94908,9 +95484,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb634",
+      "operand": "poll_dec_timeout_low",
       "target": 46644,
-      "target_label": "cb634"
+      "target_label": "poll_dec_timeout_low"
     },
     {
       "addr": 46641,
@@ -94933,7 +95509,7 @@
         13
       ],
       "labels": [
-        "cb634"
+        "poll_dec_timeout_low"
       ],
       "xref_summaries": [
         "&b634 referenced 1 time by &b62f"
@@ -94958,8 +95534,9 @@
         13
       ],
       "labels": [
-        "cb637"
+        "poll_check_pointer"
       ],
+      "comment_inline": "Pointer driver on?",
       "xref_summaries": [
         "&b637 referenced 1 time by &b62a"
       ],
@@ -94971,9 +95548,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0d92",
+      "operand": "pointer_enabled",
       "target": 3474,
-      "target_label": "l0d92"
+      "target_label": "pointer_enabled"
     },
     {
       "addr": 46650,
@@ -94981,17 +95558,19 @@
         240,
         21
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb651",
+      "operand": "poll_restore_a",
       "target": 46673,
-      "target_label": "cb651"
+      "target_label": "poll_restore_a"
     },
     {
       "addr": 46652,
       "bytes": [
         218
       ],
+      "comment_inline": "Save X",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -95000,6 +95579,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -95010,6 +95590,7 @@
         40,
         178
       ],
+      "comment_inline": "Swap in the driver state",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "pointer_enter",
@@ -95023,11 +95604,12 @@
         126,
         182
       ],
+      "comment_inline": "Check the buttons",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb67e",
+      "operand": "check_pointer_buttons",
       "target": 46718,
-      "target_label": "sub_cb67e"
+      "target_label": "check_pointer_buttons"
     },
     {
       "addr": 46660,
@@ -95036,11 +95618,12 @@
         9,
         9
       ],
+      "comment_inline": "Pointer drawn?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0909",
+      "operand": "ptr_visible",
       "target": 2313,
-      "target_label": "l0909"
+      "target_label": "ptr_visible"
     },
     {
       "addr": 46663,
@@ -95048,11 +95631,12 @@
         240,
         3
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb64c",
+      "operand": "poll_pointer_done",
       "target": 46668,
-      "target_label": "cb64c"
+      "target_label": "poll_pointer_done"
     },
     {
       "addr": 46665,
@@ -95061,11 +95645,12 @@
         69,
         176
       ],
+      "comment_inline": "Yes: redraw it if it has moved",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb045",
+      "operand": "move_pointer",
       "target": 45125,
-      "target_label": "sub_cb045"
+      "target_label": "move_pointer"
     },
     {
       "addr": 46668,
@@ -95075,8 +95660,9 @@
         177
       ],
       "labels": [
-        "cb64c"
+        "poll_pointer_done"
       ],
+      "comment_inline": "Swap the driver state out",
       "xref_summaries": [
         "&b64c referenced 1 time by &b647"
       ],
@@ -95097,6 +95683,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -95105,6 +95692,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -95114,8 +95702,9 @@
         104
       ],
       "labels": [
-        "cb651"
+        "poll_restore_a"
       ],
+      "comment_inline": "Restore A",
       "xref_summaries": [
         "&b651 referenced 1 time by &b63a"
       ],
@@ -95134,8 +95723,9 @@
         136
       ],
       "labels": [
-        "cb652"
+        "poll_count_request"
       ],
+      "comment_inline": "One polling request handled",
       "xref_summaries": [
         "&b652 referenced 1 time by &b61f"
       ],
@@ -95154,6 +95744,7 @@
         192,
         0
       ],
+      "comment_inline": "Any left?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#0"
@@ -95164,11 +95755,12 @@
         208,
         2
       ],
+      "comment_inline": "Yes: pass on",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb659",
+      "operand": "poll_return",
       "target": 46681,
-      "target_label": "cb659"
+      "target_label": "poll_return"
     },
     {
       "addr": 46679,
@@ -95176,6 +95768,7 @@
         169,
         0
       ],
+      "comment_inline": "No: claim",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -95186,8 +95779,9 @@
         40
       ],
       "labels": [
-        "cb659"
+        "poll_return"
       ],
+      "comment_inline": "Restore flags",
       "xref_summaries": [
         "&b659 referenced 1 time by &b655"
       ],
@@ -95205,6 +95799,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -95216,8 +95811,9 @@
         9
       ],
       "labels": [
-        "sub_cb65b"
+        "detect_pointer_device"
       ],
+      "comment_inline": "Device known?",
       "xref_summaries": [
         "&b65b referenced 3 times by &b534, &b587, &b67e"
       ],
@@ -95237,9 +95833,9 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "l090a",
+      "operand": "ptr_device",
       "target": 2314,
-      "target_label": "l090a"
+      "target_label": "ptr_device"
     },
     {
       "addr": 46686,
@@ -95247,11 +95843,12 @@
         16,
         29
       ],
+      "comment_inline": "Yes: return it",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "return_45",
+      "operand": "device_return",
       "target": 46717,
-      "target_label": "return_45"
+      "target_label": "device_return"
     },
     {
       "addr": 46688,
@@ -95259,6 +95856,7 @@
         162,
         0
       ],
+      "comment_inline": "Try type 0",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -95270,6 +95868,7 @@
         96,
         254
       ],
+      "comment_inline": "Port B",
       "type": "code",
       "mnemonic": "lda",
       "operand": "user_via_orb_irb",
@@ -95282,6 +95881,7 @@
         41,
         224
       ],
+      "comment_inline": "PB5-PB7",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&e0"
@@ -95292,6 +95892,7 @@
         201,
         224
       ],
+      "comment_inline": "All high?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&e0"
@@ -95302,11 +95903,12 @@
         208,
         13
       ],
+      "comment_inline": "No: type 7",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb678",
+      "operand": "device_type_7",
       "target": 46712,
-      "target_label": "cb678"
+      "target_label": "device_type_7"
     },
     {
       "addr": 46699,
@@ -95315,6 +95917,7 @@
         96,
         254
       ],
+      "comment_inline": "Port B",
       "type": "code",
       "mnemonic": "lda",
       "operand": "user_via_orb_irb",
@@ -95327,6 +95930,7 @@
         41,
         24
       ],
+      "comment_inline": "PB3 and PB4",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&18"
@@ -95337,6 +95941,7 @@
         201,
         24
       ],
+      "comment_inline": "Both high?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&18"
@@ -95347,11 +95952,12 @@
         208,
         6
       ],
+      "comment_inline": "No: type 0",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb67a",
+      "operand": "device_store_type",
       "target": 46714,
-      "target_label": "cb67a"
+      "target_label": "device_store_type"
     },
     {
       "addr": 46708,
@@ -95359,6 +95965,7 @@
         162,
         7
       ],
+      "comment_inline": "Unknown: use 7 for now",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#7"
@@ -95369,11 +95976,12 @@
         208,
         5
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_45",
+      "operand": "device_return",
       "target": 46717,
-      "target_label": "return_45"
+      "target_label": "device_return"
     },
     {
       "addr": 46712,
@@ -95382,8 +95990,9 @@
         7
       ],
       "labels": [
-        "cb678"
+        "device_type_7"
       ],
+      "comment_inline": "Type 7",
       "xref_summaries": [
         "&b678 referenced 1 time by &b669"
       ],
@@ -95405,8 +96014,9 @@
         9
       ],
       "labels": [
-        "cb67a"
+        "device_store_type"
       ],
+      "comment_inline": "Remember it",
       "xref_summaries": [
         "&b67a referenced 1 time by &b672"
       ],
@@ -95418,9 +96028,9 @@
       ],
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l090a",
+      "operand": "ptr_device",
       "target": 2314,
-      "target_label": "l090a"
+      "target_label": "ptr_device"
     },
     {
       "addr": 46717,
@@ -95428,8 +96038,9 @@
         96
       ],
       "labels": [
-        "return_45"
+        "device_return"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&b67d referenced 2 times by &b65e, &b676"
       ],
@@ -95454,8 +96065,9 @@
         182
       ],
       "labels": [
-        "sub_cb67e"
+        "check_pointer_buttons"
       ],
+      "comment_inline": "Device type",
       "xref_summaries": [
         "&b67e referenced 1 time by &b641"
       ],
@@ -95467,9 +96079,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb65b",
+      "operand": "detect_pointer_device",
       "target": 46683,
-      "target_label": "sub_cb65b"
+      "target_label": "detect_pointer_device"
     },
     {
       "addr": 46721,
@@ -95478,6 +96090,7 @@
         96,
         254
       ],
+      "comment_inline": "Port B",
       "type": "code",
       "mnemonic": "lda",
       "operand": "user_via_orb_irb",
@@ -95491,11 +96104,12 @@
         199,
         182
       ],
+      "comment_inline": "Button bits",
       "type": "code",
       "mnemonic": "and",
-      "operand": "lb6c7,x",
+      "operand": "tbl_device_masks,x",
       "target": 46791,
-      "target_label": "lb6c7"
+      "target_label": "tbl_device_masks"
     },
     {
       "addr": 46727,
@@ -95504,11 +96118,12 @@
         13,
         9
       ],
+      "comment_inline": "Same as the pending change?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l090d",
+      "operand": "ptr_buttons_changed",
       "target": 2317,
-      "target_label": "l090d"
+      "target_label": "ptr_buttons_changed"
     },
     {
       "addr": 46730,
@@ -95516,11 +96131,12 @@
         240,
         12
       ],
+      "comment_inline": "Yes: confirmed",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb698",
+      "operand": "buttons_confirmed",
       "target": 46744,
-      "target_label": "cb698"
+      "target_label": "buttons_confirmed"
     },
     {
       "addr": 46732,
@@ -95529,11 +96145,12 @@
         12,
         9
       ],
+      "comment_inline": "Same as last time?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l090c",
+      "operand": "ptr_buttons_sample",
       "target": 2316,
-      "target_label": "l090c"
+      "target_label": "ptr_buttons_sample"
     },
     {
       "addr": 46735,
@@ -95542,11 +96159,12 @@
         12,
         9
       ],
+      "comment_inline": "Remember this reading",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l090c",
+      "operand": "ptr_buttons_sample",
       "target": 2316,
-      "target_label": "l090c"
+      "target_label": "ptr_buttons_sample"
     },
     {
       "addr": 46738,
@@ -95554,11 +96172,12 @@
         240,
         3
       ],
+      "comment_inline": "Yes: nothing new",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_46",
+      "operand": "buttons_return",
       "target": 46743,
-      "target_label": "return_46"
+      "target_label": "buttons_return"
     },
     {
       "addr": 46740,
@@ -95567,11 +96186,12 @@
         13,
         9
       ],
+      "comment_inline": "Changed: confirm it next time",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l090d",
+      "operand": "ptr_buttons_changed",
       "target": 2317,
-      "target_label": "l090d"
+      "target_label": "ptr_buttons_changed"
     },
     {
       "addr": 46743,
@@ -95579,8 +96199,9 @@
         96
       ],
       "labels": [
-        "return_46"
+        "buttons_return"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&b697 referenced 2 times by &b692, &b6a1"
       ],
@@ -95605,8 +96226,9 @@
         9
       ],
       "labels": [
-        "cb698"
+        "buttons_confirmed"
       ],
+      "comment_inline": "Confirmed: clear the pending change",
       "xref_summaries": [
         "&b698 referenced 1 time by &b68a"
       ],
@@ -95618,9 +96240,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l090d",
+      "operand": "ptr_buttons_changed",
       "target": 2317,
-      "target_label": "l090d"
+      "target_label": "ptr_buttons_changed"
     },
     {
       "addr": 46747,
@@ -95629,11 +96251,12 @@
         12,
         9
       ],
+      "comment_inline": "Button bits",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l090c",
+      "operand": "ptr_buttons_sample",
       "target": 2316,
-      "target_label": "l090c"
+      "target_label": "ptr_buttons_sample"
     },
     {
       "addr": 46750,
@@ -95642,11 +96265,12 @@
         199,
         182
       ],
+      "comment_inline": "None pressed?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "lb6c7,x",
+      "operand": "tbl_device_masks,x",
       "target": 46791,
-      "target_label": "lb6c7"
+      "target_label": "tbl_device_masks"
     },
     {
       "addr": 46753,
@@ -95654,11 +96278,12 @@
         240,
         244
       ],
+      "comment_inline": "Yes: return",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_46",
+      "operand": "buttons_return",
       "target": 46743,
-      "target_label": "return_46"
+      "target_label": "buttons_return"
     },
     {
       "addr": 46755,
@@ -95666,6 +96291,7 @@
         160,
         13
       ],
+      "comment_inline": "CR",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&0d"
@@ -95677,11 +96303,12 @@
         200,
         182
       ],
+      "comment_inline": "First button pressed?",
       "type": "code",
       "mnemonic": "and",
-      "operand": "lb6c8,x",
+      "operand": "tbl_button_cr,x",
       "target": 46792,
-      "target_label": "lb6c8"
+      "target_label": "tbl_button_cr"
     },
     {
       "addr": 46760,
@@ -95689,11 +96316,12 @@
         240,
         21
       ],
+      "comment_inline": "Yes: insert CR",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb6bf",
+      "operand": "buttons_insert_key",
       "target": 46783,
-      "target_label": "cb6bf"
+      "target_label": "buttons_insert_key"
     },
     {
       "addr": 46762,
@@ -95702,11 +96330,12 @@
         12,
         9
       ],
+      "comment_inline": "Button bits",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l090c",
+      "operand": "ptr_buttons_sample",
       "target": 2316,
-      "target_label": "l090c"
+      "target_label": "ptr_buttons_sample"
     },
     {
       "addr": 46765,
@@ -95714,6 +96343,7 @@
         160,
         192
       ],
+      "comment_inline": "&C0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c0"
@@ -95725,11 +96355,12 @@
         202,
         182
       ],
+      "comment_inline": "Third button pressed?",
       "type": "code",
       "mnemonic": "and",
-      "operand": "lb6ca,x",
+      "operand": "tbl_button_c0,x",
       "target": 46794,
-      "target_label": "lb6ca"
+      "target_label": "tbl_button_c0"
     },
     {
       "addr": 46770,
@@ -95737,11 +96368,12 @@
         240,
         11
       ],
+      "comment_inline": "Yes: insert &C0",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb6bf",
+      "operand": "buttons_insert_key",
       "target": 46783,
-      "target_label": "cb6bf"
+      "target_label": "buttons_insert_key"
     },
     {
       "addr": 46772,
@@ -95749,6 +96381,7 @@
         169,
         219
       ],
+      "comment_inline": "Read the TAB character",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#osbyte_tab_char",
@@ -95798,6 +96431,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "into Y",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -95816,8 +96450,9 @@
         153
       ],
       "labels": [
-        "cb6bf"
+        "buttons_insert_key"
       ],
+      "comment_inline": "Insert Y into the keyboard buffer",
       "xref_summaries": [
         "&b6bf referenced 2 times by &b6a8, &b6b2"
       ],
@@ -95847,6 +96482,7 @@
         162,
         0
       ],
+      "comment_inline": "X=0: keyboard buffer",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -95881,7 +96517,7 @@
         7
       ],
       "labels": [
-        "lb6c7"
+        "tbl_device_masks"
       ],
       "xref_summaries": [
         "&b6c7 used as index base 2 times by &b684, &b69e"
@@ -95904,11 +96540,10 @@
     {
       "addr": 46792,
       "bytes": [
-        1,
-        2
+        1
       ],
       "labels": [
-        "lb6c8"
+        "tbl_button_cr"
       ],
       "xref_summaries": [
         "&b6c8 used as index base 1 time by &b6a5"
@@ -95921,7 +96556,19 @@
       ],
       "type": "byte",
       "values": [
-        1,
+        1
+      ]
+    },
+    {
+      "addr": 46793,
+      "bytes": [
+        2
+      ],
+      "labels": [
+        "tbl_button_tab"
+      ],
+      "type": "byte",
+      "values": [
         2
       ]
     },
@@ -95931,7 +96578,7 @@
         4
       ],
       "labels": [
-        "lb6ca"
+        "tbl_button_c0"
       ],
       "xref_summaries": [
         "&b6ca used as index base 1 time by &b6af"
@@ -95953,7 +96600,7 @@
         16
       ],
       "labels": [
-        "lb6cb"
+        "tbl_dir_y"
       ],
       "xref_summaries": [
         "&b6cb used as index base 1 time by &b5d2"
@@ -95982,7 +96629,7 @@
         1
       ],
       "labels": [
-        "lb6cc"
+        "tbl_dir_x"
       ],
       "xref_summaries": [
         "&b6cc used as index base 1 time by &b591"
@@ -96012,8 +96659,9 @@
         6
       ],
       "labels": [
-        "sub_cb6d4"
+        "swap_pointer_position"
       ],
+      "comment_inline": "Seven bytes",
       "xref_summaries": [
         "&b6d4 referenced 2 times by &b583, &b60d"
       ],
@@ -96039,8 +96687,9 @@
         9
       ],
       "labels": [
-        "loop_cb6d6"
+        "swap_pointer_position_loop"
       ],
+      "comment_inline": "Exchange &0904+Y",
       "xref_summaries": [
         "&b6d6 referenced 1 time by &b6e2"
       ],
@@ -96052,9 +96701,9 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "l0904,y",
+      "operand": "ptr_x,y",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 46809,
@@ -96062,6 +96711,7 @@
         177,
         132
       ],
+      "comment_inline": "with the private copy",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(l0084),y",
@@ -96077,9 +96727,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0904,y",
+      "operand": "ptr_x,y",
       "target": 2308,
-      "target_label": "l0904"
+      "target_label": "ptr_x"
     },
     {
       "addr": 46814,
@@ -96106,6 +96756,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -96115,17 +96766,19 @@
         16,
         242
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_cb6d6",
+      "operand": "swap_pointer_position_loop",
       "target": 46806,
-      "target_label": "loop_cb6d6"
+      "target_label": "swap_pointer_position_loop"
     },
     {
       "addr": 46820,
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -96374,8 +97027,9 @@
         3
       ],
       "labels": [
-        "sub_cb704"
+        "parse_number16"
       ],
+      "comment_inline": "Save parse_scratch",
       "xref_summaries": [
         "&b704 referenced 7 times by &af33, &af78, &afea, &b79e, &b7a8, &b7cf, &b7d9"
       ],
@@ -96421,7 +97075,7 @@
         9
       ],
       "labels": [
-        "loop_cb706"
+        "parse16_save_loop"
       ],
       "xref_summaries": [
         "&b706 referenced 1 time by &b70b"
@@ -96434,9 +97088,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l093b,x",
+      "operand": "parse_scratch,x",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46857,
@@ -96462,9 +97116,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_cb706",
+      "operand": "parse16_save_loop",
       "target": 46854,
-      "target_label": "loop_cb706"
+      "target_label": "parse16_save_loop"
     },
     {
       "addr": 46861,
@@ -96472,6 +97126,7 @@
         169,
         0
       ],
+      "comment_inline": "Value = 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -96485,9 +97140,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46866,
@@ -96507,6 +97162,7 @@
       "bytes": [
         56
       ],
+      "comment_inline": "C set: no digits yet",
       "type": "code",
       "mnemonic": "sec"
     },
@@ -96525,6 +97181,7 @@
         89,
         174
       ],
+      "comment_inline": "Skip spaces and commas",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_separators",
@@ -96538,8 +97195,9 @@
         168
       ],
       "labels": [
-        "loop_cb71a"
+        "parse16_loop"
       ],
+      "comment_inline": "Character",
       "xref_summaries": [
         "&b71a referenced 1 time by &b77a"
       ],
@@ -96561,6 +97219,7 @@
         201,
         32
       ],
+      "comment_inline": "Space?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -96571,11 +97230,12 @@
         240,
         95
       ],
+      "comment_inline": "Yes: done",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb77f",
+      "operand": "parse16_done",
       "target": 46975,
-      "target_label": "cb77f"
+      "target_label": "parse16_done"
     },
     {
       "addr": 46880,
@@ -96583,6 +97243,7 @@
         201,
         44
       ],
+      "comment_inline": "Comma?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2c"
@@ -96595,9 +97256,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb77f",
+      "operand": "parse16_done",
       "target": 46975,
-      "target_label": "cb77f"
+      "target_label": "parse16_done"
     },
     {
       "addr": 46884,
@@ -96605,6 +97266,7 @@
         201,
         13
       ],
+      "comment_inline": "CR?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -96617,9 +97279,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb77f",
+      "operand": "parse16_done",
       "target": 46975,
-      "target_label": "cb77f"
+      "target_label": "parse16_done"
     },
     {
       "addr": 46888,
@@ -96627,6 +97289,7 @@
         201,
         48
       ],
+      "comment_inline": "Below '0'?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&30"
@@ -96637,11 +97300,12 @@
         144,
         80
       ],
+      "comment_inline": "Yes: error",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb77c",
+      "operand": "parse16_error",
       "target": 46972,
-      "target_label": "cb77c"
+      "target_label": "parse16_error"
     },
     {
       "addr": 46892,
@@ -96649,6 +97313,7 @@
         201,
         58
       ],
+      "comment_inline": "Above '9'?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&3a"
@@ -96659,11 +97324,12 @@
         176,
         76
       ],
+      "comment_inline": "Yes: error",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb77c",
+      "operand": "parse16_error",
       "target": 46972,
-      "target_label": "cb77c"
+      "target_label": "parse16_error"
     },
     {
       "addr": 46896,
@@ -96672,11 +97338,12 @@
         59,
         9
       ],
+      "comment_inline": "Copy the value",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46899,
@@ -96724,11 +97391,12 @@
         59,
         9
       ],
+      "comment_inline": "Value * 2",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46911,
@@ -96757,17 +97425,19 @@
         176,
         55
       ],
+      "comment_inline": "Overflow",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb77c",
+      "operand": "parse16_error",
       "target": 46972,
-      "target_label": "cb77c"
+      "target_label": "parse16_error"
     },
     {
       "addr": 46917,
       "bytes": [
         10
       ],
+      "comment_inline": "* 4",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -96790,11 +97460,12 @@
         176,
         49
       ],
+      "comment_inline": "Overflow",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb77c",
+      "operand": "parse16_error",
       "target": 46972,
-      "target_label": "cb77c"
+      "target_label": "parse16_error"
     },
     {
       "addr": 46923,
@@ -96803,6 +97474,7 @@
         61,
         9
       ],
+      "comment_inline": "* 5",
       "type": "code",
       "mnemonic": "adc",
       "operand": "l093d",
@@ -96818,9 +97490,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46929,
@@ -96854,11 +97526,12 @@
         176,
         35
       ],
+      "comment_inline": "Overflow",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb77c",
+      "operand": "parse16_error",
       "target": 46972,
-      "target_label": "cb77c"
+      "target_label": "parse16_error"
     },
     {
       "addr": 46937,
@@ -96880,11 +97553,12 @@
         59,
         9
       ],
+      "comment_inline": "* 10",
       "type": "code",
       "mnemonic": "asl",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46943,
@@ -96905,11 +97579,12 @@
         176,
         24
       ],
+      "comment_inline": "Overflow",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb77c",
+      "operand": "parse16_error",
       "target": 46972,
-      "target_label": "cb77c"
+      "target_label": "parse16_error"
     },
     {
       "addr": 46948,
@@ -96917,6 +97592,7 @@
         177,
         168
       ],
+      "comment_inline": "Digit",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -96929,6 +97605,7 @@
         41,
         15
       ],
+      "comment_inline": "Its value",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&0f"
@@ -96938,6 +97615,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Add it",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -96950,9 +97628,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46956,
@@ -96963,9 +97641,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46959,
@@ -96975,9 +97653,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb776",
+      "operand": "parse16_next",
       "target": 46966,
-      "target_label": "cb776"
+      "target_label": "parse16_next"
     },
     {
       "addr": 46961,
@@ -96998,11 +97676,12 @@
         240,
         6
       ],
+      "comment_inline": "Overflow",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb77c",
+      "operand": "parse16_error",
       "target": 46972,
-      "target_label": "cb77c"
+      "target_label": "parse16_error"
     },
     {
       "addr": 46966,
@@ -97010,8 +97689,9 @@
         40
       ],
       "labels": [
-        "cb776"
+        "parse16_next"
       ],
+      "comment_inline": "A digit has been read: C clear",
       "xref_summaries": [
         "&b776 referenced 1 time by &b76f"
       ],
@@ -97045,6 +97725,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next character",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -97054,11 +97735,12 @@
         208,
         158
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb71a",
+      "operand": "parse16_loop",
       "target": 46874,
-      "target_label": "loop_cb71a"
+      "target_label": "parse16_loop"
     },
     {
       "addr": 46972,
@@ -97066,8 +97748,9 @@
         40
       ],
       "labels": [
-        "cb77c"
+        "parse16_error"
       ],
+      "comment_inline": "Error: C set",
       "xref_summaries": [
         "&b77c referenced 7 times by &b72a, &b72e, &b743, &b749, &b757, &b762, &b774"
       ],
@@ -97126,8 +97809,9 @@
         40
       ],
       "labels": [
-        "cb77f"
+        "parse16_done"
       ],
+      "comment_inline": "C: error or no digits",
       "xref_summaries": [
         "&b77f referenced 3 times by &b71e, &b722, &b726"
       ],
@@ -97155,11 +97839,12 @@
         59,
         9
       ],
+      "comment_inline": "Value low",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46979,
@@ -97180,6 +97865,7 @@
         60,
         9
       ],
+      "comment_inline": "Value high",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "l093c",
@@ -97191,6 +97877,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Restore parse_scratch",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -97203,9 +97890,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093b",
+      "operand": "parse_scratch",
       "target": 2363,
-      "target_label": "l093b"
+      "target_label": "parse_scratch"
     },
     {
       "addr": 46988,
@@ -97276,6 +97963,7 @@
         165,
         175
       ],
+      "comment_inline": "Return the low byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_number_value",
@@ -97313,11 +98001,12 @@
         4,
         183
       ],
+      "comment_inline": "Parse X",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb704",
+      "operand": "parse_number16",
       "target": 46852,
-      "target_label": "sub_cb704"
+      "target_label": "parse_number16"
     },
     {
       "addr": 47009,
@@ -97325,17 +98014,19 @@
         176,
         35
       ],
+      "comment_inline": "Error",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb7c6",
+      "operand": "pointer_bad_number",
       "target": 47046,
-      "target_label": "cb7c6"
+      "target_label": "pointer_bad_number"
     },
     {
       "addr": 47011,
       "bytes": [
         218
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -97354,6 +98045,7 @@
         89,
         174
       ],
+      "comment_inline": "Skip spaces and commas",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_separators",
@@ -97367,11 +98059,12 @@
         4,
         183
       ],
+      "comment_inline": "Parse Y",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb704",
+      "operand": "parse_number16",
       "target": 46852,
-      "target_label": "sub_cb704"
+      "target_label": "parse_number16"
     },
     {
       "addr": 47019,
@@ -97379,11 +98072,12 @@
         176,
         23
       ],
+      "comment_inline": "Error",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb7c4",
+      "operand": "pointer_bad_number_pop",
       "target": 47044,
-      "target_label": "cb7c4"
+      "target_label": "pointer_bad_number_pop"
     },
     {
       "addr": 47021,
@@ -97391,6 +98085,7 @@
         160,
         2
       ],
+      "comment_inline": "Y boundary",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#2"
@@ -97402,17 +98097,19 @@
         185,
         183
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cb7b9",
+      "operand": "store_pointer_pair",
       "target": 47033,
-      "target_label": "cb7b9"
+      "target_label": "store_pointer_pair"
     },
     {
       "addr": 47026,
       "bytes": [
         104
       ],
+      "comment_inline": "Restore X",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -97431,11 +98128,12 @@
         14,
         9
       ],
+      "comment_inline": "Force a redraw",
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l090e",
+      "operand": "ptr_drawn_x",
       "target": 2318,
-      "target_label": "l090e"
+      "target_label": "ptr_drawn_x"
     },
     {
       "addr": 47031,
@@ -97443,6 +98141,7 @@
         160,
         0
       ],
+      "comment_inline": "X boundary",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -97454,8 +98153,9 @@
         252
       ],
       "labels": [
-        "cb7b9"
+        "store_pointer_pair"
       ],
+      "comment_inline": "Multiple of 4",
       "xref_summaries": [
         "&b7b9 referenced 3 times by &b7af, &b7f0, &b807"
       ],
@@ -97484,17 +98184,19 @@
         0,
         9
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0900,y",
+      "operand": "ptr_bounds,y",
       "target": 2304,
-      "target_label": "l0900"
+      "target_label": "ptr_bounds"
     },
     {
       "addr": 47038,
       "bytes": [
         138
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -97515,15 +98217,16 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0900,y",
+      "operand": "ptr_bounds,y",
       "target": 2304,
-      "target_label": "l0900"
+      "target_label": "ptr_bounds"
     },
     {
       "addr": 47043,
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -97533,8 +98236,9 @@
         104
       ],
       "labels": [
-        "cb7c4"
+        "pointer_bad_number_pop"
       ],
+      "comment_inline": "Discard the X value",
       "xref_summaries": [
         "&b7c4 referenced 2 times by &b7ab, &b7dc"
       ],
@@ -97567,8 +98271,9 @@
         177
       ],
       "labels": [
-        "cb7c6"
+        "pointer_bad_number"
       ],
+      "comment_inline": "Restore the user's zero page",
       "xref_summaries": [
         "&b7c6 referenced 4 times by &af7d, &afef, &b7a1, &b7d2"
       ],
@@ -97603,6 +98308,7 @@
         224,
         173
       ],
+      "comment_inline": "\"Bad number\"",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "bad_number_no_swap",
@@ -97632,11 +98338,12 @@
         4,
         183
       ],
+      "comment_inline": "Parse X",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb704",
+      "operand": "parse_number16",
       "target": 46852,
-      "target_label": "sub_cb704"
+      "target_label": "parse_number16"
     },
     {
       "addr": 47058,
@@ -97644,17 +98351,19 @@
         176,
         242
       ],
+      "comment_inline": "Error",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb7c6",
+      "operand": "pointer_bad_number",
       "target": 47046,
-      "target_label": "cb7c6"
+      "target_label": "pointer_bad_number"
     },
     {
       "addr": 47060,
       "bytes": [
         218
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -97673,6 +98382,7 @@
         89,
         174
       ],
+      "comment_inline": "Skip spaces and commas",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_separators",
@@ -97686,11 +98396,12 @@
         4,
         183
       ],
+      "comment_inline": "Parse Y",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb704",
+      "operand": "parse_number16",
       "target": 46852,
-      "target_label": "sub_cb704"
+      "target_label": "parse_number16"
     },
     {
       "addr": 47068,
@@ -97698,11 +98409,12 @@
         176,
         230
       ],
+      "comment_inline": "Error",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb7c4",
+      "operand": "pointer_bad_number_pop",
       "target": 47044,
-      "target_label": "cb7c4"
+      "target_label": "pointer_bad_number_pop"
     },
     {
       "addr": 47070,
@@ -97710,6 +98422,7 @@
         224,
         4
       ],
+      "comment_inline": "High byte 4 or more?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#4"
@@ -97720,17 +98433,19 @@
         144,
         12
       ],
+      "comment_inline": "No: in range",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb7ee",
+      "operand": "tset_store_y",
       "target": 47086,
-      "target_label": "cb7ee"
+      "target_label": "tset_store_y"
     },
     {
       "addr": 47074,
       "bytes": [
         138
       ],
+      "comment_inline": "Negative?",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -97740,11 +98455,12 @@
         16,
         5
       ],
+      "comment_inline": "No: the maximum",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cb7ea",
+      "operand": "tset_y_max",
       "target": 47082,
-      "target_label": "cb7ea"
+      "target_label": "tset_y_max"
     },
     {
       "addr": 47077,
@@ -97752,6 +98468,7 @@
         169,
         0
       ],
+      "comment_inline": "Yes: 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -97770,11 +98487,12 @@
         240,
         4
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb7ee",
+      "operand": "tset_store_y",
       "target": 47086,
-      "target_label": "cb7ee"
+      "target_label": "tset_store_y"
     },
     {
       "addr": 47082,
@@ -97783,8 +98501,9 @@
         252
       ],
       "labels": [
-        "cb7ea"
+        "tset_y_max"
       ],
+      "comment_inline": "&03FC",
       "xref_summaries": [
         "&b7ea referenced 1 time by &b7e3"
       ],
@@ -97815,8 +98534,9 @@
         6
       ],
       "labels": [
-        "cb7ee"
+        "tset_store_y"
       ],
+      "comment_inline": "ptr_y",
       "xref_summaries": [
         "&b7ee referenced 2 times by &b7e0, &b7e8"
       ],
@@ -97841,17 +98561,19 @@
         185,
         183
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cb7b9",
+      "operand": "store_pointer_pair",
       "target": 47033,
-      "target_label": "cb7b9"
+      "target_label": "store_pointer_pair"
     },
     {
       "addr": 47091,
       "bytes": [
         104
       ],
+      "comment_inline": "Restore X",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -97869,6 +98591,7 @@
         224,
         5
       ],
+      "comment_inline": "High byte 5 or more?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#5"
@@ -97879,17 +98602,19 @@
         144,
         12
       ],
+      "comment_inline": "No: in range",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb805",
+      "operand": "tset_store_x",
       "target": 47109,
-      "target_label": "cb805"
+      "target_label": "tset_store_x"
     },
     {
       "addr": 47097,
       "bytes": [
         138
       ],
+      "comment_inline": "Negative?",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -97899,11 +98624,12 @@
         16,
         5
       ],
+      "comment_inline": "No: the maximum",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cb801",
+      "operand": "tset_x_max",
       "target": 47105,
-      "target_label": "cb801"
+      "target_label": "tset_x_max"
     },
     {
       "addr": 47100,
@@ -97911,6 +98637,7 @@
         169,
         0
       ],
+      "comment_inline": "Yes: 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -97929,11 +98656,12 @@
         240,
         4
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb805",
+      "operand": "tset_store_x",
       "target": 47109,
-      "target_label": "cb805"
+      "target_label": "tset_store_x"
     },
     {
       "addr": 47105,
@@ -97942,8 +98670,9 @@
         252
       ],
       "labels": [
-        "cb801"
+        "tset_x_max"
       ],
+      "comment_inline": "&04FC",
       "xref_summaries": [
         "&b801 referenced 1 time by &b7fa"
       ],
@@ -97974,8 +98703,9 @@
         4
       ],
       "labels": [
-        "cb805"
+        "tset_store_x"
       ],
+      "comment_inline": "ptr_x",
       "xref_summaries": [
         "&b805 referenced 2 times by &b7f7, &b7ff"
       ],
@@ -98000,11 +98730,12 @@
         185,
         183
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb7b9",
+      "operand": "store_pointer_pair",
       "target": 47033,
-      "target_label": "cb7b9"
+      "target_label": "store_pointer_pair"
     },
     {
       "addr": 47114,
@@ -98013,8 +98744,9 @@
         168
       ],
       "labels": [
-        "sub_cb80a"
+        "video_star_command"
       ],
+      "comment_inline": "Command line pointer",
       "xref_summaries": [
         "&b80a referenced 1 time by &960c"
       ],
@@ -98048,6 +98780,7 @@
         160,
         0
       ],
+      "comment_inline": "Y=0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -98058,6 +98791,7 @@
         177,
         168
       ],
+      "comment_inline": "First character",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -98070,6 +98804,7 @@
         41,
         223
       ],
+      "comment_inline": "Upper case",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&df"
@@ -98080,6 +98815,7 @@
         201,
         76
       ],
+      "comment_inline": "'L'?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&4c"
@@ -98090,17 +98826,19 @@
         208,
         10
       ],
+      "comment_inline": "No: match from here",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb822",
+      "operand": "video_match_commands",
       "target": 47138,
-      "target_label": "cb822"
+      "target_label": "video_match_commands"
     },
     {
       "addr": 47128,
       "bytes": [
         200
       ],
+      "comment_inline": "Second character",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -98122,6 +98860,7 @@
         41,
         223
       ],
+      "comment_inline": "Upper case",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&df"
@@ -98132,6 +98871,7 @@
         201,
         86
       ],
+      "comment_inline": "'V'?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&56"
@@ -98142,17 +98882,19 @@
         208,
         40
       ],
+      "comment_inline": "No: not ours",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_47",
+      "operand": "video_not_ours",
       "target": 47177,
-      "target_label": "return_47"
+      "target_label": "video_not_ours"
     },
     {
       "addr": 47137,
       "bytes": [
         200
       ],
+      "comment_inline": "Skip the \"LV\" prefix",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -98163,8 +98905,9 @@
         0
       ],
       "labels": [
-        "cb822"
+        "video_match_commands"
       ],
+      "comment_inline": "X=0: start of the table",
       "xref_summaries": [
         "&b822 referenced 1 time by &b816"
       ],
@@ -98184,6 +98927,7 @@
         132,
         170
       ],
+      "comment_inline": "Remember where the name starts",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_cmd_handler",
@@ -98197,8 +98941,9 @@
         168
       ],
       "labels": [
-        "cb826"
+        "video_match_char"
       ],
+      "comment_inline": "Command character",
       "xref_summaries": [
         "&b826 referenced 2 times by &b847, &b84c"
       ],
@@ -98224,6 +98969,7 @@
         41,
         223
       ],
+      "comment_inline": "Upper case",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&df"
@@ -98235,6 +98981,7 @@
         169,
         184
       ],
+      "comment_inline": "Matches the table?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "tbl_video_commands,x",
@@ -98247,11 +98994,12 @@
         240,
         27
       ],
+      "comment_inline": "Yes: next character",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb84a",
+      "operand": "video_match_next_char",
       "target": 47178,
-      "target_label": "cb84a"
+      "target_label": "video_match_next_char"
     },
     {
       "addr": 47151,
@@ -98259,6 +99007,7 @@
         177,
         168
       ],
+      "comment_inline": "Command character again",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -98271,6 +99020,7 @@
         201,
         46
       ],
+      "comment_inline": "'.': abbreviated",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2e"
@@ -98281,11 +99031,12 @@
         240,
         25
       ],
+      "comment_inline": "Yes: accept this entry",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb84e",
+      "operand": "video_abbreviated",
       "target": 47182,
-      "target_label": "cb84e"
+      "target_label": "video_abbreviated"
     },
     {
       "addr": 47157,
@@ -98294,6 +99045,7 @@
         169,
         184
       ],
+      "comment_inline": "End of this name in the table?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_video_commands,x",
@@ -98306,11 +99058,12 @@
         48,
         23
       ],
+      "comment_inline": "Yes: the command name must end here",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cb851",
+      "operand": "video_name_ended",
       "target": 47185,
-      "target_label": "cb851"
+      "target_label": "video_name_ended"
     },
     {
       "addr": 47162,
@@ -98318,6 +99071,7 @@
         164,
         170
       ],
+      "comment_inline": "Back to the start of the command",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "zp_cmd_handler",
@@ -98330,8 +99084,9 @@
         232
       ],
       "labels": [
-        "loop_cb83c"
+        "video_skip_entry_loop"
       ],
+      "comment_inline": "Skip to the end of the name",
       "xref_summaries": [
         "&b83c referenced 1 time by &b840"
       ],
@@ -98365,15 +99120,16 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_cb83c",
+      "operand": "video_skip_entry_loop",
       "target": 47164,
-      "target_label": "loop_cb83c"
+      "target_label": "video_skip_entry_loop"
     },
     {
       "addr": 47170,
       "bytes": [
         232
       ],
+      "comment_inline": "Step over the address",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -98392,6 +99148,7 @@
         169,
         184
       ],
+      "comment_inline": "End of the table?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_video_commands,x",
@@ -98404,11 +99161,12 @@
         16,
         221
       ],
+      "comment_inline": "No: try this entry",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cb826",
+      "operand": "video_match_char",
       "target": 47142,
-      "target_label": "cb826"
+      "target_label": "video_match_char"
     },
     {
       "addr": 47177,
@@ -98416,8 +99174,9 @@
         96
       ],
       "labels": [
-        "return_47"
+        "video_not_ours"
       ],
+      "comment_inline": "Return: not ours",
       "xref_summaries": [
         "&b849 referenced 2 times by &b81f, &b85e"
       ],
@@ -98440,8 +99199,9 @@
         232
       ],
       "labels": [
-        "cb84a"
+        "video_match_next_char"
       ],
+      "comment_inline": "Next table character",
       "xref_summaries": [
         "&b84a referenced 1 time by &b82d"
       ],
@@ -98459,6 +99219,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next command character",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -98468,11 +99229,12 @@
         208,
         216
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb826",
+      "operand": "video_match_char",
       "target": 47142,
-      "target_label": "cb826"
+      "target_label": "video_match_char"
     },
     {
       "addr": 47182,
@@ -98480,8 +99242,9 @@
         200
       ],
       "labels": [
-        "cb84e"
+        "video_abbreviated"
       ],
+      "comment_inline": "Step over the '.'",
       "xref_summaries": [
         "&b84e referenced 1 time by &b833"
       ],
@@ -98500,11 +99263,12 @@
         208,
         15
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb860",
+      "operand": "video_find_address",
       "target": 47200,
-      "target_label": "cb860"
+      "target_label": "video_find_address"
     },
     {
       "addr": 47185,
@@ -98512,8 +99276,9 @@
         202
       ],
       "labels": [
-        "cb851"
+        "video_name_ended"
       ],
+      "comment_inline": "Back to the address byte",
       "xref_summaries": [
         "&b851 referenced 1 time by &b838"
       ],
@@ -98532,6 +99297,7 @@
         177,
         168
       ],
+      "comment_inline": "Character after the name",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -98544,6 +99310,7 @@
         201,
         32
       ],
+      "comment_inline": "Space?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -98556,9 +99323,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb860",
+      "operand": "video_find_address",
       "target": 47200,
-      "target_label": "cb860"
+      "target_label": "video_find_address"
     },
     {
       "addr": 47192,
@@ -98566,6 +99333,7 @@
         201,
         34
       ],
+      "comment_inline": "'\"'?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&22"
@@ -98578,9 +99346,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb860",
+      "operand": "video_find_address",
       "target": 47200,
-      "target_label": "cb860"
+      "target_label": "video_find_address"
     },
     {
       "addr": 47196,
@@ -98588,6 +99356,7 @@
         201,
         13
       ],
+      "comment_inline": "CR?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -98598,11 +99367,12 @@
         208,
         233
       ],
+      "comment_inline": "No: not this command",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_47",
+      "operand": "video_not_ours",
       "target": 47177,
-      "target_label": "return_47"
+      "target_label": "video_not_ours"
     },
     {
       "addr": 47200,
@@ -98610,8 +99380,9 @@
         232
       ],
       "labels": [
-        "cb860"
+        "video_find_address"
       ],
+      "comment_inline": "Find the address byte",
       "xref_summaries": [
         "&b860 referenced 4 times by &b84f, &b856, &b85a, &b864"
       ],
@@ -98657,9 +99428,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cb860",
+      "operand": "video_find_address",
       "target": 47200,
-      "target_label": "cb860"
+      "target_label": "video_find_address"
     },
     {
       "addr": 47206,
@@ -98667,6 +99438,7 @@
         224,
         34
       ],
+      "comment_inline": "*FCODE?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&22"
@@ -98677,11 +99449,12 @@
         240,
         3
       ],
+      "comment_inline": "Yes: keep its spaces",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb86d",
+      "operand": "video_skip_to_args",
       "target": 47213,
-      "target_label": "cb86d"
+      "target_label": "video_skip_to_args"
     },
     {
       "addr": 47210,
@@ -98690,6 +99463,7 @@
         89,
         174
       ],
+      "comment_inline": "Skip spaces and commas",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_separators",
@@ -98702,8 +99476,9 @@
         152
       ],
       "labels": [
-        "cb86d"
+        "video_skip_to_args"
       ],
+      "comment_inline": "Advance zp_tmp_ptr to the arguments",
       "xref_summaries": [
         "&b86d referenced 1 time by &b868"
       ],
@@ -98756,9 +99531,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb877",
+      "operand": "video_set_handler",
       "target": 47223,
-      "target_label": "cb877"
+      "target_label": "video_set_handler"
     },
     {
       "addr": 47221,
@@ -98766,6 +99541,7 @@
         230,
         168
       ],
+      "comment_inline": "Should be the high byte",
       "type": "code",
       "mnemonic": "inc",
       "operand": "zp_tmp_ptr",
@@ -98780,8 +99556,9 @@
         184
       ],
       "labels": [
-        "cb877"
+        "video_set_handler"
       ],
+      "comment_inline": "Handler address high",
       "xref_summaries": [
         "&b877 referenced 1 time by &b873"
       ],
@@ -98816,11 +99593,24 @@
         170,
         184
       ],
+      "comment_inline": "and low",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lb8aa,x",
-      "target": 47274,
-      "target_label": "lb8aa"
+      "operand": "tbl_video_commands + 1,x",
+      "expr": {
+        "text": "tbl_video_commands + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "tbl_video_commands"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 47274
     },
     {
       "addr": 47231,
@@ -98839,6 +99629,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "Save the table offset",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -98849,6 +99640,7 @@
         229,
         182
       ],
+      "comment_inline": "Swap the video state in",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_video_state",
@@ -98869,6 +99661,7 @@
         224,
         148
       ],
+      "comment_inline": "*RESET?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&94"
@@ -98879,11 +99672,12 @@
         240,
         19
       ],
+      "comment_inline": "Yes: go straight to it",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb89d",
+      "operand": "video_call_handler",
       "target": 47261,
-      "target_label": "cb89d"
+      "target_label": "video_call_handler"
     },
     {
       "addr": 47242,
@@ -98892,6 +99686,7 @@
         58,
         9
       ],
+      "comment_inline": "Search pending?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "search_pending",
@@ -98904,11 +99699,12 @@
         240,
         3
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb892",
+      "operand": "video_discard_reply",
       "target": 47250,
-      "target_label": "cb892"
+      "target_label": "video_discard_reply"
     },
     {
       "addr": 47247,
@@ -98917,6 +99713,7 @@
         9,
         173
       ],
+      "comment_inline": "Wait for it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "wait_for_search",
@@ -98931,8 +99728,9 @@
         173
       ],
       "labels": [
-        "cb892"
+        "video_discard_reply"
       ],
+      "comment_inline": "Read and discard any reply",
       "xref_summaries": [
         "&b892 referenced 1 time by &b88d"
       ],
@@ -98954,6 +99752,7 @@
         162,
         0
       ],
+      "comment_inline": "Clear all 256 bytes",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -98966,8 +99765,9 @@
         206
       ],
       "labels": [
-        "loop_cb897"
+        "video_clear_buffer_loop"
       ],
+      "comment_inline": "of fcode_buffer",
       "xref_summaries": [
         "&b897 referenced 1 time by &b89b"
       ],
@@ -98999,9 +99799,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb897",
+      "operand": "video_clear_buffer_loop",
       "target": 47255,
-      "target_label": "loop_cb897"
+      "target_label": "video_clear_buffer_loop"
     },
     {
       "addr": 47261,
@@ -99011,8 +99811,9 @@
         9
       ],
       "labels": [
-        "cb89d"
+        "video_call_handler"
       ],
+      "comment_inline": "No retries",
       "xref_summaries": [
         "&b89d referenced 1 time by &b888"
       ],
@@ -99035,11 +99836,12 @@
         153,
         167
       ],
+      "comment_inline": "Run the command",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "call_pointer_command",
+      "operand": "call_cmd_handler",
       "target": 42905,
-      "target_label": "call_pointer_command"
+      "target_label": "call_cmd_handler"
     },
     {
       "addr": 47267,
@@ -99048,6 +99850,7 @@
         229,
         182
       ],
+      "comment_inline": "Swap the video state back",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_video_state",
@@ -99059,6 +99862,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Discard our return address",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -99075,6 +99879,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return to fscv_star_command's caller",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -99090,15 +99895,9 @@
       "labels": [
         "tbl_video_commands"
       ],
-      "sub_labels": {
-        "47274": [
-          "lb8aa"
-        ]
-      },
       "comment_inline": "\"AUDIO\"",
       "xref_summaries": [
-        "&b8a9 used as index base 6 times by &b82a, &b835, &b83d, &b844, &b861, &b877",
-        "&b8aa used as index base 1 time by &b87c"
+        "&b8a9 used as index base 6 times by &b82a, &b835, &b83d, &b844, &b861, &b877"
       ],
       "references": [
         {
