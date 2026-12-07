@@ -1541,7 +1541,7 @@ cpu 1
 .raise_brk_error
     lda wksp_error_suppress                                           ; 83ce: ad ce c2    ...      ; Check for additional error handling
     bne copy_brk_block_loop                                           ; 83d1: d0 03       ..       ; Non-zero: skip workspace update
-    jsr load_dir_for_drive                                            ; 83d3: 20 f8 9b     ..      ; Update workspace checksum
+    jsr fs_call_exit                                                  ; 83d3: 20 f8 9b     ..      ; Update workspace checksum
 ; &83d6 referenced 1 time by &83d1
 .copy_brk_block_loop
     lda #0                                                            ; 83d6: a9 00       ..       ; Store BRK opcode at start of page 1
@@ -4705,7 +4705,7 @@ l8f82 = str_boot_exec+11
     lda wksp_flags_save                                               ; 920a: ad 20 c3    . .      ; Saved flags
     and #4                                                            ; 920d: 29 04       ).       ; Keep only *OPT1 (bit 2)
     sta zp_vfs_flags                                                  ; 920f: 85 cd       ..       ; Start from those flags
-    jsr load_dir_for_drive                                            ; 9211: 20 f8 9b     ..      ; Load the CSD for the drive
+    jsr fs_call_exit                                                  ; 9211: 20 f8 9b     ..      ; Load the CSD for the drive
     jsr hd_init_detect                                                ; 9214: 20 46 8f     F.      ; Adapter present?
     bne copy_csd_to_current                                           ; 9217: d0 04       ..       ; No
     lda #&20 ; ' '                                                    ; 9219: a9 20       .        ; Bit 5: adapter present
@@ -6576,101 +6576,128 @@ tbl_unset_name = c9846+1
     jsr generate_error_no_suffix                                      ; 9b97: 20 2d 83     -.   
     equb &aa                                                          ; 9b9a: aa          .        ; Error &AA: Bad checksum
     equs "Bad sum", &00                                               ; 9b9b: 42 61 64... Bad...
+; ***************************************************************************************
+; Check workspace integrity on entry to a filing system call
+;
+; Called at the start of the file-handling entry points (OSARGS, OSBGET, OSBPUT, OSGBPB,
+; OSFIND and others). Raise "Bad sum" if: the workspace was already found corrupt
+; (wksp_error_suppress is nonzero), the FSM fails its checks, the five buffer and
+; control-block flag bytes at &C204-&C214 are not all clear except for exactly one that
+; is 1, or the channel table's checksum does not match wksp_workspace_checksum.
+;
+; Then edit the stack so that the caller's own RTS goes to fs_call_exit, which recomputes
+; the checksum, before returning to whoever made the filing system call. All registers
+; and flags are preserved.
+;
+; On Exit:
+;     A: preserved
+;     X: preserved
+;     Y: preserved
+;     P: preserved
 ; &9ba3 referenced 7 times by &9c27, &9c37, &9e8e, &9ec2, &9fb5, &a03c, &a28c
-.sub_c9ba3
-    php                                                               ; 9ba3: 08          .     
+.fs_call_enter
+    php                                                               ; 9ba3: 08          .        ; Save flags
     pha                                                               ; 9ba4: 48          H        ; Save A
-    phy                                                               ; 9ba5: 5a          Z     
-    phx                                                               ; 9ba6: da          .     
-    lda wksp_error_suppress                                           ; 9ba7: ad ce c2    ...      ; Check error flag
-    bne bad_checksum_error                                            ; 9baa: d0 e6       ..       ; Non-zero: workspace corrupt, error
-    jsr validate_fsm_checksums                                        ; 9bac: 20 6a 8b     j.      ; Validate FSM before modification
-    clc                                                               ; 9baf: 18          .        ; Clear carry for scan
-    ldx #&10                                                          ; 9bb0: a2 10       ..       ; X=&10: scan open channel table
+    phy                                                               ; 9ba5: 5a          Z        ; Save Y
+    phx                                                               ; 9ba6: da          .        ; and X
+    lda wksp_error_suppress                                           ; 9ba7: ad ce c2    ...      ; Workspace already found corrupt?
+    bne bad_checksum_error                                            ; 9baa: d0 e6       ..       ; Yes: "Bad sum"
+    jsr validate_fsm_checksums                                        ; 9bac: 20 6a 8b     j.      ; Check the FSM
+    clc                                                               ; 9baf: 18          .        ; C clear: no current block found yet
+    ldx #&10                                                          ; 9bb0: a2 10       ..       ; X=&10: five flag bytes, 4 apart
 ; &9bb2 referenced 1 time by &9bc3
-.save_wksp_byte_loop
-    lda wksp_buf_flag,x                                               ; 9bb2: bd 04 c2    ...      ; Get channel state entry
-    and #&21 ; '!'                                                    ; 9bb5: 29 21       )!       ; Check bits 0 and 5 (dirty flags)
-    beq save_wksp_and_checksum                                        ; 9bb7: f0 06       ..       ; Both clear: channel clean
-    bcs bad_checksum_error                                            ; 9bb9: b0 d7       ..       ; Carry set + dirty: corrupt
-    cmp #1                                                            ; 9bbb: c9 01       ..       ; Only bit 0 set: check value
-    bne bad_checksum_error                                            ; 9bbd: d0 d3       ..       ; Not exactly 1: corrupt
+.check_block_flags_loop
+    lda wksp_buf_flag,x                                               ; 9bb2: bd 04 c2    ...      ; Flag byte
+    and #&21 ; '!'                                                    ; 9bb5: 29 21       )!       ; Bits 0 and 5
+    beq next_block_flags                                              ; 9bb7: f0 06       ..       ; Neither: fine
+    bcs bad_checksum_error                                            ; 9bb9: b0 d7       ..       ; A second current block: corrupt
+    cmp #1                                                            ; 9bbb: c9 01       ..       ; Must be exactly 1 (sets C)
+    bne bad_checksum_error                                            ; 9bbd: d0 d3       ..       ; Bit 5: corrupt
 ; &9bbf referenced 1 time by &9bb7
-.save_wksp_and_checksum
-    dex                                                               ; 9bbf: ca          .        ; Step back 4 bytes
+.next_block_flags
+    dex                                                               ; 9bbf: ca          .        ; Previous flag byte
     dex                                                               ; 9bc0: ca          .        ; Continue stepping
     dex                                                               ; 9bc1: ca          .        ; Continue stepping
     dex                                                               ; 9bc2: ca          .        ; Continue stepping
-    bpl save_wksp_byte_loop                                           ; 9bc3: 10 ed       ..       ; Loop for all entries
-    bcc bad_checksum_error                                            ; 9bc5: 90 cb       ..       ; No dirty entries + C=0: corrupt
-    jsr restore_wksp_from_save                                        ; 9bc7: 20 ed 9b     ..      ; Calculate channel checksum
-    cmp wksp_workspace_checksum                                       ; 9bca: cd c1 c2    ...      ; Compare with stored checksum
-    bne bad_checksum_error                                            ; 9bcd: d0 c3       ..       ; Mismatch: corrupt
-    pha                                                               ; 9bcf: 48          H        ; Push 2 dummy bytes for stack frame
-    pha                                                               ; 9bd0: 48          H        ; Second push
-    ldy #5                                                            ; 9bd1: a0 05       ..       ; Y=5: shift 6 bytes on stack
-    tsx                                                               ; 9bd3: ba          .        ; Get current stack pointer
+    bpl check_block_flags_loop                                        ; 9bc3: 10 ed       ..       ; Loop
+    bcc bad_checksum_error                                            ; 9bc5: 90 cb       ..       ; No current block: corrupt
+    jsr calc_channel_checksum                                         ; 9bc7: 20 ed 9b     ..      ; Checksum the channel table
+    cmp wksp_workspace_checksum                                       ; 9bca: cd c1 c2    ...      ; Matches the stored checksum?
+    bne bad_checksum_error                                            ; 9bcd: d0 c3       ..       ; No: corrupt
+    pha                                                               ; 9bcf: 48          H        ; Make two bytes of room
+    pha                                                               ; 9bd0: 48          H        ; on the stack
+    ldy #5                                                            ; 9bd1: a0 05       ..       ; Y=5: move six bytes down
+    tsx                                                               ; 9bd3: ba          .        ; (X, Y, A, P and our return address)
 ; &9bd4 referenced 1 time by &9bdc
-.restore_workspace_state
-    lda brk_error_block_3,x                                           ; 9bd4: bd 03 01    ...      ; Get byte from stack+3
-    sta brk_error_block_1,x                                           ; 9bd7: 9d 01 01    ...      ; Move down to stack+1
+.make_room_on_stack_loop
+    lda brk_error_block_3,x                                           ; 9bd4: bd 03 01    ...      ; Byte from higher up
+    sta brk_error_block_1,x                                           ; 9bd7: 9d 01 01    ...      ; two places lower
     inx                                                               ; 9bda: e8          .        ; Next byte
     dey                                                               ; 9bdb: 88          .        ; Decrement counter
-    bpl restore_workspace_state                                       ; 9bdc: 10 f6       ..       ; Loop for 6 bytes
-    lda #&f7                                                          ; 9bde: a9 f7       ..       ; Insert return addr low = &A1
-    sta brk_error_block_1,x                                           ; 9be0: 9d 01 01    ...      ; Store at stack+1
-    lda #&9b                                                          ; 9be3: a9 9b       ..       ; Insert return addr high = &A7
-    sta brk_error_block_2,x                                           ; 9be5: 9d 02 01    ...      ; Store at stack+2 (return to &9BF8)
-    plx                                                               ; 9be8: fa          .     
-    ply                                                               ; 9be9: 7a          z     
+    bpl make_room_on_stack_loop                                       ; 9bdc: 10 f6       ..       ; Loop for 6 bytes
+    lda #<(fs_call_exit - 1)                                          ; 9bde: a9 f7       ..       ; Return address fs_call_exit-1
+    sta brk_error_block_1,x                                           ; 9be0: 9d 01 01    ...      ; below our caller's return
+    lda #>(fs_call_exit - 1)                                          ; 9be3: a9 9b       ..       ; Insert return addr high = &A7
+    sta brk_error_block_2,x                                           ; 9be5: 9d 02 01    ...      ; address
+    plx                                                               ; 9be8: fa          .        ; Restore X
+    ply                                                               ; 9be9: 7a          z        ; Restore Y
     pla                                                               ; 9bea: 68          h        ; Restore A
     plp                                                               ; 9beb: 28          (        ; Restore flags
-    rts                                                               ; 9bec: 60          `        ; Return (via inserted &9BF8 addr)
+    rts                                                               ; 9bec: 60          `        ; Return to the caller
+; ***************************************************************************************
+; Checksum the channel table
+;
+; Sum the 120 bytes &C384-&C3FB with an initial value of &78.
+;
+; On Exit:
+;     A: checksum
+;     X: 0
 ; &9bed referenced 2 times by &9bc7, &9bfc
-.restore_wksp_from_save
-    ldx #&78 ; 'x'                                                    ; 9bed: a2 78       .x       ; X=&78: sum 120 bytes of channel data
+.calc_channel_checksum
+    ldx #&78 ; 'x'                                                    ; 9bed: a2 78       .x       ; X=&78: 120 bytes, also the seed
     txa                                                               ; 9bef: 8a          .     
     clc                                                               ; 9bf0: 18          .        ; Clear carry for summation
 ; &9bf1 referenced 1 time by &9bf5
-.restore_wksp_byte_loop
-    adc wksp_ch_alloc_pad,x                                           ; 9bf1: 7d 83 c3    }..      ; Add channel table byte
-    dex                                                               ; 9bf4: ca          .        ; Next byte
-    bne restore_wksp_byte_loop                                        ; 9bf5: d0 fa       ..       ; Loop for 120 bytes
-    rts                                                               ; 9bf7: 60          `        ; Return checksum in A
+.sum_channel_table_loop
+    adc wksp_ch_alloc_pad,x                                           ; 9bf1: 7d 83 c3    }..      ; Add a channel table byte
+    dex                                                               ; 9bf4: ca          .        ; Next
+    bne sum_channel_table_loop                                        ; 9bf5: d0 fa       ..       ; Loop
+    rts                                                               ; 9bf7: 60          `        ; Return the checksum
 ; ***************************************************************************************
-; Restore workspace and load directory
+; Update the workspace checksum on exit from a filing system call
 ;
-; Restore workspace from saved copy, then load the current directory from disc for the
-; active drive.
+; Reached by the RTS of a routine that called fs_call_enter. Store the channel table's
+; new checksum and clear the corrupt flag, the current channel and &C2D9, preserving all
+; registers, then return to the original caller.
 ; &9bf8 referenced 2 times by &83d3, &9211
-.load_dir_for_drive
-    php                                                               ; 9bf8: 08          .        ; Save all registers
-    pha                                                               ; 9bf9: 48          H        ; Save A
-    phy                                                               ; 9bfa: 5a          Z     
-    phx                                                               ; 9bfb: da          .     
-    jsr restore_wksp_from_save                                        ; 9bfc: 20 ed 9b     ..   
-    sta wksp_workspace_checksum                                       ; 9bff: 8d c1 c2    ...   
-    stz wksp_error_suppress                                           ; 9c02: 9c ce c2    ...   
-    stz wksp_cur_channel                                              ; 9c05: 9c d5 c2    ...   
-    stz lc2d9                                                         ; 9c08: 9c d9 c2    ...   
-    plx                                                               ; 9c0b: fa          .     
-    ply                                                               ; 9c0c: 7a          z     
-    pla                                                               ; 9c0d: 68          h     
-    plp                                                               ; 9c0e: 28          (     
-    rts                                                               ; 9c0f: 60          `     
+.fs_call_exit
+    php                                                               ; 9bf8: 08          .        ; Save flags
+    pha                                                               ; 9bf9: 48          H        ; and A
+    phy                                                               ; 9bfa: 5a          Z        ; and Y
+    phx                                                               ; 9bfb: da          .        ; and X
+    jsr calc_channel_checksum                                         ; 9bfc: 20 ed 9b     ..      ; Checksum the channel table
+    sta wksp_workspace_checksum                                       ; 9bff: 8d c1 c2    ...      ; Store it
+    stz wksp_error_suppress                                           ; 9c02: 9c ce c2    ...      ; Workspace not corrupt
+    stz wksp_cur_channel                                              ; 9c05: 9c d5 c2    ...      ; No current channel
+    stz lc2d9                                                         ; 9c08: 9c d9 c2    ...      ; Clear &C2D9
+    plx                                                               ; 9c0b: fa          .        ; Restore X
+    ply                                                               ; 9c0c: 7a          z        ; Y
+    pla                                                               ; 9c0d: 68          h        ; A
+    plp                                                               ; 9c0e: 28          (        ; and flags
+    rts                                                               ; 9c0f: 60          `        ; Return to the original caller
 ; &9c10 referenced 1 time by &9c1a
-.c9c10
-    pha                                                               ; 9c10: 48          H     
-    jmp save_workspace_checksum                                       ; 9c11: 4c 56 88    LV.   
+.save_wksp_preserving_a
+    pha                                                               ; 9c10: 48          H        ; Value to preserve
+    jmp save_workspace_checksum                                       ; 9c11: 4c 56 88    LV.      ; Save the workspace and return
 ; ***************************************************************************************
 ; FSC 6: new filing system
 ;
 ; Another filing system is being selected: if a drive is current, save the workspace.
 .fscv_new_fs
-    ldx wksp_current_drive                                            ; 9c14: ae 17 c3    ...   
-    inx                                                               ; 9c17: e8          .     
-    beq return_33                                                     ; 9c18: f0 0c       ..    
-    jmp c9c10                                                         ; 9c1a: 4c 10 9c    L..   
+    ldx wksp_current_drive                                            ; 9c14: ae 17 c3    ...      ; Current drive
+    inx                                                               ; 9c17: e8          .        ; &FF: unset?
+    beq return_33                                                     ; 9c18: f0 0c       ..       ; Yes: nothing to save
+    jmp save_wksp_preserving_a                                        ; 9c1a: 4c 10 9c    L..      ; Save the workspace
 ; ***************************************************************************************
 ; OSARGS handler
 ;
@@ -6681,28 +6708,28 @@ tbl_unset_name = c9846+1
     bne osargs_file_specific                                          ; 9c1f: d0 16       ..       ; Y!=0: file-specific handler
     tay                                                               ; 9c21: a8          .        ; Transfer A to Y (function code)
     bne osargs_general_query                                          ; 9c22: d0 03       ..       ; A=0? Return FS number
-    lda #&0a                                                          ; 9c24: a9 0a       ..       ; A=8: ADFS filing system number
+    lda #&0a                                                          ; 9c24: a9 0a       ..       ; A=10: VFS's filing system number
 ; &9c26 referenced 1 time by &9c18
 .return_33
     rts                                                               ; 9c26: 60          `        ; Return (FS number in A)
 ; &9c27 referenced 1 time by &9c22
 .osargs_general_query
-    jsr sub_c9ba3                                                     ; 9c27: 20 a3 9b     ..      ; Save registers for later restore
+    jsr fs_call_enter                                                 ; 9c27: 20 a3 9b     ..      ; Save registers for later restore
     stx zp_save_x                                                     ; 9c2a: 86 c3       ..       ; Save X (zero page pointer)
     dey                                                               ; 9c2c: 88          .        ; Y=0 means function was 1
-    bne c9c35                                                         ; 9c2d: d0 06       ..       ; A!=1: check further functions
+    bne osargs_y0_other                                               ; 9c2d: d0 06       ..       ; A!=1: check further functions
 ; &9c2f referenced 1 time by &9c35
-.c9c2f
-    ldx zp_save_x                                                     ; 9c2f: a6 c3       ..    
-    lda #0                                                            ; 9c31: a9 00       ..    
-    tay                                                               ; 9c33: a8          .     
-    rts                                                               ; 9c34: 60          `     
+.osargs_y0_return_0
+    ldx zp_save_x                                                     ; 9c2f: a6 c3       ..       ; Restore X
+    lda #0                                                            ; 9c31: a9 00       ..       ; A=0: nothing returned
+    tay                                                               ; 9c33: a8          .        ; Y=0
+    rts                                                               ; 9c34: 60          `        ; Return
 ; &9c35 referenced 1 time by &9c2d
-.c9c35
-    bra c9c2f                                                         ; 9c35: 80 f8       ..    
+.osargs_y0_other
+    bra osargs_y0_return_0                                            ; 9c35: 80 f8       ..       ; Same for every other call
 ; &9c37 referenced 1 time by &9c1f
 .osargs_file_specific
-    jsr sub_c9ba3                                                     ; 9c37: 20 a3 9b     ..      ; Save regs for file-specific OSARGS
+    jsr fs_call_enter                                                 ; 9c37: 20 a3 9b     ..      ; Save regs for file-specific OSARGS
 ; &9c3a referenced 1 time by &a2ee
 .set_channel_and_dispatch
     stx zp_save_x                                                     ; 9c3a: 86 c3       ..       ; Save X (ZP pointer)
@@ -7102,7 +7129,7 @@ tbl_unset_name = c9846+1
     jsr check_set_channel_y                                           ; 9e88: 20 4a 9e     J.   
     ror a                                                             ; 9e8b: 6a          j        ; Rotate flags bit 0 into carry
     bcs return_eof_status                                             ; 9e8c: b0 09       ..       ; Carry set: skip flush
-    jsr sub_c9ba3                                                     ; 9e8e: 20 a3 9b     ..      ; Ensure workspace is valid
+    jsr fs_call_enter                                                 ; 9e8e: 20 a3 9b     ..      ; Ensure workspace is valid
     jsr sync_ext_to_ptr                                               ; 9e91: 20 12 a0     ..      ; Flush channel buffer if dirty
     jsr compare_ext_to_ptr                                            ; 9e94: 20 62 9e     b.   
 ; &9e97 referenced 1 time by &9e8c
@@ -7140,7 +7167,7 @@ tbl_unset_name = c9846+1
     jsr compare_ext_to_ptr                                            ; 9ebb: 20 62 9e     b.      ; Compare EXT with PTR
     bcs calc_bget_sector_addr                                         ; 9ebe: b0 19       ..       ; EXT != PTR: not at EOF, read byte
     bne eof_error                                                     ; 9ec0: d0 dd       ..       ; EXT == PTR and EOF: raise error
-    jsr sub_c9ba3                                                     ; 9ec2: 20 a3 9b     ..      ; Save registers for restore
+    jsr fs_call_enter                                                 ; 9ec2: 20 a3 9b     ..      ; Save registers for restore
     ldx zp_channel_offset                                             ; 9ec5: a6 cf       ..       ; Get channel index
     lda wksp_ch_flags,x                                               ; 9ec7: bd ac c3    ...      ; Get channel flags
     and #&c0                                                          ; 9eca: 29 c0       ).       ; Keep open+writable bits only
@@ -7283,7 +7310,7 @@ tbl_unset_name = c9846+1
     bne return_38                                                     ; 9fae: d0 f8       ..       ; No wrap: done
     bit wksp_bput_modified                                            ; 9fb0: 2c cf c2    ,..      ; Check modification flag
     bmi increment_ptr_mid_bytes                                       ; 9fb3: 30 03       0.       ; Not modified: skip workspace save
-    jsr sub_c9ba3                                                     ; 9fb5: 20 a3 9b     ..      ; Save workspace state
+    jsr fs_call_enter                                                 ; 9fb5: 20 a3 9b     ..      ; Save workspace state
 ; &9fb8 referenced 1 time by &9fb3
 .increment_ptr_mid_bytes
     inc wksp_ch_ptr_ml,x                                              ; 9fb8: fe 70 c3    .p.      ; Increment PTR mid-low
@@ -7377,7 +7404,7 @@ tbl_unset_name = c9846+1
 ; Handle OSFIND calls to open and close files for byte access.
 ; &a03c referenced 2 times by &981f, &99ff
 .osfind_handler
-    jsr sub_c9ba3                                                     ; a03c: 20 a3 9b     ..      ; Save registers for later restore
+    jsr fs_call_enter                                                 ; a03c: 20 a3 9b     ..      ; Save registers for later restore
     stx wksp_osfile_block                                             ; a03f: 8e 40 c2    .@.      ; Save X in OSFILE block as filename
     stx zp_text_ptr_lo                                                ; a042: 86 b4       ..       ; Filename pointer low = X
     stx zp_osfind_x                                                   ; a044: 86 c5       ..       ; Save Y for close channel
@@ -7752,7 +7779,7 @@ tbl_unset_name = c9846+1
 ;
 ; Handle OSGBPB calls for reading and writing groups of bytes.
 .osgbpb_handler
-    jsr sub_c9ba3                                                     ; a28c: 20 a3 9b     ..      ; Save registers for restore
+    jsr fs_call_enter                                                 ; a28c: 20 a3 9b     ..      ; Save registers for restore
     sta wksp_osgbpb_func                                              ; a28f: 8d b4 c2    ...      ; Store OSGBPB function code
     sta wksp_osgbpb_mode                                              ; a292: 8d b5 c2    ...      ; Store mode flag copy
     sty zp_gspb_ptr_hi                                                ; a295: 84 c7       ..       ; Save control block pointer
@@ -11069,13 +11096,13 @@ save pydis_start, pydis_end
 ;     cabdd:                            7
 ;     cb77c:                            7
 ;     command_exec_xy:                  7
+;     fs_call_enter:                    7
 ;     generate_error:                   7
 ;     l0087:                            7
 ;     l0916:                            7
 ;     l0d92:                            7
 ;     scsi_send_byte_a:                 7
 ;     skip_spaces:                      7
-;     sub_c9ba3:                        7
 ;     sub_cb704:                        7
 ;     tube_entry:                       7
 ;     wksp_csd_name:                    7
@@ -11327,6 +11354,7 @@ save pydis_start, pydis_end
 ;     caff2:                            2
 ;     calc_bget_sector_addr:            2
 ;     calc_buffer_address:              2
+;     calc_channel_checksum:            2
 ;     calc_multi_sector_count:          2
 ;     calc_partial_end_sector:          2
 ;     calc_partial_start_sector:        2
@@ -11373,6 +11401,7 @@ save pydis_start, pydis_end
 ;     eof_error:                        2
 ;     error_append_dec:                 2
 ;     error_append_hex:                 2
+;     fs_call_exit:                     2
 ;     fs_info_name_vfs:                 2
 ;     fsm_s1_disc_id_hi:                2
 ;     fsm_s1_disc_id_lo:                2
@@ -11411,7 +11440,6 @@ save pydis_start, pydis_end
 ;     lc2d9:                            2
 ;     lce03:                            2
 ;     lce10:                            2
-;     load_dir_for_drive:               2
 ;     load_tube_workspace_ptr:          2
 ;     mask_error_code:                  2
 ;     match_command_char:               2
@@ -11456,7 +11484,6 @@ save pydis_start, pydis_end
 ;     read_tube_presence:               2
 ;     reset_buffer_state:               2
 ;     restore_drive_after_op:           2
-;     restore_wksp_from_save:           2
 ;     return_10:                        2
 ;     return_17:                        2
 ;     return_18:                        2
@@ -11585,9 +11612,6 @@ save pydis_start, pydis_end
 ;     c9399:                            1
 ;     c9420:                            1
 ;     c9660:                            1
-;     c9c10:                            1
-;     c9c2f:                            1
-;     c9c35:                            1
 ;     c9d0f:                            1
 ;     ca065:                            1
 ;     ca06d:                            1
@@ -11707,6 +11731,7 @@ save pydis_start, pydis_end
 ;     check_access_is_dir_loop:         1
 ;     check_alt_workspace_set:          1
 ;     check_at_sign:                    1
+;     check_block_flags_loop:           1
 ;     check_channels_on_drive:          1
 ;     check_component:                  1
 ;     check_dir_loaded:                 1
@@ -11950,6 +11975,7 @@ save pydis_start, pydis_end
 ;     loop_cb71a:                       1
 ;     loop_cb83c:                       1
 ;     loop_cb897:                       1
+;     make_room_on_stack_loop:          1
 ;     map_entry_loop:                   1
 ;     match_config_char_loop:           1
 ;     match_vfs_name:                   1
@@ -11959,6 +11985,7 @@ save pydis_start, pydis_end
 ;     mount_drive:                      1
 ;     mount_select_root:                1
 ;     name_length_ok:                   1
+;     next_block_flags:                 1
 ;     next_digit:                       1
 ;     next_entry_byte:                  1
 ;     next_entry_not_found:             1
@@ -11972,6 +11999,8 @@ save pydis_start, pydis_end
 ;     osargs:                           1
 ;     osargs_file_specific:             1
 ;     osargs_general_query:             1
+;     osargs_y0_other:                  1
+;     osargs_y0_return_0:               1
 ;     osasci:                           1
 ;     osbyte_x_00:                      1
 ;     oscli_at_x:                       1
@@ -12046,9 +12075,7 @@ save pydis_start, pydis_end
 ;     restore_csd_after_switch_loop:    1
 ;     restore_csd_sector_loop:          1
 ;     restore_drive_digit:              1
-;     restore_wksp_byte_loop:           1
 ;     restore_workspace_loop:           1
-;     restore_workspace_state:          1
 ;     return_1:                         1
 ;     return_11:                        1
 ;     return_12:                        1
@@ -12097,10 +12124,9 @@ save pydis_start, pydis_end
 ;     save_component_length:            1
 ;     save_csd_sector_loop:             1
 ;     save_csd_state_loop:              1
-;     save_wksp_and_checksum:           1
-;     save_wksp_byte_loop:              1
 ;     save_wksp_jmp:                    1
 ;     save_wksp_page_loop:              1
+;     save_wksp_preserving_a:           1
 ;     saved_bytev_ext:                  1
 ;     scan_channel_buffers:             1
 ;     scan_channels_loop:               1
@@ -12199,6 +12225,7 @@ save pydis_start, pydis_end
 ;     sub_cb67e:                        1
 ;     sub_cb80a:                        1
 ;     subtract_from_length_loop:        1
+;     sum_channel_table_loop:           1
 ;     sum_entry_bytes_loop:             1
 ;     sum_fsm_entries_loop:             1
 ;     sum_workspace_loop:               1
@@ -12290,9 +12317,6 @@ save pydis_start, pydis_end
 ;     c9420
 ;     c9660
 ;     c9846
-;     c9c10
-;     c9c2f
-;     c9c35
 ;     c9d0f
 ;     ca065
 ;     ca06d
@@ -12656,7 +12680,6 @@ save pydis_start, pydis_end
 ;     return_7
 ;     return_8
 ;     return_9
-;     sub_c9ba3
 ;     sub_ca6f1
 ;     sub_ca799
 ;     sub_ca7db

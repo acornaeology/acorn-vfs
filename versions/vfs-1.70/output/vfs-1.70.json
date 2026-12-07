@@ -1515,13 +1515,36 @@
       "addr": 39819,
       "name": "check_wksp_checksum",
       "title": "Verify workspace checksum",
-      "description": "Check the workspace checksum matches the stored value.\nRaises a Bad checksum error if verification fails.\n"
+      "description": "Check the workspace checksum matches the stored value.\nRaises a Bad checksum error if verification fails.\n",
+      "fall_through": true
+    },
+    {
+      "addr": 39843,
+      "name": "fs_call_enter",
+      "title": "Check workspace integrity on entry to a filing system call",
+      "description": "Called at the start of the file-handling entry points (OSARGS,\nOSBGET, OSBPUT, OSGBPB, OSFIND and others). Raise \"Bad sum\" if:\nthe workspace was already found corrupt (wksp_error_suppress is\nnonzero), the FSM fails its checks, the five buffer and control-block\nflag bytes at &C204-&C214 are not all clear except for exactly one\nthat is 1, or the channel table's checksum does not match\nwksp_workspace_checksum.\n\nThen edit the stack so that the caller's own RTS goes to\nfs_call_exit, which recomputes the checksum, before returning to\nwhoever made the filing system call. All registers and flags are\npreserved.",
+      "on_exit": {
+        "a": "preserved",
+        "x": "preserved",
+        "y": "preserved",
+        "p": "preserved"
+      }
+    },
+    {
+      "addr": 39917,
+      "name": "calc_channel_checksum",
+      "title": "Checksum the channel table",
+      "description": "Sum the 120 bytes &C384-&C3FB with an initial value of &78.",
+      "on_exit": {
+        "a": "checksum",
+        "x": "0"
+      }
     },
     {
       "addr": 39928,
-      "name": "load_dir_for_drive",
-      "title": "Restore workspace and load directory",
-      "description": "Restore workspace from saved copy, then load the current\ndirectory from disc for the active drive.\n"
+      "name": "fs_call_exit",
+      "title": "Update the workspace checksum on exit from a filing system call",
+      "description": "Reached by the RTS of a routine that called fs_call_enter. Store\nthe channel table's new checksum and clear the corrupt flag, the\ncurrent channel and &C2D9, preserving all registers, then return to\nthe original caller."
     },
     {
       "addr": 39965,
@@ -11746,9 +11769,9 @@
       "comment_inline": "Update workspace checksum",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "load_dir_for_drive",
+      "operand": "fs_call_exit",
       "target": 39928,
-      "target_label": "load_dir_for_drive"
+      "target_label": "fs_call_exit"
     },
     {
       "addr": 33750,
@@ -38221,9 +38244,9 @@
       "comment_inline": "Load the CSD for the drive",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "load_dir_for_drive",
+      "operand": "fs_call_exit",
       "target": 39928,
-      "target_label": "load_dir_for_drive"
+      "target_label": "fs_call_exit"
     },
     {
       "addr": 37396,
@@ -55035,8 +55058,9 @@
         8
       ],
       "labels": [
-        "sub_c9ba3"
+        "fs_call_enter"
       ],
+      "comment_inline": "Save flags",
       "xref_summaries": [
         "&9ba3 referenced 7 times by &9c27, &9c37, &9e8e, &9ec2, &9fb5, &a03c, &a28c"
       ],
@@ -55087,6 +55111,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "Save Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -55095,6 +55120,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "and X",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -55105,7 +55131,7 @@
         206,
         194
       ],
-      "comment_inline": "Check error flag",
+      "comment_inline": "Workspace already found corrupt?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_error_suppress",
@@ -55118,7 +55144,7 @@
         208,
         230
       ],
-      "comment_inline": "Non-zero: workspace corrupt, error",
+      "comment_inline": "Yes: \"Bad sum\"",
       "type": "code",
       "mnemonic": "bne",
       "operand": "bad_checksum_error",
@@ -55132,7 +55158,7 @@
         106,
         139
       ],
-      "comment_inline": "Validate FSM before modification",
+      "comment_inline": "Check the FSM",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "validate_fsm_checksums",
@@ -55144,7 +55170,7 @@
       "bytes": [
         24
       ],
-      "comment_inline": "Clear carry for scan",
+      "comment_inline": "C clear: no current block found yet",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -55154,7 +55180,7 @@
         162,
         16
       ],
-      "comment_inline": "X=&10: scan open channel table",
+      "comment_inline": "X=&10: five flag bytes, 4 apart",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&10"
@@ -55167,9 +55193,9 @@
         194
       ],
       "labels": [
-        "save_wksp_byte_loop"
+        "check_block_flags_loop"
       ],
-      "comment_inline": "Get channel state entry",
+      "comment_inline": "Flag byte",
       "xref_summaries": [
         "&9bb2 referenced 1 time by &9bc3"
       ],
@@ -55191,7 +55217,7 @@
         41,
         33
       ],
-      "comment_inline": "Check bits 0 and 5 (dirty flags)",
+      "comment_inline": "Bits 0 and 5",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&21"
@@ -55202,12 +55228,12 @@
         240,
         6
       ],
-      "comment_inline": "Both clear: channel clean",
+      "comment_inline": "Neither: fine",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "save_wksp_and_checksum",
+      "operand": "next_block_flags",
       "target": 39871,
-      "target_label": "save_wksp_and_checksum"
+      "target_label": "next_block_flags"
     },
     {
       "addr": 39865,
@@ -55215,7 +55241,7 @@
         176,
         215
       ],
-      "comment_inline": "Carry set + dirty: corrupt",
+      "comment_inline": "A second current block: corrupt",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "bad_checksum_error",
@@ -55228,7 +55254,7 @@
         201,
         1
       ],
-      "comment_inline": "Only bit 0 set: check value",
+      "comment_inline": "Must be exactly 1 (sets C)",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#1"
@@ -55239,7 +55265,7 @@
         208,
         211
       ],
-      "comment_inline": "Not exactly 1: corrupt",
+      "comment_inline": "Bit 5: corrupt",
       "type": "code",
       "mnemonic": "bne",
       "operand": "bad_checksum_error",
@@ -55252,9 +55278,9 @@
         202
       ],
       "labels": [
-        "save_wksp_and_checksum"
+        "next_block_flags"
       ],
-      "comment_inline": "Step back 4 bytes",
+      "comment_inline": "Previous flag byte",
       "xref_summaries": [
         "&9bbf referenced 1 time by &9bb7"
       ],
@@ -55300,12 +55326,12 @@
         16,
         237
       ],
-      "comment_inline": "Loop for all entries",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "save_wksp_byte_loop",
+      "operand": "check_block_flags_loop",
       "target": 39858,
-      "target_label": "save_wksp_byte_loop"
+      "target_label": "check_block_flags_loop"
     },
     {
       "addr": 39877,
@@ -55313,7 +55339,7 @@
         144,
         203
       ],
-      "comment_inline": "No dirty entries + C=0: corrupt",
+      "comment_inline": "No current block: corrupt",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "bad_checksum_error",
@@ -55327,12 +55353,12 @@
         237,
         155
       ],
-      "comment_inline": "Calculate channel checksum",
+      "comment_inline": "Checksum the channel table",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "restore_wksp_from_save",
+      "operand": "calc_channel_checksum",
       "target": 39917,
-      "target_label": "restore_wksp_from_save"
+      "target_label": "calc_channel_checksum"
     },
     {
       "addr": 39882,
@@ -55341,7 +55367,7 @@
         193,
         194
       ],
-      "comment_inline": "Compare with stored checksum",
+      "comment_inline": "Matches the stored checksum?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "wksp_workspace_checksum",
@@ -55354,7 +55380,7 @@
         208,
         195
       ],
-      "comment_inline": "Mismatch: corrupt",
+      "comment_inline": "No: corrupt",
       "type": "code",
       "mnemonic": "bne",
       "operand": "bad_checksum_error",
@@ -55366,7 +55392,7 @@
       "bytes": [
         72
       ],
-      "comment_inline": "Push 2 dummy bytes for stack frame",
+      "comment_inline": "Make two bytes of room",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -55375,7 +55401,7 @@
       "bytes": [
         72
       ],
-      "comment_inline": "Second push",
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -55385,7 +55411,7 @@
         160,
         5
       ],
-      "comment_inline": "Y=5: shift 6 bytes on stack",
+      "comment_inline": "Y=5: move six bytes down",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#5"
@@ -55395,7 +55421,7 @@
       "bytes": [
         186
       ],
-      "comment_inline": "Get current stack pointer",
+      "comment_inline": "(X, Y, A, P and our return address)",
       "type": "code",
       "mnemonic": "tsx"
     },
@@ -55407,9 +55433,9 @@
         1
       ],
       "labels": [
-        "restore_workspace_state"
+        "make_room_on_stack_loop"
       ],
-      "comment_inline": "Get byte from stack+3",
+      "comment_inline": "Byte from higher up",
       "xref_summaries": [
         "&9bd4 referenced 1 time by &9bdc"
       ],
@@ -55432,7 +55458,7 @@
         1,
         1
       ],
-      "comment_inline": "Move down to stack+1",
+      "comment_inline": "two places lower",
       "type": "code",
       "mnemonic": "sta",
       "operand": "brk_error_block_1,x",
@@ -55466,9 +55492,9 @@
       "comment_inline": "Loop for 6 bytes",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "restore_workspace_state",
+      "operand": "make_room_on_stack_loop",
       "target": 39892,
-      "target_label": "restore_workspace_state"
+      "target_label": "make_room_on_stack_loop"
     },
     {
       "addr": 39902,
@@ -55476,10 +55502,27 @@
         169,
         247
       ],
-      "comment_inline": "Insert return addr low = &A1",
+      "comment_inline": "Return address fs_call_exit-1",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&f7"
+      "operand": "#<(fs_call_exit - 1)",
+      "expr": {
+        "text": "<(fs_call_exit - 1)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "op": "sub",
+            "left": {
+              "ref": 39928,
+              "name": "fs_call_exit"
+            },
+            "right": {
+              "int": 1,
+              "radix": "auto"
+            }
+          }
+        }
+      }
     },
     {
       "addr": 39904,
@@ -55488,7 +55531,7 @@
         1,
         1
       ],
-      "comment_inline": "Store at stack+1",
+      "comment_inline": "below our caller's return",
       "type": "code",
       "mnemonic": "sta",
       "operand": "brk_error_block_1,x",
@@ -55504,7 +55547,24 @@
       "comment_inline": "Insert return addr high = &A7",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&9b"
+      "operand": "#>(fs_call_exit - 1)",
+      "expr": {
+        "text": ">(fs_call_exit - 1)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "op": "sub",
+            "left": {
+              "ref": 39928,
+              "name": "fs_call_exit"
+            },
+            "right": {
+              "int": 1,
+              "radix": "auto"
+            }
+          }
+        }
+      }
     },
     {
       "addr": 39909,
@@ -55513,7 +55573,7 @@
         2,
         1
       ],
-      "comment_inline": "Store at stack+2 (return to &9BF8)",
+      "comment_inline": "address",
       "type": "code",
       "mnemonic": "sta",
       "operand": "brk_error_block_2,x",
@@ -55525,6 +55585,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "Restore X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -55533,6 +55594,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -55559,7 +55621,7 @@
       "bytes": [
         96
       ],
-      "comment_inline": "Return (via inserted &9BF8 addr)",
+      "comment_inline": "Return to the caller",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -55570,9 +55632,9 @@
         120
       ],
       "labels": [
-        "restore_wksp_from_save"
+        "calc_channel_checksum"
       ],
-      "comment_inline": "X=&78: sum 120 bytes of channel data",
+      "comment_inline": "X=&78: 120 bytes, also the seed",
       "xref_summaries": [
         "&9bed referenced 2 times by &9bc7, &9bfc"
       ],
@@ -55615,9 +55677,9 @@
         195
       ],
       "labels": [
-        "restore_wksp_byte_loop"
+        "sum_channel_table_loop"
       ],
-      "comment_inline": "Add channel table byte",
+      "comment_inline": "Add a channel table byte",
       "xref_summaries": [
         "&9bf1 referenced 1 time by &9bf5"
       ],
@@ -55638,7 +55700,7 @@
       "bytes": [
         202
       ],
-      "comment_inline": "Next byte",
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -55648,19 +55710,19 @@
         208,
         250
       ],
-      "comment_inline": "Loop for 120 bytes",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "restore_wksp_byte_loop",
+      "operand": "sum_channel_table_loop",
       "target": 39921,
-      "target_label": "restore_wksp_byte_loop"
+      "target_label": "sum_channel_table_loop"
     },
     {
       "addr": 39927,
       "bytes": [
         96
       ],
-      "comment_inline": "Return checksum in A",
+      "comment_inline": "Return the checksum",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -55670,9 +55732,9 @@
         8
       ],
       "labels": [
-        "load_dir_for_drive"
+        "fs_call_exit"
       ],
-      "comment_inline": "Save all registers",
+      "comment_inline": "Save flags",
       "xref_summaries": [
         "&9bf8 referenced 2 times by &83d3, &9211"
       ],
@@ -55694,7 +55756,7 @@
       "bytes": [
         72
       ],
-      "comment_inline": "Save A",
+      "comment_inline": "and A",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -55703,6 +55765,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -55711,6 +55774,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "and X",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -55721,11 +55785,12 @@
         237,
         155
       ],
+      "comment_inline": "Checksum the channel table",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "restore_wksp_from_save",
+      "operand": "calc_channel_checksum",
       "target": 39917,
-      "target_label": "restore_wksp_from_save"
+      "target_label": "calc_channel_checksum"
     },
     {
       "addr": 39935,
@@ -55734,6 +55799,7 @@
         193,
         194
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_workspace_checksum",
@@ -55747,6 +55813,7 @@
         206,
         194
       ],
+      "comment_inline": "Workspace not corrupt",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_error_suppress",
@@ -55760,6 +55827,7 @@
         213,
         194
       ],
+      "comment_inline": "No current channel",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_cur_channel",
@@ -55773,6 +55841,7 @@
         217,
         194
       ],
+      "comment_inline": "Clear &C2D9",
       "type": "code",
       "mnemonic": "stz",
       "operand": "lc2d9",
@@ -55784,6 +55853,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "Restore X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -55792,6 +55862,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -55800,6 +55871,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "A",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -55808,6 +55880,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "and flags",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -55816,6 +55889,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return to the original caller",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -55825,8 +55899,9 @@
         72
       ],
       "labels": [
-        "c9c10"
+        "save_wksp_preserving_a"
       ],
+      "comment_inline": "Value to preserve",
       "xref_summaries": [
         "&9c10 referenced 1 time by &9c1a"
       ],
@@ -55846,6 +55921,7 @@
         86,
         136
       ],
+      "comment_inline": "Save the workspace and return",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "save_workspace_checksum",
@@ -55862,6 +55938,7 @@
       "labels": [
         "fscv_new_fs"
       ],
+      "comment_inline": "Current drive",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "wksp_current_drive",
@@ -55873,6 +55950,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "&FF: unset?",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -55882,6 +55960,7 @@
         240,
         12
       ],
+      "comment_inline": "Yes: nothing to save",
       "type": "code",
       "mnemonic": "beq",
       "operand": "return_33",
@@ -55895,11 +55974,12 @@
         16,
         156
       ],
+      "comment_inline": "Save the workspace",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c9c10",
+      "operand": "save_wksp_preserving_a",
       "target": 39952,
-      "target_label": "c9c10"
+      "target_label": "save_wksp_preserving_a"
     },
     {
       "addr": 39965,
@@ -55956,7 +56036,7 @@
         169,
         10
       ],
-      "comment_inline": "A=8: ADFS filing system number",
+      "comment_inline": "A=10: VFS's filing system number",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&0a"
@@ -56004,9 +56084,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9ba3",
+      "operand": "fs_call_enter",
       "target": 39843,
-      "target_label": "sub_c9ba3"
+      "target_label": "fs_call_enter"
     },
     {
       "addr": 39978,
@@ -56039,9 +56119,9 @@
       "comment_inline": "A!=1: check further functions",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9c35",
+      "operand": "osargs_y0_other",
       "target": 39989,
-      "target_label": "c9c35"
+      "target_label": "osargs_y0_other"
     },
     {
       "addr": 39983,
@@ -56050,8 +56130,9 @@
         195
       ],
       "labels": [
-        "c9c2f"
+        "osargs_y0_return_0"
       ],
+      "comment_inline": "Restore X",
       "xref_summaries": [
         "&9c2f referenced 1 time by &9c35"
       ],
@@ -56073,6 +56154,7 @@
         169,
         0
       ],
+      "comment_inline": "A=0: nothing returned",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -56082,6 +56164,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "Y=0",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -56090,6 +56173,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -56100,8 +56184,9 @@
         248
       ],
       "labels": [
-        "c9c35"
+        "osargs_y0_other"
       ],
+      "comment_inline": "Same for every other call",
       "xref_summaries": [
         "&9c35 referenced 1 time by &9c2d"
       ],
@@ -56113,9 +56198,9 @@
       ],
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c9c2f",
+      "operand": "osargs_y0_return_0",
       "target": 39983,
-      "target_label": "c9c2f"
+      "target_label": "osargs_y0_return_0"
     },
     {
       "addr": 39991,
@@ -56139,9 +56224,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9ba3",
+      "operand": "fs_call_enter",
       "target": 39843,
-      "target_label": "sub_c9ba3"
+      "target_label": "fs_call_enter"
     },
     {
       "addr": 39994,
@@ -59921,9 +60006,9 @@
       "comment_inline": "Ensure workspace is valid",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9ba3",
+      "operand": "fs_call_enter",
       "target": 39843,
-      "target_label": "sub_c9ba3"
+      "target_label": "fs_call_enter"
     },
     {
       "addr": 40593,
@@ -60246,9 +60331,9 @@
       "comment_inline": "Save registers for restore",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9ba3",
+      "operand": "fs_call_enter",
       "target": 39843,
-      "target_label": "sub_c9ba3"
+      "target_label": "fs_call_enter"
     },
     {
       "addr": 40645,
@@ -61687,9 +61772,9 @@
       "comment_inline": "Save workspace state",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9ba3",
+      "operand": "fs_call_enter",
       "target": 39843,
-      "target_label": "sub_c9ba3"
+      "target_label": "fs_call_enter"
     },
     {
       "addr": 40888,
@@ -62596,9 +62681,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9ba3",
+      "operand": "fs_call_enter",
       "target": 39843,
-      "target_label": "sub_c9ba3"
+      "target_label": "fs_call_enter"
     },
     {
       "addr": 41023,
@@ -66235,9 +66320,9 @@
       "comment_inline": "Save registers for restore",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9ba3",
+      "operand": "fs_call_enter",
       "target": 39843,
-      "target_label": "sub_c9ba3"
+      "target_label": "fs_call_enter"
     },
     {
       "addr": 41615,
