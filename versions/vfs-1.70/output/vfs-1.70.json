@@ -1878,7 +1878,44 @@
       "description": "Set Y=0, the offset of the arguments from zp_tmp_ptr.",
       "on_exit": {
         "y": "0"
+      }
+    },
+    {
+      "addr": 44221,
+      "name": "start_search_timeout",
+      "title": "Start the frame search timeout",
+      "description": "Set video_timeout to &00F0: 240 steps of five centiseconds, twelve seconds."
+    },
+    {
+      "addr": 44297,
+      "name": "wait_for_search",
+      "title": "Wait for a frame search to finish",
+      "description": "Poll the player's replies until it sends A0 (found) or AN (not\nfound), raising \"Escape\" if Escape is pressed and \"Door open\" if the\nplayer reports O. On A0, or when the timeout has expired, clear the\nsearch state and return with C clear. On AN return with C set if\nthere are retries left, otherwise raise \"Bad number\".",
+      "on_exit": {
+        "c": "set to search again"
       },
+      "fall_through": true
+    },
+    {
+      "addr": 44327,
+      "name": "clear_search_state",
+      "title": "Clear the frame search state",
+      "description": "Zero video_timeout and search_pending and clear C.",
+      "on_exit": {
+        "c": "clear"
+      }
+    },
+    {
+      "addr": 44355,
+      "name": "read_player_reply",
+      "title": "Read the player's reply",
+      "description": "Read the player's reply into fcode_buffer with SCSI command &C8."
+    },
+    {
+      "addr": 44360,
+      "name": "read_reply_check_door",
+      "title": "Read the player's reply, checking for an open door",
+      "description": "As read_player_reply, raising \"Door open\" if the reply starts with O.",
       "fall_through": true
     },
     {
@@ -1919,6 +1956,16 @@
       },
       "on_exit": {
         "a": "preserved"
+      },
+      "fall_through": true
+    },
+    {
+      "addr": 44553,
+      "name": "send_fcode_digit",
+      "title": "Send a two-character F-code ending in a digit",
+      "description": "Store the digit for A (0-9) after the letter already in\nfcode_buffer, terminate it with CR and send it.",
+      "on_entry": {
+        "a": "digit value"
       }
     },
     {
@@ -1932,6 +1979,58 @@
       "on_exit": {
         "a": "next character",
         "y": "its offset"
+      }
+    },
+    {
+      "addr": 44647,
+      "name": "format_three_digits",
+      "title": "Format a byte as three decimal digits",
+      "description": "Store A as three decimal digits at &CE01-&CE03, followed by CR.",
+      "on_entry": {
+        "a": "value"
+      }
+    },
+    {
+      "addr": 44682,
+      "name": "divide_a_by_x",
+      "title": "Divide A by X",
+      "description": "Divide A by X by repeated subtraction, using &CE11.",
+      "on_entry": {
+        "a": "dividend",
+        "x": "divisor"
+      },
+      "on_exit": {
+        "a": "remainder",
+        "y": "quotient"
+      }
+    },
+    {
+      "addr": 44773,
+      "name": "skip_argument",
+      "title": "Skip to the next argument",
+      "description": "Advance Y past the current argument and the spaces and commas after it. Raise \"Bad number\" if the line ends first."
+    },
+    {
+      "addr": 44791,
+      "name": "build_frame_fcode",
+      "title": "Build a frame F-code",
+      "description": "Put F, the frame number at (zp_tmp_ptr),Y without leading zeros,\nand the letter in A, then CR, in fcode_buffer. Raise \"Bad number\"\nfor a non-digit or more than five digits.",
+      "on_entry": {
+        "a": "final letter",
+        "y": "offset of the frame number"
+      },
+      "on_exit": {
+        "a": "CR"
+      }
+    },
+    {
+      "addr": 44851,
+      "name": "parse_frame_number",
+      "title": "Parse a frame number",
+      "description": "Parse the number at (zp_tmp_ptr),Y, raising \"Bad number\" if it does not fit in 16 bits.",
+      "on_exit": {
+        "x": "low byte",
+        "y": "high byte"
       }
     },
     {
@@ -2276,6 +2375,76 @@
       "align": "before_label"
     },
     {
+      "addr": 44113,
+      "name": "star_chapter",
+      "title": "*CHAPTER <digits> [S|R|N]",
+      "description": "Send the F-code Q<digits> followed by the letter given as the second\nargument, or S if there is none (\"Plays chapter(s)\" in *HELP), then\nE1 to turn the video on. Any other second argument raises \"Bad\nparameter\".",
+      "align": "before_label"
+    },
+    {
+      "addr": 44232,
+      "name": "star_search",
+      "title": "*SEARCH <frame>",
+      "description": "Send F<frame>R to start a search for the frame and return without\nwaiting. Mark the search pending and start its timeout.",
+      "align": "before_label"
+    },
+    {
+      "addr": 44254,
+      "name": "star_still",
+      "title": "*STILL [<frame>]",
+      "description": "With no argument, as *STEP 0: stop on the current frame. Otherwise as *FRAME.",
+      "align": "before_label"
+    },
+    {
+      "addr": 44266,
+      "name": "star_frame",
+      "title": "*FRAME <frame>",
+      "description": "Search for the frame as *SEARCH and wait for the player to report the\nresult, trying up to five times before raising \"Bad number\", then\nsend E1 to turn the video on. The wait gives up quietly if the\ntimeout expires.",
+      "align": "before_label"
+    },
+    {
+      "addr": 44391,
+      "name": "star_step",
+      "title": "*STEP <n>",
+      "description": "Step or stop the player. 255, 0 and 1 send the single F-codes M, *\nand L (*HELP: \"Stop/step player\"). Other values from -50 to 50 (as a\nbyte, 2-50 or 206-254) send +nnn or -nnn.",
+      "align": "before_label"
+    },
+    {
+      "addr": 44439,
+      "name": "tbl_step_fcodes",
+      "title": "*STEP single F-codes",
+      "description": "Indexed by the argument plus one: M for 255, * for 0, L for 1.",
+      "align": "before_label"
+    },
+    {
+      "addr": 44527,
+      "name": "star_audio",
+      "title": "*AUDIO <0-3>",
+      "description": "Send A0 or A1 for bit 0 of the argument and B0 or B1 for bit 1,\nswitching the two audio channels off or on.",
+      "align": "before_label"
+    },
+    {
+      "addr": 44566,
+      "name": "star_fast",
+      "title": "*FAST <direction>",
+      "description": "Send W for a direction of 0-127 or Z for 128-255 (*HELP: \"Cue or Review\").",
+      "align": "before_label"
+    },
+    {
+      "addr": 44583,
+      "name": "star_slow",
+      "title": "*SLOW <speed>,<direction>",
+      "description": "Send S followed by 255 minus the speed as three digits; the speed\nmust be 5-253. Then send U for a direction of 0-127 or V for\n128-255.",
+      "align": "before_label"
+    },
+    {
+      "addr": 44706,
+      "name": "star_play",
+      "title": "*PLAY [<start>,<end>]",
+      "description": "With no argument, send N to play from the current frame, then E1.\nOtherwise search for the start frame as *FRAME, send F<end>S to set\nthe frame to stop at, then send N if the end is at or after the\nstart, or O to play backwards if it is before.",
+      "align": "before_label"
+    },
+    {
       "addr": 47273,
       "name": "tbl_video_commands",
       "title": "Videodisc player command table",
@@ -2416,18 +2585,18 @@
     "ptr_saved_user_zp": 2342,
     "l0932": 2354,
     "video_state": 2355,
-    "l0937": 2359,
+    "play_start_frame": 2359,
     "l0938": 2360,
-    "l0939": 2361,
-    "l093a": 2362,
+    "frame_retries": 2361,
+    "search_pending": 2362,
     "l093b": 2363,
     "l093c": 2364,
     "l093d": 2365,
     "l093e": 2366,
     "l0d92": 3474,
-    "l0d93": 3475,
+    "video_timeout": 3475,
     "l0d94": 3476,
-    "l0d95": 3477,
+    "poll_prescaler": 3477,
     "l0d96": 3478,
     "saved_bytev": 3479,
     "l0d98": 3480,
@@ -3245,14 +3414,69 @@
     {
       "addr": 2355,
       "name": "video_state",
-      "length": 8,
+      "length": 4,
       "group": "ram_workspace",
       "access": [
         "r",
         "w",
         "b"
       ],
-      "description": "Video command state, exchanged with a copy in VFS private workspace by swap_video_state."
+      "description": "Four bytes exchanged with a copy in VFS private workspace by swap_video_state, with play_start_frame, frame_retries and search_pending; nothing else in VFS uses them."
+    },
+    {
+      "addr": 2359,
+      "name": "play_start_frame",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "*PLAY start frame number (low, high)."
+    },
+    {
+      "addr": 2361,
+      "name": "frame_retries",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Searches left before *FRAME gives up with \"Bad number\"."
+    },
+    {
+      "addr": 2362,
+      "name": "search_pending",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Nonzero while a frame search started by *SEARCH or *FRAME has not been seen to finish."
+    },
+    {
+      "addr": 3475,
+      "name": "video_timeout",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Countdown for a frame search, decremented every five centiseconds by pointer_poll_tick; negative when it has expired."
+    },
+    {
+      "addr": 3477,
+      "name": "poll_prescaler",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Counts 100 Hz service calls from 4 down, so that video_timeout is decremented on every fifth."
     },
     {
       "addr": 3479,
@@ -9645,7 +9869,7 @@
         126
       ],
       "labels": [
-        "c827f"
+        "escape_error"
       ],
       "comment_inline": "OSBYTE &7E: acknowledge Escape",
       "xref_summaries": [
@@ -37973,9 +38197,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093a",
+      "operand": "search_pending",
       "target": 2362,
-      "target_label": "l093a"
+      "target_label": "search_pending"
     },
     {
       "addr": 37301,
@@ -40796,9 +41020,9 @@
       "comment_inline": "Clear pointer driver state",
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0d95",
+      "operand": "poll_prescaler",
       "target": 3477,
-      "target_label": "l0d95"
+      "target_label": "poll_prescaler"
     },
     {
       "addr": 37736,
@@ -78719,9 +78943,9 @@
       "comment_inline": "Clear the timeout and pending search",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cad27",
+      "operand": "clear_search_state",
       "target": 44327,
-      "target_label": "cad27"
+      "target_label": "clear_search_state"
     },
     {
       "addr": 44108,
@@ -78758,6 +78982,7 @@
       "labels": [
         "star_chapter"
       ],
+      "comment_inline": "Y=0",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "start_arguments",
@@ -78770,6 +78995,7 @@
         169,
         81
       ],
+      "comment_inline": "F-code Q: chapter",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&51"
@@ -78794,8 +79020,9 @@
         168
       ],
       "labels": [
-        "loop_cac59"
+        "chapter_copy_loop"
       ],
+      "comment_inline": "Copy the chapter number",
       "xref_summaries": [
         "&ac59 referenced 1 time by &ac6b"
       ],
@@ -78830,6 +79057,7 @@
         201,
         13
       ],
+      "comment_inline": "CR?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -78840,11 +79068,12 @@
         240,
         11
       ],
+      "comment_inline": "Yes: end",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cac6d",
+      "operand": "chapter_check_letter",
       "target": 44141,
-      "target_label": "cac6d"
+      "target_label": "chapter_check_letter"
     },
     {
       "addr": 44130,
@@ -78852,6 +79081,7 @@
         201,
         32
       ],
+      "comment_inline": "Space?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -78864,9 +79094,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cac6d",
+      "operand": "chapter_check_letter",
       "target": 44141,
-      "target_label": "cac6d"
+      "target_label": "chapter_check_letter"
     },
     {
       "addr": 44134,
@@ -78874,6 +79104,7 @@
         201,
         44
       ],
+      "comment_inline": "Comma?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2c"
@@ -78886,15 +79117,16 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cac6d",
+      "operand": "chapter_check_letter",
       "target": 44141,
-      "target_label": "cac6d"
+      "target_label": "chapter_check_letter"
     },
     {
       "addr": 44138,
       "bytes": [
         200
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -78904,11 +79136,12 @@
         208,
         236
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cac59",
+      "operand": "chapter_copy_loop",
       "target": 44121,
-      "target_label": "loop_cac59"
+      "target_label": "chapter_copy_loop"
     },
     {
       "addr": 44141,
@@ -78916,8 +79149,9 @@
         152
       ],
       "labels": [
-        "cac6d"
+        "chapter_check_letter"
       ],
+      "comment_inline": "X = digits copied",
       "xref_summaries": [
         "&ac6d referenced 3 times by &ac60, &ac64, &ac68"
       ],
@@ -78953,6 +79187,7 @@
         89,
         174
       ],
+      "comment_inline": "Skip to the next argument",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_separators",
@@ -78965,6 +79200,7 @@
         177,
         168
       ],
+      "comment_inline": "Character",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -78977,6 +79213,7 @@
         201,
         13
       ],
+      "comment_inline": "None?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -78989,9 +79226,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cac7c",
+      "operand": "chapter_letter_given",
       "target": 44156,
-      "target_label": "cac7c"
+      "target_label": "chapter_letter_given"
     },
     {
       "addr": 44152,
@@ -78999,6 +79236,7 @@
         169,
         83
       ],
+      "comment_inline": "Default letter S",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&53"
@@ -79009,11 +79247,12 @@
         208,
         49
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cacad",
+      "operand": "chapter_send",
       "target": 44205,
-      "target_label": "cacad"
+      "target_label": "chapter_send"
     },
     {
       "addr": 44156,
@@ -79021,8 +79260,9 @@
         200
       ],
       "labels": [
-        "cac7c"
+        "chapter_letter_given"
       ],
+      "comment_inline": "Character after it",
       "xref_summaries": [
         "&ac7c referenced 1 time by &ac76"
       ],
@@ -79053,6 +79293,7 @@
         201,
         32
       ],
+      "comment_inline": "Space?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -79065,9 +79306,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cac87",
+      "operand": "chapter_test_letter",
       "target": 44167,
-      "target_label": "cac87"
+      "target_label": "chapter_test_letter"
     },
     {
       "addr": 44163,
@@ -79075,6 +79316,7 @@
         201,
         13
       ],
+      "comment_inline": "or CR?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -79085,11 +79327,12 @@
         208,
         17
       ],
+      "comment_inline": "No: not a single letter",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cac98",
+      "operand": "bad_parameter_error",
       "target": 44184,
-      "target_label": "cac98"
+      "target_label": "bad_parameter_error"
     },
     {
       "addr": 44167,
@@ -79097,8 +79340,9 @@
         136
       ],
       "labels": [
-        "cac87"
+        "chapter_test_letter"
       ],
+      "comment_inline": "The letter",
       "xref_summaries": [
         "&ac87 referenced 1 time by &ac81"
       ],
@@ -79129,6 +79373,7 @@
         41,
         223
       ],
+      "comment_inline": "Upper case",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&df"
@@ -79139,6 +79384,7 @@
         201,
         83
       ],
+      "comment_inline": "S?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&53"
@@ -79151,9 +79397,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cacad",
+      "operand": "chapter_send",
       "target": 44205,
-      "target_label": "cacad"
+      "target_label": "chapter_send"
     },
     {
       "addr": 44176,
@@ -79161,6 +79407,7 @@
         201,
         82
       ],
+      "comment_inline": "R?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&52"
@@ -79173,9 +79420,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cacad",
+      "operand": "chapter_send",
       "target": 44205,
-      "target_label": "cacad"
+      "target_label": "chapter_send"
     },
     {
       "addr": 44180,
@@ -79183,6 +79430,7 @@
         201,
         78
       ],
+      "comment_inline": "N?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&4e"
@@ -79195,9 +79443,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cacad",
+      "operand": "chapter_send",
       "target": 44205,
-      "target_label": "cacad"
+      "target_label": "chapter_send"
     },
     {
       "addr": 44184,
@@ -79207,8 +79455,9 @@
         182
       ],
       "labels": [
-        "cac98"
+        "bad_parameter_error"
       ],
+      "comment_inline": "Swap the video state back",
       "xref_summaries": [
         "&ac98 referenced 1 time by &ac85"
       ],
@@ -79231,6 +79480,7 @@
         38,
         131
       ],
+      "comment_inline": "\"Bad parameter\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -79276,8 +79526,9 @@
         206
       ],
       "labels": [
-        "cacad"
+        "chapter_send"
       ],
+      "comment_inline": "Store the letter",
       "xref_summaries": [
         "&acad referenced 4 times by &ac7a, &ac8e, &ac92, &ac96"
       ],
@@ -79311,6 +79562,7 @@
         169,
         13
       ],
+      "comment_inline": "and CR",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&0d"
@@ -79335,6 +79587,7 @@
         127,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "send_fcode_buffer",
@@ -79347,11 +79600,12 @@
         128,
         69
       ],
+      "comment_inline": "Then send E1",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "cacff",
+      "operand": "send_video_on",
       "target": 44287,
-      "target_label": "cacff"
+      "target_label": "send_video_on"
     },
     {
       "addr": 44218,
@@ -79448,8 +79702,9 @@
         240
       ],
       "labels": [
-        "sub_cacbd"
+        "start_search_timeout"
       ],
+      "comment_inline": "240",
       "xref_summaries": [
         "&acbd referenced 1 time by &acd8"
       ],
@@ -79472,9 +79727,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d93",
+      "operand": "video_timeout",
       "target": 3475,
-      "target_label": "l0d93"
+      "target_label": "video_timeout"
     },
     {
       "addr": 44226,
@@ -79482,6 +79737,7 @@
         169,
         0
       ],
+      "comment_inline": "high byte 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -79504,6 +79760,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -79538,6 +79795,7 @@
         177,
         168
       ],
+      "comment_inline": "First character",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -79551,6 +79809,7 @@
         212,
         173
       ],
+      "comment_inline": "Must be a digit",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_digit",
@@ -79563,6 +79822,7 @@
         169,
         82
       ],
+      "comment_inline": "Letter R",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&52"
@@ -79574,11 +79834,12 @@
         247,
         174
       ],
+      "comment_inline": "F<frame>R",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_caef7",
+      "operand": "build_frame_fcode",
       "target": 44791,
-      "target_label": "sub_caef7"
+      "target_label": "build_frame_fcode"
     },
     {
       "addr": 44245,
@@ -79587,11 +79848,12 @@
         58,
         9
       ],
+      "comment_inline": "Mark the search pending",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093a",
+      "operand": "search_pending",
       "target": 2362,
-      "target_label": "l093a"
+      "target_label": "search_pending"
     },
     {
       "addr": 44248,
@@ -79600,11 +79862,12 @@
         189,
         172
       ],
+      "comment_inline": "Start the timeout",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cacbd",
+      "operand": "start_search_timeout",
       "target": 44221,
-      "target_label": "sub_cacbd"
+      "target_label": "start_search_timeout"
     },
     {
       "addr": 44251,
@@ -79613,6 +79876,7 @@
         127,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "send_fcode_buffer",
@@ -79641,6 +79905,7 @@
         177,
         168
       ],
+      "comment_inline": "Argument",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -79653,6 +79918,7 @@
         201,
         13
       ],
+      "comment_inline": "None?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -79663,6 +79929,7 @@
         208,
         3
       ],
+      "comment_inline": "No: as *FRAME",
       "type": "code",
       "mnemonic": "bne",
       "operand": "star_frame",
@@ -79676,6 +79943,7 @@
         103,
         173
       ],
+      "comment_inline": "Yes: as *STEP 0",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "star_step",
@@ -79691,6 +79959,7 @@
       "labels": [
         "star_frame"
       ],
+      "comment_inline": "Five tries",
       "xref_summaries": [
         "&acea referenced 2 times by &ace5, &aed0"
       ],
@@ -79717,9 +79986,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0939",
+      "operand": "frame_retries",
       "target": 2361,
-      "target_label": "l0939"
+      "target_label": "frame_retries"
     },
     {
       "addr": 44271,
@@ -79729,8 +79998,9 @@
         172
       ],
       "labels": [
-        "loop_cacef"
+        "frame_try_loop"
       ],
+      "comment_inline": "Start the search",
       "xref_summaries": [
         "&acef referenced 1 time by &acfa"
       ],
@@ -79753,11 +80023,12 @@
         9,
         173
       ],
+      "comment_inline": "Wait for the result",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cad09",
+      "operand": "wait_for_search",
       "target": 44297,
-      "target_label": "cad09"
+      "target_label": "wait_for_search"
     },
     {
       "addr": 44277,
@@ -79765,11 +80036,12 @@
         144,
         8
       ],
+      "comment_inline": "Found or timed out",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cacff",
+      "operand": "send_video_on",
       "target": 44287,
-      "target_label": "cacff"
+      "target_label": "send_video_on"
     },
     {
       "addr": 44279,
@@ -79778,11 +80050,12 @@
         57,
         9
       ],
+      "comment_inline": "One fewer try",
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0939",
+      "operand": "frame_retries",
       "target": 2361,
-      "target_label": "l0939"
+      "target_label": "frame_retries"
     },
     {
       "addr": 44282,
@@ -79790,11 +80063,12 @@
         208,
         243
       ],
+      "comment_inline": "Try again",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cacef",
+      "operand": "frame_try_loop",
       "target": 44271,
-      "target_label": "loop_cacef"
+      "target_label": "frame_try_loop"
     },
     {
       "addr": 44284,
@@ -79803,6 +80077,7 @@
         221,
         173
       ],
+      "comment_inline": "\"Bad number\"",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "bad_number_error",
@@ -79816,8 +80091,9 @@
         69
       ],
       "labels": [
-        "cacff"
+        "send_video_on"
       ],
+      "comment_inline": "F-code E1: video on",
       "xref_summaries": [
         "&acff referenced 3 times by &acb8, &acf5, &ae9f"
       ],
@@ -79869,11 +80145,12 @@
         9,
         174
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cae09",
+      "operand": "send_fcode_digit",
       "target": 44553,
-      "target_label": "cae09"
+      "target_label": "send_fcode_digit"
     },
     {
       "addr": 44297,
@@ -79883,8 +80160,9 @@
         13
       ],
       "labels": [
-        "cad09"
+        "wait_for_search"
       ],
+      "comment_inline": "Timeout expired?",
       "xref_summaries": [
         "&ad09 referenced 4 times by &acf2, &ad1e, &ad34, &b88f"
       ],
@@ -79918,11 +80196,12 @@
         48,
         25
       ],
+      "comment_inline": "Yes: give up",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cad27",
+      "operand": "clear_search_state",
       "target": 44327,
-      "target_label": "cad27"
+      "target_label": "clear_search_state"
     },
     {
       "addr": 44302,
@@ -79930,6 +80209,7 @@
         36,
         255
       ],
+      "comment_inline": "Escape pressed?",
       "type": "code",
       "mnemonic": "bit",
       "operand": "zp_escape_flag",
@@ -79942,11 +80222,12 @@
         16,
         3
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cad15",
+      "operand": "wait_read_reply",
       "target": 44309,
-      "target_label": "cad15"
+      "target_label": "wait_read_reply"
     },
     {
       "addr": 44306,
@@ -79955,11 +80236,12 @@
         127,
         130
       ],
+      "comment_inline": "Yes: \"Escape\"",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c827f",
+      "operand": "escape_error",
       "target": 33407,
-      "target_label": "c827f"
+      "target_label": "escape_error"
     },
     {
       "addr": 44309,
@@ -79969,8 +80251,9 @@
         173
       ],
       "labels": [
-        "cad15"
+        "wait_read_reply"
       ],
+      "comment_inline": "Read the reply",
       "xref_summaries": [
         "&ad15 referenced 1 time by &ad10"
       ],
@@ -79982,15 +80265,16 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cad48",
+      "operand": "read_reply_check_door",
       "target": 44360,
-      "target_label": "sub_cad48"
+      "target_label": "read_reply_check_door"
     },
     {
       "addr": 44312,
       "bytes": [
         88
       ],
+      "comment_inline": "Enable interrupts",
       "type": "code",
       "mnemonic": "cli"
     },
@@ -80001,6 +80285,7 @@
         0,
         206
       ],
+      "comment_inline": "Reply letter",
       "type": "code",
       "mnemonic": "lda",
       "operand": "fcode_buffer",
@@ -80013,6 +80298,7 @@
         201,
         65
       ],
+      "comment_inline": "A?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&41"
@@ -80023,11 +80309,12 @@
         208,
         233
       ],
+      "comment_inline": "No: wait",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cad09",
+      "operand": "wait_for_search",
       "target": 44297,
-      "target_label": "cad09"
+      "target_label": "wait_for_search"
     },
     {
       "addr": 44320,
@@ -80036,6 +80323,7 @@
         1,
         206
       ],
+      "comment_inline": "Second character",
       "type": "code",
       "mnemonic": "lda",
       "operand": "lce01",
@@ -80048,6 +80336,7 @@
         201,
         48
       ],
+      "comment_inline": "A0: found",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&30"
@@ -80058,11 +80347,12 @@
         208,
         11
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cad32",
+      "operand": "wait_check_not_found",
       "target": 44338,
-      "target_label": "cad32"
+      "target_label": "wait_check_not_found"
     },
     {
       "addr": 44327,
@@ -80072,8 +80362,9 @@
         13
       ],
       "labels": [
-        "cad27"
+        "clear_search_state"
       ],
+      "comment_inline": "Clear the timeout",
       "xref_summaries": [
         "&ad27 referenced 4 times by &ac49, &ad0c, &ad36, &ad53"
       ],
@@ -80097,9 +80388,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0d93",
+      "operand": "video_timeout",
       "target": 3475,
-      "target_label": "l0d93"
+      "target_label": "video_timeout"
     },
     {
       "addr": 44330,
@@ -80121,17 +80412,19 @@
         58,
         9
       ],
+      "comment_inline": "and the pending search",
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l093a",
+      "operand": "search_pending",
       "target": 2362,
-      "target_label": "l093a"
+      "target_label": "search_pending"
     },
     {
       "addr": 44336,
       "bytes": [
         24
       ],
+      "comment_inline": "C clear",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -80140,6 +80433,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -80150,8 +80444,9 @@
         78
       ],
       "labels": [
-        "cad32"
+        "wait_check_not_found"
       ],
+      "comment_inline": "AN: not found?",
       "xref_summaries": [
         "&ad32 referenced 1 time by &ad25"
       ],
@@ -80171,11 +80466,12 @@
         208,
         211
       ],
+      "comment_inline": "No: wait",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cad09",
+      "operand": "wait_for_search",
       "target": 44297,
-      "target_label": "cad09"
+      "target_label": "wait_for_search"
     },
     {
       "addr": 44342,
@@ -80184,11 +80480,12 @@
         39,
         173
       ],
+      "comment_inline": "Clear the search state",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cad27",
+      "operand": "clear_search_state",
       "target": 44327,
-      "target_label": "cad27"
+      "target_label": "clear_search_state"
     },
     {
       "addr": 44345,
@@ -80197,11 +80494,12 @@
         57,
         9
       ],
+      "comment_inline": "Tries left?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0939",
+      "operand": "frame_retries",
       "target": 2361,
-      "target_label": "l0939"
+      "target_label": "frame_retries"
     },
     {
       "addr": 44348,
@@ -80209,11 +80507,12 @@
         208,
         3
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cad41",
+      "operand": "search_again",
       "target": 44353,
-      "target_label": "cad41"
+      "target_label": "search_again"
     },
     {
       "addr": 44350,
@@ -80222,6 +80521,7 @@
         221,
         173
       ],
+      "comment_inline": "No: \"Bad number\"",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "bad_number_error",
@@ -80234,8 +80534,9 @@
         56
       ],
       "labels": [
-        "cad41"
+        "search_again"
       ],
+      "comment_inline": "C set: try again",
       "xref_summaries": [
         "&ad41 referenced 1 time by &ad3c"
       ],
@@ -80253,6 +80554,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -80263,8 +80565,9 @@
         200
       ],
       "labels": [
-        "sub_cad43"
+        "read_player_reply"
       ],
+      "comment_inline": "SCSI &C8: read the reply",
       "xref_summaries": [
         "&ad43 referenced 2 times by &ad48, &b892"
       ],
@@ -80289,6 +80592,7 @@
         129,
         171
       ],
+      "comment_inline": "into fcode_buffer",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "scsi_command_ce00",
@@ -80303,8 +80607,9 @@
         173
       ],
       "labels": [
-        "sub_cad48"
+        "read_reply_check_door"
       ],
+      "comment_inline": "Read the reply",
       "xref_summaries": [
         "&ad48 referenced 1 time by &ad15"
       ],
@@ -80316,9 +80621,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cad43",
+      "operand": "read_player_reply",
       "target": 44355,
-      "target_label": "sub_cad43"
+      "target_label": "read_player_reply"
     },
     {
       "addr": 44363,
@@ -80327,6 +80632,7 @@
         0,
         206
       ],
+      "comment_inline": "First letter",
       "type": "code",
       "mnemonic": "lda",
       "operand": "fcode_buffer",
@@ -80339,6 +80645,7 @@
         201,
         79
       ],
+      "comment_inline": "O: door open?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&4f"
@@ -80349,17 +80656,19 @@
         240,
         1
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cad53",
+      "operand": "door_open_error",
       "target": 44371,
-      "target_label": "cad53"
+      "target_label": "door_open_error"
     },
     {
       "addr": 44370,
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -80371,8 +80680,9 @@
         173
       ],
       "labels": [
-        "cad53"
+        "door_open_error"
       ],
+      "comment_inline": "Clear the search state",
       "xref_summaries": [
         "&ad53 referenced 1 time by &ad50"
       ],
@@ -80384,9 +80694,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cad27",
+      "operand": "clear_search_state",
       "target": 44327,
-      "target_label": "cad27"
+      "target_label": "clear_search_state"
     },
     {
       "addr": 44374,
@@ -80395,6 +80705,7 @@
         229,
         182
       ],
+      "comment_inline": "Swap the video state back",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_video_state",
@@ -80408,6 +80719,7 @@
         38,
         131
       ],
+      "comment_inline": "\"Door open\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -80451,6 +80763,7 @@
       "labels": [
         "star_step"
       ],
+      "comment_inline": "Y=0",
       "xref_summaries": [
         "&ad67 referenced 1 time by &ace7"
       ],
@@ -80473,6 +80786,7 @@
         154,
         173
       ],
+      "comment_inline": "Parse the number",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "parse_decimal",
@@ -80485,6 +80799,7 @@
         201,
         51
       ],
+      "comment_inline": "0-50?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&33"
@@ -80495,11 +80810,12 @@
         144,
         4
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cad75",
+      "operand": "step_check_single",
       "target": 44405,
-      "target_label": "cad75"
+      "target_label": "step_check_single"
     },
     {
       "addr": 44401,
@@ -80507,6 +80823,7 @@
         201,
         206
       ],
+      "comment_inline": "206-255 (-50 to -1)?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ce"
@@ -80517,6 +80834,7 @@
         144,
         104
       ],
+      "comment_inline": "No: \"Bad number\"",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "bad_number_error",
@@ -80529,8 +80847,9 @@
         168
       ],
       "labels": [
-        "cad75"
+        "step_check_single"
       ],
+      "comment_inline": "Plus one",
       "xref_summaries": [
         "&ad75 referenced 1 time by &ad6f"
       ],
@@ -80557,6 +80876,7 @@
         192,
         3
       ],
+      "comment_inline": "Was 255, 0 or 1?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#3"
@@ -80567,11 +80887,12 @@
         176,
         6
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cad81",
+      "operand": "step_by_count",
       "target": 44417,
-      "target_label": "cad81"
+      "target_label": "step_by_count"
     },
     {
       "addr": 44411,
@@ -80580,6 +80901,7 @@
         151,
         173
       ],
+      "comment_inline": "Its F-code",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_step_fcodes,y",
@@ -80593,6 +80915,7 @@
         119,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "send_fcode_char",
@@ -80606,8 +80929,9 @@
         0
       ],
       "labels": [
-        "cad81"
+        "step_by_count"
       ],
+      "comment_inline": "Negative?",
       "xref_summaries": [
         "&ad81 referenced 1 time by &ad79"
       ],
@@ -80627,11 +80951,12 @@
         48,
         11
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cad90",
+      "operand": "step_backwards",
       "target": 44432,
-      "target_label": "cad90"
+      "target_label": "step_backwards"
     },
     {
       "addr": 44421,
@@ -80639,6 +80964,7 @@
         160,
         43
       ],
+      "comment_inline": "+ steps forward",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&2b"
@@ -80651,8 +80977,9 @@
         206
       ],
       "labels": [
-        "loop_cad87"
+        "step_send_count"
       ],
+      "comment_inline": "Sign",
       "xref_summaries": [
         "&ad87 referenced 1 time by &ad95"
       ],
@@ -80675,11 +81002,12 @@
         103,
         174
       ],
+      "comment_inline": "Then three digits",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cae67",
+      "operand": "format_three_digits",
       "target": 44647,
-      "target_label": "sub_cae67"
+      "target_label": "format_three_digits"
     },
     {
       "addr": 44429,
@@ -80688,6 +81016,7 @@
         127,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "send_fcode_buffer",
@@ -80701,8 +81030,9 @@
         255
       ],
       "labels": [
-        "cad90"
+        "step_backwards"
       ],
+      "comment_inline": "Negate",
       "xref_summaries": [
         "&ad90 referenced 1 time by &ad83"
       ],
@@ -80730,6 +81060,7 @@
         160,
         45
       ],
+      "comment_inline": "- steps backwards",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&2d"
@@ -80740,11 +81071,12 @@
         208,
         240
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cad87",
+      "operand": "step_send_count",
       "target": 44423,
-      "target_label": "loop_cad87"
+      "target_label": "step_send_count"
     },
     {
       "addr": 44439,
@@ -81439,6 +81771,7 @@
         154,
         173
       ],
+      "comment_inline": "Parse the number",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "parse_decimal",
@@ -81451,6 +81784,7 @@
         201,
         4
       ],
+      "comment_inline": "0-3?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#4"
@@ -81461,6 +81795,7 @@
         176,
         228
       ],
+      "comment_inline": "No: \"Bad number\"",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "bad_number_error",
@@ -81472,6 +81807,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -81481,6 +81817,7 @@
         162,
         65
       ],
+      "comment_inline": "F-code A: channel 1",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&41"
@@ -81504,6 +81841,7 @@
         41,
         1
       ],
+      "comment_inline": "Bit 0",
       "type": "code",
       "mnemonic": "and",
       "operand": "#1"
@@ -81515,11 +81853,12 @@
         9,
         174
       ],
+      "comment_inline": "Send A0 or A1",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cae09",
+      "operand": "send_fcode_digit",
       "target": 44553,
-      "target_label": "cae09"
+      "target_label": "send_fcode_digit"
     },
     {
       "addr": 44548,
@@ -81528,6 +81867,7 @@
         0,
         206
       ],
+      "comment_inline": "Letter B: channel 2",
       "type": "code",
       "mnemonic": "inc",
       "operand": "fcode_buffer",
@@ -81539,6 +81879,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Bit 1",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -81557,8 +81898,9 @@
         48
       ],
       "labels": [
-        "cae09"
+        "send_fcode_digit"
       ],
+      "comment_inline": "Make it a digit",
       "xref_summaries": [
         "&ae09 referenced 2 times by &ad06, &ae01"
       ],
@@ -81583,6 +81925,7 @@
         1,
         206
       ],
+      "comment_inline": "after the letter",
       "type": "code",
       "mnemonic": "sta",
       "operand": "lce01",
@@ -81595,6 +81938,7 @@
         169,
         13
       ],
+      "comment_inline": "Then CR",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&0d"
@@ -81619,6 +81963,7 @@
         127,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "send_fcode_buffer",
@@ -81648,6 +81993,7 @@
         154,
         173
       ],
+      "comment_inline": "Parse the direction",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "parse_decimal",
@@ -81660,11 +82006,12 @@
         16,
         4
       ],
+      "comment_inline": "0-127",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cae22",
+      "operand": "fast_forward",
       "target": 44578,
-      "target_label": "cae22"
+      "target_label": "fast_forward"
     },
     {
       "addr": 44574,
@@ -81672,6 +82019,7 @@
         169,
         90
       ],
+      "comment_inline": "Z: reverse",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&5a"
@@ -81682,11 +82030,12 @@
         208,
         2
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cae24",
+      "operand": "fast_send",
       "target": 44580,
-      "target_label": "cae24"
+      "target_label": "fast_send"
     },
     {
       "addr": 44578,
@@ -81695,8 +82044,9 @@
         87
       ],
       "labels": [
-        "cae22"
+        "fast_forward"
       ],
+      "comment_inline": "W: forward",
       "xref_summaries": [
         "&ae22 referenced 1 time by &ae1c"
       ],
@@ -81718,8 +82068,9 @@
         171
       ],
       "labels": [
-        "cae24"
+        "fast_send"
       ],
+      "comment_inline": "Send it",
       "xref_summaries": [
         "&ae24 referenced 1 time by &ae20"
       ],
@@ -81757,6 +82108,7 @@
         169,
         44
       ],
+      "comment_inline": "Speed ends at a comma",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&2c"
@@ -81768,6 +82120,7 @@
         156,
         173
       ],
+      "comment_inline": "Parse it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "parse_decimal_until",
@@ -81781,6 +82134,7 @@
         16,
         206
       ],
+      "comment_inline": "Save the offset of the direction",
       "type": "code",
       "mnemonic": "sty",
       "operand": "lce10",
@@ -81793,6 +82147,7 @@
         73,
         255
       ],
+      "comment_inline": "255 - speed",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&ff"
@@ -81803,6 +82158,7 @@
         201,
         2
       ],
+      "comment_inline": "Speed 254 or 255?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#2"
@@ -81813,6 +82169,7 @@
         144,
         165
       ],
+      "comment_inline": "Yes: \"Bad number\"",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "bad_number_error",
@@ -81825,6 +82182,7 @@
         201,
         251
       ],
+      "comment_inline": "Speed 0-4?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&fb"
@@ -81835,6 +82193,7 @@
         176,
         161
       ],
+      "comment_inline": "Yes: \"Bad number\"",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "bad_number_error",
@@ -81848,11 +82207,12 @@
         103,
         174
       ],
+      "comment_inline": "Three digits",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cae67",
+      "operand": "format_three_digits",
       "target": 44647,
-      "target_label": "sub_cae67"
+      "target_label": "format_three_digits"
     },
     {
       "addr": 44607,
@@ -81860,6 +82220,7 @@
         169,
         83
       ],
+      "comment_inline": "after S",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&53"
@@ -81884,6 +82245,7 @@
         127,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "send_fcode_buffer",
@@ -81897,6 +82259,7 @@
         16,
         206
       ],
+      "comment_inline": "Offset of the direction",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "lce10",
@@ -81910,6 +82273,7 @@
         154,
         173
       ],
+      "comment_inline": "Parse it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "parse_decimal",
@@ -81922,11 +82286,12 @@
         16,
         5
       ],
+      "comment_inline": "0-127",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cae54",
+      "operand": "slow_forward",
       "target": 44628,
-      "target_label": "cae54"
+      "target_label": "slow_forward"
     },
     {
       "addr": 44623,
@@ -81934,6 +82299,7 @@
         169,
         86
       ],
+      "comment_inline": "V: reverse",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&56"
@@ -81945,6 +82311,7 @@
         119,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "send_fcode_char",
@@ -81958,8 +82325,9 @@
         85
       ],
       "labels": [
-        "cae54"
+        "slow_forward"
       ],
+      "comment_inline": "U: forward",
       "xref_summaries": [
         "&ae54 referenced 1 time by &ae4d"
       ],
@@ -81980,6 +82348,7 @@
         119,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "send_fcode_char",
@@ -82165,8 +82534,9 @@
         100
       ],
       "labels": [
-        "sub_cae67"
+        "format_three_digits"
       ],
+      "comment_inline": "Hundreds",
       "xref_summaries": [
         "&ae67 referenced 2 times by &ad8a, &ae3c"
       ],
@@ -82193,15 +82563,16 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cae8a",
+      "operand": "divide_a_by_x",
       "target": 44682,
-      "target_label": "sub_cae8a"
+      "target_label": "divide_a_by_x"
     },
     {
       "addr": 44652,
       "bytes": [
         72
       ],
+      "comment_inline": "Save the remainder",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -82210,6 +82581,7 @@
       "bytes": [
         152
       ],
+      "comment_inline": "Hundreds digit",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -82241,6 +82613,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Remainder",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -82250,6 +82623,7 @@
         162,
         10
       ],
+      "comment_inline": "Tens",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&0a"
@@ -82263,9 +82637,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cae8a",
+      "operand": "divide_a_by_x",
       "target": 44682,
-      "target_label": "sub_cae8a"
+      "target_label": "divide_a_by_x"
     },
     {
       "addr": 44665,
@@ -82273,6 +82647,7 @@
         9,
         48
       ],
+      "comment_inline": "Units digit",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#&30"
@@ -82295,6 +82670,7 @@
       "bytes": [
         152
       ],
+      "comment_inline": "Tens digit",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -82327,6 +82703,7 @@
         169,
         13
       ],
+      "comment_inline": "CR",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&0d"
@@ -82349,6 +82726,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -82360,8 +82738,9 @@
         206
       ],
       "labels": [
-        "sub_cae8a"
+        "divide_a_by_x"
       ],
+      "comment_inline": "Divisor",
       "xref_summaries": [
         "&ae8a referenced 2 times by &ae69, &ae76"
       ],
@@ -82386,6 +82765,7 @@
       "bytes": [
         56
       ],
+      "comment_inline": "Prepare to subtract",
       "type": "code",
       "mnemonic": "sec"
     },
@@ -82395,6 +82775,7 @@
         160,
         255
       ],
+      "comment_inline": "Quotient = -1",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&ff"
@@ -82407,8 +82788,9 @@
         206
       ],
       "labels": [
-        "loop_cae90"
+        "divide_a_by_x_loop"
       ],
+      "comment_inline": "Subtract",
       "xref_summaries": [
         "&ae90 referenced 1 time by &ae94"
       ],
@@ -82429,6 +82811,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Count it",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -82438,11 +82821,12 @@
         176,
         250
       ],
+      "comment_inline": "Until it goes negative",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "loop_cae90",
+      "operand": "divide_a_by_x_loop",
       "target": 44688,
-      "target_label": "loop_cae90"
+      "target_label": "divide_a_by_x_loop"
     },
     {
       "addr": 44694,
@@ -82451,6 +82835,7 @@
         17,
         206
       ],
+      "comment_inline": "Add the last one back",
       "type": "code",
       "mnemonic": "adc",
       "operand": "lce11",
@@ -82462,6 +82847,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -82472,8 +82858,9 @@
         78
       ],
       "labels": [
-        "loop_cae9a"
+        "play_from_current"
       ],
+      "comment_inline": "N: play",
       "xref_summaries": [
         "&ae9a referenced 1 time by &aea9"
       ],
@@ -82494,6 +82881,7 @@
         119,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "send_fcode_char",
@@ -82507,11 +82895,12 @@
         255,
         172
       ],
+      "comment_inline": "Then E1",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cacff",
+      "operand": "send_video_on",
       "target": 44287,
-      "target_label": "cacff"
+      "target_label": "send_video_on"
     },
     {
       "addr": 44706,
@@ -82535,6 +82924,7 @@
         177,
         168
       ],
+      "comment_inline": "Argument",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -82547,6 +82937,7 @@
         201,
         13
       ],
+      "comment_inline": "None?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -82557,11 +82948,12 @@
         240,
         239
       ],
+      "comment_inline": "Yes: play from here",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "loop_cae9a",
+      "operand": "play_from_current",
       "target": 44698,
-      "target_label": "loop_cae9a"
+      "target_label": "play_from_current"
     },
     {
       "addr": 44715,
@@ -82570,11 +82962,12 @@
         51,
         175
       ],
+      "comment_inline": "Parse the start frame",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_caf33",
+      "operand": "parse_frame_number",
       "target": 44851,
-      "target_label": "sub_caf33"
+      "target_label": "parse_frame_number"
     },
     {
       "addr": 44718,
@@ -82583,11 +82976,12 @@
         55,
         9
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l0937",
+      "operand": "play_start_frame",
       "target": 2359,
-      "target_label": "l0937"
+      "target_label": "play_start_frame"
     },
     {
       "addr": 44721,
@@ -82609,6 +83003,7 @@
         186,
         172
       ],
+      "comment_inline": "Back to the start",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "start_arguments",
@@ -82622,11 +83017,12 @@
         229,
         174
       ],
+      "comment_inline": "Skip to the end frame",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "caee5",
+      "operand": "skip_argument",
       "target": 44773,
-      "target_label": "caee5"
+      "target_label": "skip_argument"
     },
     {
       "addr": 44730,
@@ -82635,11 +83031,12 @@
         51,
         175
       ],
+      "comment_inline": "Parse it",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_caf33",
+      "operand": "parse_frame_number",
       "target": 44851,
-      "target_label": "sub_caf33"
+      "target_label": "parse_frame_number"
     },
     {
       "addr": 44733,
@@ -82647,6 +83044,7 @@
         169,
         79
       ],
+      "comment_inline": "O: play backwards",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&4f"
@@ -82658,6 +83056,7 @@
         56,
         9
       ],
+      "comment_inline": "End high byte vs start",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "l0938",
@@ -82670,11 +83069,12 @@
         240,
         4
       ],
+      "comment_inline": "Equal: compare low bytes",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "caec8",
+      "operand": "play_compare_low",
       "target": 44744,
-      "target_label": "caec8"
+      "target_label": "play_compare_low"
     },
     {
       "addr": 44740,
@@ -82682,11 +83082,12 @@
         144,
         9
       ],
+      "comment_inline": "Lower: backwards",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "caecf",
+      "operand": "play_start",
       "target": 44751,
-      "target_label": "caecf"
+      "target_label": "play_start"
     },
     {
       "addr": 44742,
@@ -82694,11 +83095,12 @@
         176,
         5
       ],
+      "comment_inline": "Higher: forwards",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "caecd",
+      "operand": "play_forwards",
       "target": 44749,
-      "target_label": "caecd"
+      "target_label": "play_forwards"
     },
     {
       "addr": 44744,
@@ -82708,8 +83110,9 @@
         9
       ],
       "labels": [
-        "caec8"
+        "play_compare_low"
       ],
+      "comment_inline": "End low vs start",
       "xref_summaries": [
         "&aec8 referenced 1 time by &aec2"
       ],
@@ -82721,9 +83124,9 @@
       ],
       "type": "code",
       "mnemonic": "cpx",
-      "operand": "l0937",
+      "operand": "play_start_frame",
       "target": 2359,
-      "target_label": "l0937"
+      "target_label": "play_start_frame"
     },
     {
       "addr": 44747,
@@ -82731,11 +83134,12 @@
         144,
         2
       ],
+      "comment_inline": "Lower: backwards",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "caecf",
+      "operand": "play_start",
       "target": 44751,
-      "target_label": "caecf"
+      "target_label": "play_start"
     },
     {
       "addr": 44749,
@@ -82744,8 +83148,9 @@
         78
       ],
       "labels": [
-        "caecd"
+        "play_forwards"
       ],
+      "comment_inline": "N: play forwards",
       "xref_summaries": [
         "&aecd referenced 1 time by &aec6"
       ],
@@ -82765,8 +83170,9 @@
         72
       ],
       "labels": [
-        "caecf"
+        "play_start"
       ],
+      "comment_inline": "Save the play F-code",
       "xref_summaries": [
         "&aecf referenced 2 times by &aec4, &aecb"
       ],
@@ -82790,6 +83196,7 @@
         234,
         172
       ],
+      "comment_inline": "Find the start frame",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "star_frame",
@@ -82803,6 +83210,7 @@
         186,
         172
       ],
+      "comment_inline": "Back to the start",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "start_arguments",
@@ -82816,11 +83224,12 @@
         229,
         174
       ],
+      "comment_inline": "Skip to the end frame",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "caee5",
+      "operand": "skip_argument",
       "target": 44773,
-      "target_label": "caee5"
+      "target_label": "skip_argument"
     },
     {
       "addr": 44761,
@@ -82828,6 +83237,7 @@
         169,
         83
       ],
+      "comment_inline": "Letter S",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&53"
@@ -82839,11 +83249,12 @@
         247,
         174
       ],
+      "comment_inline": "F<end>S",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_caef7",
+      "operand": "build_frame_fcode",
       "target": 44791,
-      "target_label": "sub_caef7"
+      "target_label": "build_frame_fcode"
     },
     {
       "addr": 44766,
@@ -82852,6 +83263,7 @@
         127,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "send_fcode_buffer",
@@ -82863,6 +83275,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Play",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -82873,6 +83286,7 @@
         119,
         171
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "send_fcode_char",
@@ -82886,8 +83300,9 @@
         168
       ],
       "labels": [
-        "caee5"
+        "skip_argument"
       ],
+      "comment_inline": "Character",
       "xref_summaries": [
         "&aee5 referenced 3 times by &aeb7, &aed6, &aef2"
       ],
@@ -82916,6 +83331,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -82925,6 +83341,7 @@
         201,
         32
       ],
+      "comment_inline": "Space?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -82935,11 +83352,12 @@
         240,
         8
       ],
+      "comment_inline": "Yes: skip separators",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "caef4",
+      "operand": "skip_argument_separators",
       "target": 44788,
-      "target_label": "caef4"
+      "target_label": "skip_argument_separators"
     },
     {
       "addr": 44780,
@@ -82947,6 +83365,7 @@
         201,
         13
       ],
+      "comment_inline": "CR?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -82957,11 +83376,12 @@
         240,
         64
       ],
+      "comment_inline": "Yes: \"Bad number\"",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "caf30",
+      "operand": "frame_bad_number",
       "target": 44848,
-      "target_label": "caf30"
+      "target_label": "frame_bad_number"
     },
     {
       "addr": 44784,
@@ -82969,6 +83389,7 @@
         201,
         44
       ],
+      "comment_inline": "Comma?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2c"
@@ -82979,11 +83400,12 @@
         208,
         241
       ],
+      "comment_inline": "No: keep going",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "caee5",
+      "operand": "skip_argument",
       "target": 44773,
-      "target_label": "caee5"
+      "target_label": "skip_argument"
     },
     {
       "addr": 44788,
@@ -82993,8 +83415,9 @@
         174
       ],
       "labels": [
-        "caef4"
+        "skip_argument_separators"
       ],
+      "comment_inline": "Skip the separators",
       "xref_summaries": [
         "&aef4 referenced 1 time by &aeea"
       ],
@@ -83016,8 +83439,9 @@
         72
       ],
       "labels": [
-        "sub_caef7"
+        "build_frame_fcode"
       ],
+      "comment_inline": "Save the letter",
       "xref_summaries": [
         "&aef7 referenced 2 times by &acd2, &aedb"
       ],
@@ -83041,6 +83465,7 @@
         89,
         174
       ],
+      "comment_inline": "Skip spaces and commas",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_separators",
@@ -83054,8 +83479,9 @@
         168
       ],
       "labels": [
-        "loop_caefb"
+        "skip_leading_zeros"
       ],
+      "comment_inline": "Character",
       "xref_summaries": [
         "&aefb referenced 1 time by &af00"
       ],
@@ -83076,6 +83502,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -83085,6 +83512,7 @@
         201,
         48
       ],
+      "comment_inline": "Leading zero?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&30"
@@ -83095,17 +83523,19 @@
         240,
         249
       ],
+      "comment_inline": "Yes: skip it",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "loop_caefb",
+      "operand": "skip_leading_zeros",
       "target": 44795,
-      "target_label": "loop_caefb"
+      "target_label": "skip_leading_zeros"
     },
     {
       "addr": 44802,
       "bytes": [
         136
       ],
+      "comment_inline": "Back to the first other character",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -83115,6 +83545,7 @@
         162,
         0
       ],
+      "comment_inline": "X=0: digit count",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -83126,9 +83557,9 @@
         168
       ],
       "labels": [
-        "loop_caf05"
+        "frame_digit_loop"
       ],
-      "comment_inline": "Read command byte",
+      "comment_inline": "Character",
       "xref_summaries": [
         "&af05 referenced 1 time by &af1f"
       ],
@@ -83150,7 +83581,7 @@
         201,
         13
       ],
-      "comment_inline": "Command 8 (read)?",
+      "comment_inline": "CR?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -83161,12 +83592,12 @@
         240,
         22
       ],
-      "comment_inline": "Yes, valid command",
+      "comment_inline": "Yes: end",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "caf21",
+      "operand": "frame_fcode_end",
       "target": 44833,
-      "target_label": "caf21"
+      "target_label": "frame_fcode_end"
     },
     {
       "addr": 44811,
@@ -83174,7 +83605,7 @@
         201,
         32
       ],
-      "comment_inline": "Command &0A (write)?",
+      "comment_inline": "Space?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -83185,12 +83616,12 @@
         240,
         18
       ],
-      "comment_inline": "Yes, valid command",
+      "comment_inline": "Yes: end",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "caf21",
+      "operand": "frame_fcode_end",
       "target": 44833,
-      "target_label": "caf21"
+      "target_label": "frame_fcode_end"
     },
     {
       "addr": 44815,
@@ -83198,7 +83629,7 @@
         201,
         44
       ],
-      "comment_inline": "Command &0B (verify)?",
+      "comment_inline": "Comma?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2c"
@@ -83209,12 +83640,12 @@
         240,
         14
       ],
-      "comment_inline": "Yes, valid command",
+      "comment_inline": "Yes: end",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "caf21",
+      "operand": "frame_fcode_end",
       "target": 44833,
-      "target_label": "caf21"
+      "target_label": "frame_fcode_end"
     },
     {
       "addr": 44819,
@@ -83223,6 +83654,7 @@
         212,
         173
       ],
+      "comment_inline": "Must be a digit",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_digit",
@@ -83236,6 +83668,7 @@
         1,
         206
       ],
+      "comment_inline": "Store it after F",
       "type": "code",
       "mnemonic": "sta",
       "operand": "lce01,x",
@@ -83247,6 +83680,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Count it",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -83256,6 +83690,7 @@
         224,
         6
       ],
+      "comment_inline": "Six digits?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#6"
@@ -83266,17 +83701,19 @@
         176,
         18
       ],
+      "comment_inline": "Yes: \"Bad number\"",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "caf30",
+      "operand": "frame_bad_number",
       "target": 44848,
-      "target_label": "caf30"
+      "target_label": "frame_bad_number"
     },
     {
       "addr": 44830,
       "bytes": [
         200
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -83286,11 +83723,12 @@
         208,
         228
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_caf05",
+      "operand": "frame_digit_loop",
       "target": 44805,
-      "target_label": "loop_caf05"
+      "target_label": "frame_digit_loop"
     },
     {
       "addr": 44833,
@@ -83299,8 +83737,9 @@
         70
       ],
       "labels": [
-        "caf21"
+        "frame_fcode_end"
       ],
+      "comment_inline": "F",
       "xref_summaries": [
         "&af21 referenced 3 times by &af09, &af0d, &af11"
       ],
@@ -83329,6 +83768,7 @@
         0,
         206
       ],
+      "comment_inline": "at the start",
       "type": "code",
       "mnemonic": "sta",
       "operand": "fcode_buffer",
@@ -83340,6 +83780,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "The letter",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -83350,6 +83791,7 @@
         1,
         206
       ],
+      "comment_inline": "after the digits",
       "type": "code",
       "mnemonic": "sta",
       "operand": "lce01,x",
@@ -83362,6 +83804,7 @@
         169,
         13
       ],
+      "comment_inline": "CR",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&0d"
@@ -83384,6 +83827,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -83395,8 +83839,9 @@
         173
       ],
       "labels": [
-        "caf30"
+        "frame_bad_number"
       ],
+      "comment_inline": "\"Bad number\"",
       "xref_summaries": [
         "&af30 referenced 3 times by &aeee, &af1c, &af36"
       ],
@@ -83428,8 +83873,9 @@
         183
       ],
       "labels": [
-        "sub_caf33"
+        "parse_frame_number"
       ],
+      "comment_inline": "Parse the number",
       "xref_summaries": [
         "&af33 referenced 2 times by &aeab, &aeba"
       ],
@@ -83455,17 +83901,19 @@
         176,
         248
       ],
+      "comment_inline": "Too big: \"Bad number\"",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "caf30",
+      "operand": "frame_bad_number",
       "target": 44848,
-      "target_label": "caf30"
+      "target_label": "frame_bad_number"
     },
     {
       "addr": 44856,
       "bytes": [
         72
       ],
+      "comment_inline": "Swap X and Y",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -83498,6 +83946,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -94366,9 +94815,9 @@
       ],
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0d95",
+      "operand": "poll_prescaler",
       "target": 3477,
-      "target_label": "l0d95"
+      "target_label": "poll_prescaler"
     },
     {
       "addr": 46623,
@@ -94409,9 +94858,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d95",
+      "operand": "poll_prescaler",
       "target": 3477,
-      "target_label": "l0d95"
+      "target_label": "poll_prescaler"
     },
     {
       "addr": 46631,
@@ -94447,9 +94896,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0d93",
+      "operand": "video_timeout",
       "target": 3475,
-      "target_label": "l0d93"
+      "target_label": "video_timeout"
     },
     {
       "addr": 46639,
@@ -94497,9 +94946,9 @@
       ],
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0d93",
+      "operand": "video_timeout",
       "target": 3475,
-      "target_label": "l0d93"
+      "target_label": "video_timeout"
     },
     {
       "addr": 46647,
@@ -98445,9 +98894,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l093a",
+      "operand": "search_pending",
       "target": 2362,
-      "target_label": "l093a"
+      "target_label": "search_pending"
     },
     {
       "addr": 47245,
@@ -98470,9 +98919,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cad09",
+      "operand": "wait_for_search",
       "target": 44297,
-      "target_label": "cad09"
+      "target_label": "wait_for_search"
     },
     {
       "addr": 47250,
@@ -98495,9 +98944,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cad43",
+      "operand": "read_player_reply",
       "target": 44355,
-      "target_label": "sub_cad43"
+      "target_label": "read_player_reply"
     },
     {
       "addr": 47253,
@@ -98575,9 +99024,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0939",
+      "operand": "frame_retries",
       "target": 2361,
-      "target_label": "l0939"
+      "target_label": "frame_retries"
     },
     {
       "addr": 47264,

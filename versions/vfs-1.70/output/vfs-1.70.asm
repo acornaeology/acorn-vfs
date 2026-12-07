@@ -280,15 +280,15 @@ ptr_saved_user_zp            = &0926  ; The user's zero page &84-&90 while the p
 ; &0926 used as index base 2 times by &b1ef, &b22f
 l0932                        = &0932
 ; &0932 referenced 4 times by &b02d, &b03e, &b068, &b1dc
-video_state                  = &0933  ; Video command state, exchanged with a copy in VFS private workspace by swap_video_state.
+video_state                  = &0933  ; Four bytes exchanged with a copy in VFS private workspace by swap_video_state, with play_start_frame, frame_retries and search_pending; nothing else in VFS uses them.
 ; &0933 used as index base 2 times by &b6f5, &b6fa
-l0937                        = &0937
+play_start_frame             = &0937  ; *PLAY start frame number (low, high).
 ; &0937 referenced 2 times by &aeae, &aec8
 l0938                        = &0938
 ; &0938 referenced 2 times by &aeb1, &aebf
-l0939                        = &0939
+frame_retries                = &0939  ; Searches left before *FRAME gives up with "Bad number".
 ; &0939 referenced 4 times by &acec, &acf7, &ad39, &b89d
-l093a                        = &093a
+search_pending               = &093a  ; Nonzero while a frame search started by *SEARCH or *FRAME has not been seen to finish.
 ; &093a referenced 4 times by &91b2, &acd5, &ad2d, &b88a
 l093b                        = &093b
 ; &093b referenced 9 times by &b70f, &b730, &b73c, &b74e, &b75c, &b769, &b76c, &b780, &b789; also used as index base 1 time by &b706
@@ -300,11 +300,11 @@ l093e                        = &093e
 ; &093e referenced 3 times by &b739, &b754, &b795
 l0d92                        = &0d92
 ; &0d92 referenced 7 times by &936b, &af3d, &af4a, &af84, &af95, &b006, &b637
-l0d93                        = &0d93
+video_timeout                = &0d93  ; Countdown for a frame search, decremented every five centiseconds by pointer_poll_tick; negative when it has expired.
 ; &0d93 referenced 4 times by &acbf, &ad27, &b62c, &b634
 l0d94                        = &0d94
 ; &0d94 referenced 6 times by &9370, &acc4, &ad09, &ad2a, &b627, &b631
-l0d95                        = &0d95
+poll_prescaler               = &0d95  ; Counts 100 Hz service calls from 4 down, so that video_timeout is decremented on every fifth.
 ; &0d95 referenced 3 times by &9365, &b61c, &b624
 l0d96                        = &0d96
 ; &0d96 referenced 1 time by &9368
@@ -1285,7 +1285,7 @@ cpu 1
 .c827c
     jsr invalidate_fsm_and_dir                                        ; 827c: 20 59 84     Y.      ; Discard FSM and directory
 ; &827f referenced 1 time by &ad12
-.c827f
+.escape_error
     lda #osbyte_acknowledge_escape                                    ; 827f: a9 7e       .~       ; OSBYTE &7E: acknowledge Escape
     jsr osbyte                                                        ; 8281: 20 f4 ff     ..      ; Clear the Escape condition  Clear escape condition and perform escape effects
     jsr reload_fsm_and_dir_then_brk                                   ; 8284: 20 26 83     &.      ; Raise "Escape" with FSM and directory reloaded
@@ -4655,7 +4655,7 @@ l8f82 = str_boot_exec+11
     jmp interlace_error                                               ; 91af: 4c f7 ab    L..      ; Yes: raise "Turn interlace on"
 ; &91b2 referenced 1 time by &91ad
 .select_fs_interlace_ok
-    sta l093a                                                         ; 91b2: 8d 3a 09    .:.      ; A=0
+    sta search_pending                                                ; 91b2: 8d 3a 09    .:.      ; A=0
     jsr swap_video_state                                              ; 91b5: 20 e5 b6     ..   
     plp                                                               ; 91b8: 28          (        ; Restore the interrupt state
     stz wksp_saved_drive                                              ; 91b9: 9c 2f c2    ./.      ; Drive not saved
@@ -4976,7 +4976,7 @@ l8f82 = str_boot_exec+11
 .service_27
     php                                                               ; 9363: 08          .        ; Save the interrupt state
     sei                                                               ; 9364: 78          x        ; Disable interrupts
-    stz l0d95                                                         ; 9365: 9c 95 0d    ...      ; Clear pointer driver state
+    stz poll_prescaler                                                ; 9365: 9c 95 0d    ...      ; Clear pointer driver state
     stz l0d96                                                         ; 9368: 9c 96 0d    ...   
     stz l0d92                                                         ; 936b: 9c 92 0d    ...   
     lda #&ff                                                          ; 936e: a9 ff       ..    
@@ -8949,67 +8949,73 @@ tbl_unset_name = c9846+1
     sta fcode_buffer,x                                                ; ac43: 9d 00 ce    ...   
     jmp send_fcode_buffer                                             ; ac46: 4c 7f ab    L..      ; Send it
 .star_reset
-    jsr cad27                                                         ; ac49: 20 27 ad     '.      ; Clear the timeout and pending search
+    jsr clear_search_state                                            ; ac49: 20 27 ad     '.      ; Clear the timeout and pending search
     lda #&1b                                                          ; ac4c: a9 1b       ..       ; SCSI &1B: start unit
     jmp scsi_command_or_error                                         ; ac4e: 4c 85 ab    L..      ; Run it
+; ***************************************************************************************
+; *CHAPTER <digits> [S|R|N]
+;
+; Send the F-code Q<digits> followed by the letter given as the second argument, or S if
+; there is none ("Plays chapter(s)" in *HELP), then E1 to turn the video on. Any other
+; second argument raises "Bad parameter".
 .star_chapter
-    jsr start_arguments                                               ; ac51: 20 ba ac     ..   
-    lda #&51 ; 'Q'                                                    ; ac54: a9 51       .Q    
+    jsr start_arguments                                               ; ac51: 20 ba ac     ..      ; Y=0
+    lda #&51 ; 'Q'                                                    ; ac54: a9 51       .Q       ; F-code Q: chapter
     sta fcode_buffer                                                  ; ac56: 8d 00 ce    ...   
 ; &ac59 referenced 1 time by &ac6b
-.loop_cac59
-    lda (zp_tmp_ptr),y                                                ; ac59: b1 a8       ..    
+.chapter_copy_loop
+    lda (zp_tmp_ptr),y                                                ; ac59: b1 a8       ..       ; Copy the chapter number
     sta lce01,y                                                       ; ac5b: 99 01 ce    ...   
-    cmp #&0d                                                          ; ac5e: c9 0d       ..    
-    beq cac6d                                                         ; ac60: f0 0b       ..    
-    cmp #&20 ; ' '                                                    ; ac62: c9 20       .     
-    beq cac6d                                                         ; ac64: f0 07       ..    
-    cmp #&2c ; ','                                                    ; ac66: c9 2c       .,    
-    beq cac6d                                                         ; ac68: f0 03       ..    
-    iny                                                               ; ac6a: c8          .     
-    bne loop_cac59                                                    ; ac6b: d0 ec       ..    
+    cmp #&0d                                                          ; ac5e: c9 0d       ..       ; CR?
+    beq chapter_check_letter                                          ; ac60: f0 0b       ..       ; Yes: end
+    cmp #&20 ; ' '                                                    ; ac62: c9 20       .        ; Space?
+    beq chapter_check_letter                                          ; ac64: f0 07       ..    
+    cmp #&2c ; ','                                                    ; ac66: c9 2c       .,       ; Comma?
+    beq chapter_check_letter                                          ; ac68: f0 03       ..    
+    iny                                                               ; ac6a: c8          .        ; Next
+    bne chapter_copy_loop                                             ; ac6b: d0 ec       ..       ; Always
 ; &ac6d referenced 3 times by &ac60, &ac64, &ac68
-.cac6d
-    tya                                                               ; ac6d: 98          .     
+.chapter_check_letter
+    tya                                                               ; ac6d: 98          .        ; X = digits copied
     tax                                                               ; ac6e: aa          .     
-    jsr skip_separators                                               ; ac6f: 20 59 ae     Y.   
-    lda (zp_tmp_ptr),y                                                ; ac72: b1 a8       ..    
-    cmp #&0d                                                          ; ac74: c9 0d       ..    
-    bne cac7c                                                         ; ac76: d0 04       ..    
-    lda #&53 ; 'S'                                                    ; ac78: a9 53       .S    
-    bne cacad                                                         ; ac7a: d0 31       .1    
+    jsr skip_separators                                               ; ac6f: 20 59 ae     Y.      ; Skip to the next argument
+    lda (zp_tmp_ptr),y                                                ; ac72: b1 a8       ..       ; Character
+    cmp #&0d                                                          ; ac74: c9 0d       ..       ; None?
+    bne chapter_letter_given                                          ; ac76: d0 04       ..    
+    lda #&53 ; 'S'                                                    ; ac78: a9 53       .S       ; Default letter S
+    bne chapter_send                                                  ; ac7a: d0 31       .1       ; Always
 ; &ac7c referenced 1 time by &ac76
-.cac7c
-    iny                                                               ; ac7c: c8          .     
+.chapter_letter_given
+    iny                                                               ; ac7c: c8          .        ; Character after it
     lda (zp_tmp_ptr),y                                                ; ac7d: b1 a8       ..    
-    cmp #&20 ; ' '                                                    ; ac7f: c9 20       .     
-    beq cac87                                                         ; ac81: f0 04       ..    
-    cmp #&0d                                                          ; ac83: c9 0d       ..    
-    bne cac98                                                         ; ac85: d0 11       ..    
+    cmp #&20 ; ' '                                                    ; ac7f: c9 20       .        ; Space?
+    beq chapter_test_letter                                           ; ac81: f0 04       ..    
+    cmp #&0d                                                          ; ac83: c9 0d       ..       ; or CR?
+    bne bad_parameter_error                                           ; ac85: d0 11       ..       ; No: not a single letter
 ; &ac87 referenced 1 time by &ac81
-.cac87
-    dey                                                               ; ac87: 88          .     
+.chapter_test_letter
+    dey                                                               ; ac87: 88          .        ; The letter
     lda (zp_tmp_ptr),y                                                ; ac88: b1 a8       ..    
-    and #&df                                                          ; ac8a: 29 df       ).    
-    cmp #&53 ; 'S'                                                    ; ac8c: c9 53       .S    
-    beq cacad                                                         ; ac8e: f0 1d       ..    
-    cmp #&52 ; 'R'                                                    ; ac90: c9 52       .R    
-    beq cacad                                                         ; ac92: f0 19       ..    
-    cmp #&4e ; 'N'                                                    ; ac94: c9 4e       .N    
-    beq cacad                                                         ; ac96: f0 15       ..    
+    and #&df                                                          ; ac8a: 29 df       ).       ; Upper case
+    cmp #&53 ; 'S'                                                    ; ac8c: c9 53       .S       ; S?
+    beq chapter_send                                                  ; ac8e: f0 1d       ..    
+    cmp #&52 ; 'R'                                                    ; ac90: c9 52       .R       ; R?
+    beq chapter_send                                                  ; ac92: f0 19       ..    
+    cmp #&4e ; 'N'                                                    ; ac94: c9 4e       .N       ; N?
+    beq chapter_send                                                  ; ac96: f0 15       ..    
 ; &ac98 referenced 1 time by &ac85
-.cac98
-    jsr swap_video_state                                              ; ac98: 20 e5 b6     ..   
-    jsr reload_fsm_and_dir_then_brk                                   ; ac9b: 20 26 83     &.   
+.bad_parameter_error
+    jsr swap_video_state                                              ; ac98: 20 e5 b6     ..      ; Swap the video state back
+    jsr reload_fsm_and_dir_then_brk                                   ; ac9b: 20 26 83     &.      ; "Bad parameter"
     equb &ff                                                          ; ac9e: ff          .     
     equs "Bad parameter", &00                                         ; ac9f: 42 61 64... Bad...
 ; &acad referenced 4 times by &ac7a, &ac8e, &ac92, &ac96
-.cacad
-    sta lce01,x                                                       ; acad: 9d 01 ce    ...   
-    lda #&0d                                                          ; acb0: a9 0d       ..    
+.chapter_send
+    sta lce01,x                                                       ; acad: 9d 01 ce    ...      ; Store the letter
+    lda #&0d                                                          ; acb0: a9 0d       ..       ; and CR
     sta lce02,x                                                       ; acb2: 9d 02 ce    ...   
-    jsr send_fcode_buffer                                             ; acb5: 20 7f ab     ..   
-    bra cacff                                                         ; acb8: 80 45       .E    
+    jsr send_fcode_buffer                                             ; acb5: 20 7f ab     ..      ; Send it
+    bra send_video_on                                                 ; acb8: 80 45       .E       ; Then send E1
 ; ***************************************************************************************
 ; Start reading command arguments
 ;
@@ -9021,133 +9027,187 @@ tbl_unset_name = c9846+1
 .start_arguments
     ldy #0                                                            ; acba: a0 00       ..       ; Y=0
     rts                                                               ; acbc: 60          `        ; Return
+; ***************************************************************************************
+; Start the frame search timeout
+;
+; Set video_timeout to &00F0: 240 steps of five centiseconds, twelve seconds.
 ; &acbd referenced 1 time by &acd8
-.sub_cacbd
-    lda #&f0                                                          ; acbd: a9 f0       ..    
-    sta l0d93                                                         ; acbf: 8d 93 0d    ...   
-    lda #0                                                            ; acc2: a9 00       ..    
+.start_search_timeout
+    lda #&f0                                                          ; acbd: a9 f0       ..       ; 240
+    sta video_timeout                                                 ; acbf: 8d 93 0d    ...   
+    lda #0                                                            ; acc2: a9 00       ..       ; high byte 0
     sta l0d94                                                         ; acc4: 8d 94 0d    ...   
-    rts                                                               ; acc7: 60          `     
+    rts                                                               ; acc7: 60          `        ; Return
+; ***************************************************************************************
+; *SEARCH <frame>
+;
+; Send F<frame>R to start a search for the frame and return without waiting. Mark the
+; search pending and start its timeout.
 ; &acc8 referenced 1 time by &acef
 .star_search
     jsr start_arguments                                               ; acc8: 20 ba ac     ..   
-    lda (zp_tmp_ptr),y                                                ; accb: b1 a8       ..    
-    jsr check_digit                                                   ; accd: 20 d4 ad     ..   
-    lda #&52 ; 'R'                                                    ; acd0: a9 52       .R    
-    jsr sub_caef7                                                     ; acd2: 20 f7 ae     ..   
-    sta l093a                                                         ; acd5: 8d 3a 09    .:.   
-    jsr sub_cacbd                                                     ; acd8: 20 bd ac     ..   
-    jmp send_fcode_buffer                                             ; acdb: 4c 7f ab    L..   
+    lda (zp_tmp_ptr),y                                                ; accb: b1 a8       ..       ; First character
+    jsr check_digit                                                   ; accd: 20 d4 ad     ..      ; Must be a digit
+    lda #&52 ; 'R'                                                    ; acd0: a9 52       .R       ; Letter R
+    jsr build_frame_fcode                                             ; acd2: 20 f7 ae     ..      ; F<frame>R
+    sta search_pending                                                ; acd5: 8d 3a 09    .:.      ; Mark the search pending
+    jsr start_search_timeout                                          ; acd8: 20 bd ac     ..      ; Start the timeout
+    jmp send_fcode_buffer                                             ; acdb: 4c 7f ab    L..      ; Send it
+; ***************************************************************************************
+; *STILL [<frame>]
+;
+; With no argument, as *STEP 0: stop on the current frame. Otherwise as *FRAME.
 .star_still
     jsr start_arguments                                               ; acde: 20 ba ac     ..   
-    lda (zp_tmp_ptr),y                                                ; ace1: b1 a8       ..    
-    cmp #&0d                                                          ; ace3: c9 0d       ..    
-    bne star_frame                                                    ; ace5: d0 03       ..    
-    jmp star_step                                                     ; ace7: 4c 67 ad    Lg.   
+    lda (zp_tmp_ptr),y                                                ; ace1: b1 a8       ..       ; Argument
+    cmp #&0d                                                          ; ace3: c9 0d       ..       ; None?
+    bne star_frame                                                    ; ace5: d0 03       ..       ; No: as *FRAME
+    jmp star_step                                                     ; ace7: 4c 67 ad    Lg.      ; Yes: as *STEP 0
+; ***************************************************************************************
+; *FRAME <frame>
+;
+; Search for the frame as *SEARCH and wait for the player to report the result, trying up
+; to five times before raising "Bad number", then send E1 to turn the video on. The wait
+; gives up quietly if the timeout expires.
 ; &acea referenced 2 times by &ace5, &aed0
 .star_frame
-    lda #5                                                            ; acea: a9 05       ..    
-    sta l0939                                                         ; acec: 8d 39 09    .9.   
+    lda #5                                                            ; acea: a9 05       ..       ; Five tries
+    sta frame_retries                                                 ; acec: 8d 39 09    .9.   
 ; &acef referenced 1 time by &acfa
-.loop_cacef
-    jsr star_search                                                   ; acef: 20 c8 ac     ..   
-    jsr cad09                                                         ; acf2: 20 09 ad     ..   
-    bcc cacff                                                         ; acf5: 90 08       ..    
-    dec l0939                                                         ; acf7: ce 39 09    .9.   
-    bne loop_cacef                                                    ; acfa: d0 f3       ..    
-    jmp bad_number_error                                              ; acfc: 4c dd ad    L..   
+.frame_try_loop
+    jsr star_search                                                   ; acef: 20 c8 ac     ..      ; Start the search
+    jsr wait_for_search                                               ; acf2: 20 09 ad     ..      ; Wait for the result
+    bcc send_video_on                                                 ; acf5: 90 08       ..       ; Found or timed out
+    dec frame_retries                                                 ; acf7: ce 39 09    .9.      ; One fewer try
+    bne frame_try_loop                                                ; acfa: d0 f3       ..       ; Try again
+    jmp bad_number_error                                              ; acfc: 4c dd ad    L..      ; "Bad number"
 ; &acff referenced 3 times by &acb8, &acf5, &ae9f
-.cacff
-    lda #&45 ; 'E'                                                    ; acff: a9 45       .E    
+.send_video_on
+    lda #&45 ; 'E'                                                    ; acff: a9 45       .E       ; F-code E1: video on
     sta fcode_buffer                                                  ; ad01: 8d 00 ce    ...   
     lda #1                                                            ; ad04: a9 01       ..    
-    jmp cae09                                                         ; ad06: 4c 09 ae    L..   
+    jmp send_fcode_digit                                              ; ad06: 4c 09 ae    L..      ; Send it
+; ***************************************************************************************
+; Wait for a frame search to finish
+;
+; Poll the player's replies until it sends A0 (found) or AN (not found), raising "Escape"
+; if Escape is pressed and "Door open" if the player reports O. On A0, or when the
+; timeout has expired, clear the search state and return with C clear. On AN return with
+; C set if there are retries left, otherwise raise "Bad number".
+;
+; On Exit:
+;     C: set to search again
 ; &ad09 referenced 4 times by &acf2, &ad1e, &ad34, &b88f
-.cad09
-    lda l0d94                                                         ; ad09: ad 94 0d    ...   
-    bmi cad27                                                         ; ad0c: 30 19       0.    
-    bit zp_escape_flag                                                ; ad0e: 24 ff       $.    
-    bpl cad15                                                         ; ad10: 10 03       ..    
-    jmp c827f                                                         ; ad12: 4c 7f 82    L..   
+.wait_for_search
+    lda l0d94                                                         ; ad09: ad 94 0d    ...      ; Timeout expired?
+    bmi clear_search_state                                            ; ad0c: 30 19       0.       ; Yes: give up
+    bit zp_escape_flag                                                ; ad0e: 24 ff       $.       ; Escape pressed?
+    bpl wait_read_reply                                               ; ad10: 10 03       ..       ; No
+    jmp escape_error                                                  ; ad12: 4c 7f 82    L..      ; Yes: "Escape"
 ; &ad15 referenced 1 time by &ad10
-.cad15
-    jsr sub_cad48                                                     ; ad15: 20 48 ad     H.   
-    cli                                                               ; ad18: 58          X     
-    lda fcode_buffer                                                  ; ad19: ad 00 ce    ...   
-    cmp #&41 ; 'A'                                                    ; ad1c: c9 41       .A    
-    bne cad09                                                         ; ad1e: d0 e9       ..    
-    lda lce01                                                         ; ad20: ad 01 ce    ...   
-    cmp #&30 ; '0'                                                    ; ad23: c9 30       .0    
-    bne cad32                                                         ; ad25: d0 0b       ..    
+.wait_read_reply
+    jsr read_reply_check_door                                         ; ad15: 20 48 ad     H.      ; Read the reply
+    cli                                                               ; ad18: 58          X        ; Enable interrupts
+    lda fcode_buffer                                                  ; ad19: ad 00 ce    ...      ; Reply letter
+    cmp #&41 ; 'A'                                                    ; ad1c: c9 41       .A       ; A?
+    bne wait_for_search                                               ; ad1e: d0 e9       ..       ; No: wait
+    lda lce01                                                         ; ad20: ad 01 ce    ...      ; Second character
+    cmp #&30 ; '0'                                                    ; ad23: c9 30       .0       ; A0: found
+    bne wait_check_not_found                                          ; ad25: d0 0b       ..       ; No
+; ***************************************************************************************
+; Clear the frame search state
+;
+; Zero video_timeout and search_pending and clear C.
+;
+; On Exit:
+;     C: clear
 ; &ad27 referenced 4 times by &ac49, &ad0c, &ad36, &ad53
-.cad27
-    stz l0d93                                                         ; ad27: 9c 93 0d    ...   
+.clear_search_state
+    stz video_timeout                                                 ; ad27: 9c 93 0d    ...      ; Clear the timeout
     stz l0d94                                                         ; ad2a: 9c 94 0d    ...   
-    stz l093a                                                         ; ad2d: 9c 3a 09    .:.   
-    clc                                                               ; ad30: 18          .     
-    rts                                                               ; ad31: 60          `     
+    stz search_pending                                                ; ad2d: 9c 3a 09    .:.      ; and the pending search
+    clc                                                               ; ad30: 18          .        ; C clear
+    rts                                                               ; ad31: 60          `        ; Return
 ; &ad32 referenced 1 time by &ad25
-.cad32
-    cmp #&4e ; 'N'                                                    ; ad32: c9 4e       .N    
-    bne cad09                                                         ; ad34: d0 d3       ..    
-    jsr cad27                                                         ; ad36: 20 27 ad     '.   
-    lda l0939                                                         ; ad39: ad 39 09    .9.   
-    bne cad41                                                         ; ad3c: d0 03       ..    
-    jmp bad_number_error                                              ; ad3e: 4c dd ad    L..   
+.wait_check_not_found
+    cmp #&4e ; 'N'                                                    ; ad32: c9 4e       .N       ; AN: not found?
+    bne wait_for_search                                               ; ad34: d0 d3       ..       ; No: wait
+    jsr clear_search_state                                            ; ad36: 20 27 ad     '.      ; Clear the search state
+    lda frame_retries                                                 ; ad39: ad 39 09    .9.      ; Tries left?
+    bne search_again                                                  ; ad3c: d0 03       ..       ; Yes
+    jmp bad_number_error                                              ; ad3e: 4c dd ad    L..      ; No: "Bad number"
 ; &ad41 referenced 1 time by &ad3c
-.cad41
-    sec                                                               ; ad41: 38          8     
-    rts                                                               ; ad42: 60          `     
+.search_again
+    sec                                                               ; ad41: 38          8        ; C set: try again
+    rts                                                               ; ad42: 60          `        ; Return
+; ***************************************************************************************
+; Read the player's reply
+;
+; Read the player's reply into fcode_buffer with SCSI command &C8.
 ; &ad43 referenced 2 times by &ad48, &b892
-.sub_cad43
-    lda #&c8                                                          ; ad43: a9 c8       ..    
-    jmp scsi_command_ce00                                             ; ad45: 4c 81 ab    L..   
+.read_player_reply
+    lda #&c8                                                          ; ad43: a9 c8       ..       ; SCSI &C8: read the reply
+    jmp scsi_command_ce00                                             ; ad45: 4c 81 ab    L..      ; into fcode_buffer
+; ***************************************************************************************
+; Read the player's reply, checking for an open door
+;
+; As read_player_reply, raising "Door open" if the reply starts with O.
 ; &ad48 referenced 1 time by &ad15
-.sub_cad48
-    jsr sub_cad43                                                     ; ad48: 20 43 ad     C.   
-    lda fcode_buffer                                                  ; ad4b: ad 00 ce    ...   
-    cmp #&4f ; 'O'                                                    ; ad4e: c9 4f       .O    
-    beq cad53                                                         ; ad50: f0 01       ..    
-    rts                                                               ; ad52: 60          `     
+.read_reply_check_door
+    jsr read_player_reply                                             ; ad48: 20 43 ad     C.      ; Read the reply
+    lda fcode_buffer                                                  ; ad4b: ad 00 ce    ...      ; First letter
+    cmp #&4f ; 'O'                                                    ; ad4e: c9 4f       .O       ; O: door open?
+    beq door_open_error                                               ; ad50: f0 01       ..       ; Yes
+    rts                                                               ; ad52: 60          `        ; Return
 ; &ad53 referenced 1 time by &ad50
-.cad53
-    jsr cad27                                                         ; ad53: 20 27 ad     '.   
-    jsr swap_video_state                                              ; ad56: 20 e5 b6     ..   
-    jsr reload_fsm_and_dir_then_brk                                   ; ad59: 20 26 83     &.   
+.door_open_error
+    jsr clear_search_state                                            ; ad53: 20 27 ad     '.      ; Clear the search state
+    jsr swap_video_state                                              ; ad56: 20 e5 b6     ..      ; Swap the video state back
+    jsr reload_fsm_and_dir_then_brk                                   ; ad59: 20 26 83     &.      ; "Door open"
     equb &93                                                          ; ad5c: 93          .     
     equs "Door open", &00                                             ; ad5d: 44 6f 6f... Doo...
+; ***************************************************************************************
+; *STEP <n>
+;
+; Step or stop the player. 255, 0 and 1 send the single F-codes M, * and L (*HELP:
+; "Stop/step player"). Other values from -50 to 50 (as a byte, 2-50 or 206-254) send +nnn
+; or -nnn.
 ; &ad67 referenced 1 time by &ace7
 .star_step
-    jsr start_arguments                                               ; ad67: 20 ba ac     ..   
-    jsr parse_decimal                                                 ; ad6a: 20 9a ad     ..   
-    cmp #&33 ; '3'                                                    ; ad6d: c9 33       .3    
-    bcc cad75                                                         ; ad6f: 90 04       ..    
-    cmp #&ce                                                          ; ad71: c9 ce       ..    
-    bcc bad_number_error                                              ; ad73: 90 68       .h    
+    jsr start_arguments                                               ; ad67: 20 ba ac     ..      ; Y=0
+    jsr parse_decimal                                                 ; ad6a: 20 9a ad     ..      ; Parse the number
+    cmp #&33 ; '3'                                                    ; ad6d: c9 33       .3       ; 0-50?
+    bcc step_check_single                                             ; ad6f: 90 04       ..       ; Yes
+    cmp #&ce                                                          ; ad71: c9 ce       ..       ; 206-255 (-50 to -1)?
+    bcc bad_number_error                                              ; ad73: 90 68       .h       ; No: "Bad number"
 ; &ad75 referenced 1 time by &ad6f
-.cad75
-    tay                                                               ; ad75: a8          .     
+.step_check_single
+    tay                                                               ; ad75: a8          .        ; Plus one
     iny                                                               ; ad76: c8          .     
-    cpy #3                                                            ; ad77: c0 03       ..    
-    bcs cad81                                                         ; ad79: b0 06       ..    
-    lda tbl_step_fcodes,y                                             ; ad7b: b9 97 ad    ...   
-    jmp send_fcode_char                                               ; ad7e: 4c 77 ab    Lw.   
+    cpy #3                                                            ; ad77: c0 03       ..       ; Was 255, 0 or 1?
+    bcs step_by_count                                                 ; ad79: b0 06       ..       ; No
+    lda tbl_step_fcodes,y                                             ; ad7b: b9 97 ad    ...      ; Its F-code
+    jmp send_fcode_char                                               ; ad7e: 4c 77 ab    Lw.      ; Send it
 ; &ad81 referenced 1 time by &ad79
-.cad81
-    cmp #0                                                            ; ad81: c9 00       ..    
-    bmi cad90                                                         ; ad83: 30 0b       0.    
-    ldy #&2b ; '+'                                                    ; ad85: a0 2b       .+    
+.step_by_count
+    cmp #0                                                            ; ad81: c9 00       ..       ; Negative?
+    bmi step_backwards                                                ; ad83: 30 0b       0.       ; Yes
+    ldy #&2b ; '+'                                                    ; ad85: a0 2b       .+       ; - steps forward
 ; &ad87 referenced 1 time by &ad95
-.loop_cad87
-    sty fcode_buffer                                                  ; ad87: 8c 00 ce    ...   
-    jsr sub_cae67                                                     ; ad8a: 20 67 ae     g.   
-    jmp send_fcode_buffer                                             ; ad8d: 4c 7f ab    L..   
+.step_send_count
+    sty fcode_buffer                                                  ; ad87: 8c 00 ce    ...      ; Sign
+    jsr format_three_digits                                           ; ad8a: 20 67 ae     g.      ; Then three digits
+    jmp send_fcode_buffer                                             ; ad8d: 4c 7f ab    L..      ; Send it
 ; &ad90 referenced 1 time by &ad83
-.cad90
-    eor #&ff                                                          ; ad90: 49 ff       I.    
+.step_backwards
+    eor #&ff                                                          ; ad90: 49 ff       I.       ; Negate
     inc a                                                             ; ad92: 1a          .     
-    ldy #&2d ; '-'                                                    ; ad93: a0 2d       .-    
-    bne loop_cad87                                                    ; ad95: d0 f0       ..    
+    ldy #&2d ; '-'                                                    ; ad93: a0 2d       .-       ; - steps backwards
+    bne step_send_count                                               ; ad95: d0 f0       ..       ; Always
+; ***************************************************************************************
+; *STEP single F-codes
+;
+; Indexed by the argument plus one: M for 255, * for 0, L for 1.
 ; &ad97 used as index base 1 time by &ad7b
 .tbl_step_fcodes
     equb &4d, &2a, &4c                                                ; ad97: 4d 2a 4c    M*L   
@@ -9239,61 +9299,83 @@ tbl_unset_name = c9846+1
     jsr reload_fsm_and_dir_then_brk                                   ; ade0: 20 26 83     &.      ; "Bad number"
     equb &dc                                                          ; ade3: dc          .     
     equs "Bad number", &00                                            ; ade4: 42 61 64... Bad...
+; ***************************************************************************************
+; *AUDIO <0-3>
+;
+; Send A0 or A1 for bit 0 of the argument and B0 or B1 for bit 1, switching the two audio
+; channels off or on.
 .star_audio
     jsr start_arguments                                               ; adef: 20 ba ac     ..   
-    jsr parse_decimal                                                 ; adf2: 20 9a ad     ..   
-    cmp #4                                                            ; adf5: c9 04       ..    
-    bcs bad_number_error                                              ; adf7: b0 e4       ..    
-    pha                                                               ; adf9: 48          H     
-    ldx #&41 ; 'A'                                                    ; adfa: a2 41       .A    
+    jsr parse_decimal                                                 ; adf2: 20 9a ad     ..      ; Parse the number
+    cmp #4                                                            ; adf5: c9 04       ..       ; 0-3?
+    bcs bad_number_error                                              ; adf7: b0 e4       ..       ; No: "Bad number"
+    pha                                                               ; adf9: 48          H        ; Save it
+    ldx #&41 ; 'A'                                                    ; adfa: a2 41       .A       ; F-code A: channel 1
     stx fcode_buffer                                                  ; adfc: 8e 00 ce    ...   
-    and #1                                                            ; adff: 29 01       ).    
-    jsr cae09                                                         ; ae01: 20 09 ae     ..   
-    inc fcode_buffer                                                  ; ae04: ee 00 ce    ...   
-    pla                                                               ; ae07: 68          h     
+    and #1                                                            ; adff: 29 01       ).       ; Bit 0
+    jsr send_fcode_digit                                              ; ae01: 20 09 ae     ..      ; Send A0 or A1
+    inc fcode_buffer                                                  ; ae04: ee 00 ce    ...      ; Letter B: channel 2
+    pla                                                               ; ae07: 68          h        ; Bit 1
     lsr a                                                             ; ae08: 4a          J     
+; ***************************************************************************************
+; Send a two-character F-code ending in a digit
+;
+; Store the digit for A (0-9) after the letter already in fcode_buffer, terminate it with
+; CR and send it.
+;
+; On Entry:
+;     A: digit value
 ; &ae09 referenced 2 times by &ad06, &ae01
-.cae09
-    ora #&30 ; '0'                                                    ; ae09: 09 30       .0    
-    sta lce01                                                         ; ae0b: 8d 01 ce    ...   
-    lda #&0d                                                          ; ae0e: a9 0d       ..    
+.send_fcode_digit
+    ora #&30 ; '0'                                                    ; ae09: 09 30       .0       ; Make it a digit
+    sta lce01                                                         ; ae0b: 8d 01 ce    ...      ; after the letter
+    lda #&0d                                                          ; ae0e: a9 0d       ..       ; Then CR
     sta lce02                                                         ; ae10: 8d 02 ce    ...   
-    jmp send_fcode_buffer                                             ; ae13: 4c 7f ab    L..   
+    jmp send_fcode_buffer                                             ; ae13: 4c 7f ab    L..      ; Send it
+; ***************************************************************************************
+; *FAST <direction>
+;
+; Send W for a direction of 0-127 or Z for 128-255 (*HELP: "Cue or Review").
 .star_fast
     jsr start_arguments                                               ; ae16: 20 ba ac     ..   
-    jsr parse_decimal                                                 ; ae19: 20 9a ad     ..   
-    bpl cae22                                                         ; ae1c: 10 04       ..    
-    lda #&5a ; 'Z'                                                    ; ae1e: a9 5a       .Z    
-    bne cae24                                                         ; ae20: d0 02       ..    
+    jsr parse_decimal                                                 ; ae19: 20 9a ad     ..      ; Parse the direction
+    bpl fast_forward                                                  ; ae1c: 10 04       ..       ; 0-127
+    lda #&5a ; 'Z'                                                    ; ae1e: a9 5a       .Z       ; Z: reverse
+    bne fast_send                                                     ; ae20: d0 02       ..       ; Always
 ; &ae22 referenced 1 time by &ae1c
-.cae22
-    lda #&57 ; 'W'                                                    ; ae22: a9 57       .W    
+.fast_forward
+    lda #&57 ; 'W'                                                    ; ae22: a9 57       .W       ; W: forward
 ; &ae24 referenced 1 time by &ae20
-.cae24
-    jmp send_fcode_char                                               ; ae24: 4c 77 ab    Lw.   
+.fast_send
+    jmp send_fcode_char                                               ; ae24: 4c 77 ab    Lw.      ; Send it
+; ***************************************************************************************
+; *SLOW <speed>,<direction>
+;
+; Send S followed by 255 minus the speed as three digits; the speed must be 5-253. Then
+; send U for a direction of 0-127 or V for 128-255.
 .star_slow
     jsr start_arguments                                               ; ae27: 20 ba ac     ..   
-    lda #&2c ; ','                                                    ; ae2a: a9 2c       .,    
-    jsr parse_decimal_until                                           ; ae2c: 20 9c ad     ..   
-    sty lce10                                                         ; ae2f: 8c 10 ce    ...   
-    eor #&ff                                                          ; ae32: 49 ff       I.    
-    cmp #2                                                            ; ae34: c9 02       ..    
-    bcc bad_number_error                                              ; ae36: 90 a5       ..    
-    cmp #&fb                                                          ; ae38: c9 fb       ..    
-    bcs bad_number_error                                              ; ae3a: b0 a1       ..    
-    jsr sub_cae67                                                     ; ae3c: 20 67 ae     g.   
-    lda #&53 ; 'S'                                                    ; ae3f: a9 53       .S    
+    lda #&2c ; ','                                                    ; ae2a: a9 2c       .,       ; Speed ends at a comma
+    jsr parse_decimal_until                                           ; ae2c: 20 9c ad     ..      ; Parse it
+    sty lce10                                                         ; ae2f: 8c 10 ce    ...      ; Save the offset of the direction
+    eor #&ff                                                          ; ae32: 49 ff       I.       ; 255 - speed
+    cmp #2                                                            ; ae34: c9 02       ..       ; Speed 254 or 255?
+    bcc bad_number_error                                              ; ae36: 90 a5       ..       ; Yes: "Bad number"
+    cmp #&fb                                                          ; ae38: c9 fb       ..       ; Speed 0-4?
+    bcs bad_number_error                                              ; ae3a: b0 a1       ..       ; Yes: "Bad number"
+    jsr format_three_digits                                           ; ae3c: 20 67 ae     g.      ; Three digits
+    lda #&53 ; 'S'                                                    ; ae3f: a9 53       .S       ; after S
     sta fcode_buffer                                                  ; ae41: 8d 00 ce    ...   
-    jsr send_fcode_buffer                                             ; ae44: 20 7f ab     ..   
-    ldy lce10                                                         ; ae47: ac 10 ce    ...   
-    jsr parse_decimal                                                 ; ae4a: 20 9a ad     ..   
-    bpl cae54                                                         ; ae4d: 10 05       ..    
-    lda #&56 ; 'V'                                                    ; ae4f: a9 56       .V    
-    jmp send_fcode_char                                               ; ae51: 4c 77 ab    Lw.   
+    jsr send_fcode_buffer                                             ; ae44: 20 7f ab     ..      ; Send it
+    ldy lce10                                                         ; ae47: ac 10 ce    ...      ; Offset of the direction
+    jsr parse_decimal                                                 ; ae4a: 20 9a ad     ..      ; Parse it
+    bpl slow_forward                                                  ; ae4d: 10 05       ..       ; 0-127
+    lda #&56 ; 'V'                                                    ; ae4f: a9 56       .V       ; V: reverse
+    jmp send_fcode_char                                               ; ae51: 4c 77 ab    Lw.      ; Send it
 ; &ae54 referenced 1 time by &ae4d
-.cae54
-    lda #&55 ; 'U'                                                    ; ae54: a9 55       .U    
-    jmp send_fcode_char                                               ; ae56: 4c 77 ab    Lw.   
+.slow_forward
+    lda #&55 ; 'U'                                                    ; ae54: a9 55       .U       ; U: forward
+    jmp send_fcode_char                                               ; ae56: 4c 77 ab    Lw.      ; Send it
 ; ***************************************************************************************
 ; Skip spaces and commas
 ;
@@ -9319,138 +9401,188 @@ tbl_unset_name = c9846+1
 ; &ae66 referenced 1 time by &ae61
 .skip_separators_done
     rts                                                               ; ae66: 60          `        ; Return
+; ***************************************************************************************
+; Format a byte as three decimal digits
+;
+; Store A as three decimal digits at &CE01-&CE03, followed by CR.
+;
+; On Entry:
+;     A: value
 ; &ae67 referenced 2 times by &ad8a, &ae3c
-.sub_cae67
-    ldx #&64 ; 'd'                                                    ; ae67: a2 64       .d    
-    jsr sub_cae8a                                                     ; ae69: 20 8a ae     ..   
-    pha                                                               ; ae6c: 48          H     
-    tya                                                               ; ae6d: 98          .     
+.format_three_digits
+    ldx #&64 ; 'd'                                                    ; ae67: a2 64       .d       ; Hundreds
+    jsr divide_a_by_x                                                 ; ae69: 20 8a ae     ..   
+    pha                                                               ; ae6c: 48          H        ; Save the remainder
+    tya                                                               ; ae6d: 98          .        ; Hundreds digit
     ora #&30 ; '0'                                                    ; ae6e: 09 30       .0    
     sta lce01                                                         ; ae70: 8d 01 ce    ...   
-    pla                                                               ; ae73: 68          h     
-    ldx #&0a                                                          ; ae74: a2 0a       ..    
-    jsr sub_cae8a                                                     ; ae76: 20 8a ae     ..   
-    ora #&30 ; '0'                                                    ; ae79: 09 30       .0    
+    pla                                                               ; ae73: 68          h        ; Remainder
+    ldx #&0a                                                          ; ae74: a2 0a       ..       ; Tens
+    jsr divide_a_by_x                                                 ; ae76: 20 8a ae     ..   
+    ora #&30 ; '0'                                                    ; ae79: 09 30       .0       ; Units digit
     sta lce03                                                         ; ae7b: 8d 03 ce    ...   
-    tya                                                               ; ae7e: 98          .     
+    tya                                                               ; ae7e: 98          .        ; Tens digit
     ora #&30 ; '0'                                                    ; ae7f: 09 30       .0    
     sta lce02                                                         ; ae81: 8d 02 ce    ...   
-    lda #&0d                                                          ; ae84: a9 0d       ..    
+    lda #&0d                                                          ; ae84: a9 0d       ..       ; CR
     sta lce04                                                         ; ae86: 8d 04 ce    ...   
-    rts                                                               ; ae89: 60          `     
+    rts                                                               ; ae89: 60          `        ; Return
+; ***************************************************************************************
+; Divide A by X
+;
+; Divide A by X by repeated subtraction, using &CE11.
+;
+; On Entry:
+;     A: dividend
+;     X: divisor
+;
+; On Exit:
+;     A: remainder
+;     Y: quotient
 ; &ae8a referenced 2 times by &ae69, &ae76
-.sub_cae8a
-    stx lce11                                                         ; ae8a: 8e 11 ce    ...   
-    sec                                                               ; ae8d: 38          8     
-    ldy #&ff                                                          ; ae8e: a0 ff       ..    
+.divide_a_by_x
+    stx lce11                                                         ; ae8a: 8e 11 ce    ...      ; Divisor
+    sec                                                               ; ae8d: 38          8        ; Prepare to subtract
+    ldy #&ff                                                          ; ae8e: a0 ff       ..       ; Quotient = -1
 ; &ae90 referenced 1 time by &ae94
-.loop_cae90
-    sbc lce11                                                         ; ae90: ed 11 ce    ...   
-    iny                                                               ; ae93: c8          .     
-    bcs loop_cae90                                                    ; ae94: b0 fa       ..    
-    adc lce11                                                         ; ae96: 6d 11 ce    m..   
-    rts                                                               ; ae99: 60          `     
+.divide_a_by_x_loop
+    sbc lce11                                                         ; ae90: ed 11 ce    ...      ; Subtract
+    iny                                                               ; ae93: c8          .        ; Count it
+    bcs divide_a_by_x_loop                                            ; ae94: b0 fa       ..       ; Until it goes negative
+    adc lce11                                                         ; ae96: 6d 11 ce    m..      ; Add the last one back
+    rts                                                               ; ae99: 60          `        ; Return
 ; &ae9a referenced 1 time by &aea9
-.loop_cae9a
-    lda #&4e ; 'N'                                                    ; ae9a: a9 4e       .N    
-    jsr send_fcode_char                                               ; ae9c: 20 77 ab     w.   
-    jmp cacff                                                         ; ae9f: 4c ff ac    L..   
+.play_from_current
+    lda #&4e ; 'N'                                                    ; ae9a: a9 4e       .N       ; N: play
+    jsr send_fcode_char                                               ; ae9c: 20 77 ab     w.      ; Send it
+    jmp send_video_on                                                 ; ae9f: 4c ff ac    L..      ; Then E1
+; ***************************************************************************************
+; *PLAY [<start>,<end>]
+;
+; With no argument, send N to play from the current frame, then E1. Otherwise search for
+; the start frame as *FRAME, send F<end>S to set the frame to stop at, then send N if the
+; end is at or after the start, or O to play backwards if it is before.
 .star_play
     jsr start_arguments                                               ; aea2: 20 ba ac     ..   
-    lda (zp_tmp_ptr),y                                                ; aea5: b1 a8       ..    
-    cmp #&0d                                                          ; aea7: c9 0d       ..    
-    beq loop_cae9a                                                    ; aea9: f0 ef       ..    
-    jsr sub_caf33                                                     ; aeab: 20 33 af     3.   
-    stx l0937                                                         ; aeae: 8e 37 09    .7.   
+    lda (zp_tmp_ptr),y                                                ; aea5: b1 a8       ..       ; Argument
+    cmp #&0d                                                          ; aea7: c9 0d       ..       ; None?
+    beq play_from_current                                             ; aea9: f0 ef       ..       ; Yes: play from here
+    jsr parse_frame_number                                            ; aeab: 20 33 af     3.      ; Parse the start frame
+    stx play_start_frame                                              ; aeae: 8e 37 09    .7.      ; Save it
     sty l0938                                                         ; aeb1: 8c 38 09    .8.   
-    jsr start_arguments                                               ; aeb4: 20 ba ac     ..   
-    jsr caee5                                                         ; aeb7: 20 e5 ae     ..   
-    jsr sub_caf33                                                     ; aeba: 20 33 af     3.   
-    lda #&4f ; 'O'                                                    ; aebd: a9 4f       .O    
-    cpy l0938                                                         ; aebf: cc 38 09    .8.   
-    beq caec8                                                         ; aec2: f0 04       ..    
-    bcc caecf                                                         ; aec4: 90 09       ..    
-    bcs caecd                                                         ; aec6: b0 05       ..    
+    jsr start_arguments                                               ; aeb4: 20 ba ac     ..      ; Back to the start
+    jsr skip_argument                                                 ; aeb7: 20 e5 ae     ..      ; Skip to the end frame
+    jsr parse_frame_number                                            ; aeba: 20 33 af     3.      ; Parse it
+    lda #&4f ; 'O'                                                    ; aebd: a9 4f       .O       ; O: play backwards
+    cpy l0938                                                         ; aebf: cc 38 09    .8.      ; End high byte vs start
+    beq play_compare_low                                              ; aec2: f0 04       ..       ; Equal: compare low bytes
+    bcc play_start                                                    ; aec4: 90 09       ..       ; Lower: backwards
+    bcs play_forwards                                                 ; aec6: b0 05       ..       ; Higher: forwards
 ; &aec8 referenced 1 time by &aec2
-.caec8
-    cpx l0937                                                         ; aec8: ec 37 09    .7.   
-    bcc caecf                                                         ; aecb: 90 02       ..    
+.play_compare_low
+    cpx play_start_frame                                              ; aec8: ec 37 09    .7.      ; End low vs start
+    bcc play_start                                                    ; aecb: 90 02       ..       ; Lower: backwards
 ; &aecd referenced 1 time by &aec6
-.caecd
-    lda #&4e ; 'N'                                                    ; aecd: a9 4e       .N    
+.play_forwards
+    lda #&4e ; 'N'                                                    ; aecd: a9 4e       .N       ; N: play forwards
 ; &aecf referenced 2 times by &aec4, &aecb
-.caecf
-    pha                                                               ; aecf: 48          H     
-    jsr star_frame                                                    ; aed0: 20 ea ac     ..   
-    jsr start_arguments                                               ; aed3: 20 ba ac     ..   
-    jsr caee5                                                         ; aed6: 20 e5 ae     ..   
-    lda #&53 ; 'S'                                                    ; aed9: a9 53       .S    
-    jsr sub_caef7                                                     ; aedb: 20 f7 ae     ..   
-    jsr send_fcode_buffer                                             ; aede: 20 7f ab     ..   
-    pla                                                               ; aee1: 68          h     
-    jmp send_fcode_char                                               ; aee2: 4c 77 ab    Lw.   
+.play_start
+    pha                                                               ; aecf: 48          H        ; Save the play F-code
+    jsr star_frame                                                    ; aed0: 20 ea ac     ..      ; Find the start frame
+    jsr start_arguments                                               ; aed3: 20 ba ac     ..      ; Back to the start
+    jsr skip_argument                                                 ; aed6: 20 e5 ae     ..      ; Skip to the end frame
+    lda #&53 ; 'S'                                                    ; aed9: a9 53       .S       ; Letter S
+    jsr build_frame_fcode                                             ; aedb: 20 f7 ae     ..      ; F<end>S
+    jsr send_fcode_buffer                                             ; aede: 20 7f ab     ..      ; Send it
+    pla                                                               ; aee1: 68          h        ; Play
+    jmp send_fcode_char                                               ; aee2: 4c 77 ab    Lw.      ; Send it
+; ***************************************************************************************
+; Skip to the next argument
+;
+; Advance Y past the current argument and the spaces and commas after it. Raise "Bad
+; number" if the line ends first.
 ; &aee5 referenced 3 times by &aeb7, &aed6, &aef2
-.caee5
-    lda (zp_tmp_ptr),y                                                ; aee5: b1 a8       ..    
-    iny                                                               ; aee7: c8          .     
-    cmp #&20 ; ' '                                                    ; aee8: c9 20       .     
-    beq caef4                                                         ; aeea: f0 08       ..    
-    cmp #&0d                                                          ; aeec: c9 0d       ..    
-    beq caf30                                                         ; aeee: f0 40       .@    
-    cmp #&2c ; ','                                                    ; aef0: c9 2c       .,    
-    bne caee5                                                         ; aef2: d0 f1       ..    
+.skip_argument
+    lda (zp_tmp_ptr),y                                                ; aee5: b1 a8       ..       ; Character
+    iny                                                               ; aee7: c8          .        ; Next
+    cmp #&20 ; ' '                                                    ; aee8: c9 20       .        ; Space?
+    beq skip_argument_separators                                      ; aeea: f0 08       ..       ; Yes: skip separators
+    cmp #&0d                                                          ; aeec: c9 0d       ..       ; CR?
+    beq frame_bad_number                                              ; aeee: f0 40       .@       ; Yes: "Bad number"
+    cmp #&2c ; ','                                                    ; aef0: c9 2c       .,       ; Comma?
+    bne skip_argument                                                 ; aef2: d0 f1       ..       ; No: keep going
 ; &aef4 referenced 1 time by &aeea
-.caef4
-    jmp skip_separators                                               ; aef4: 4c 59 ae    LY.   
+.skip_argument_separators
+    jmp skip_separators                                               ; aef4: 4c 59 ae    LY.      ; Skip the separators
+; ***************************************************************************************
+; Build a frame F-code
+;
+; Put F, the frame number at (zp_tmp_ptr),Y without leading zeros, and the letter in A,
+; then CR, in fcode_buffer. Raise "Bad number" for a non-digit or more than five digits.
+;
+; On Entry:
+;     A: final letter
+;     Y: offset of the frame number
+;
+; On Exit:
+;     A: CR
 ; &aef7 referenced 2 times by &acd2, &aedb
-.sub_caef7
-    pha                                                               ; aef7: 48          H     
-    jsr skip_separators                                               ; aef8: 20 59 ae     Y.   
+.build_frame_fcode
+    pha                                                               ; aef7: 48          H        ; Save the letter
+    jsr skip_separators                                               ; aef8: 20 59 ae     Y.      ; Skip spaces and commas
 ; &aefb referenced 1 time by &af00
-.loop_caefb
-    lda (zp_tmp_ptr),y                                                ; aefb: b1 a8       ..    
-    iny                                                               ; aefd: c8          .     
-    cmp #&30 ; '0'                                                    ; aefe: c9 30       .0    
-    beq loop_caefb                                                    ; af00: f0 f9       ..    
-    dey                                                               ; af02: 88          .     
-    ldx #0                                                            ; af03: a2 00       ..    
+.skip_leading_zeros
+    lda (zp_tmp_ptr),y                                                ; aefb: b1 a8       ..       ; Character
+    iny                                                               ; aefd: c8          .        ; Next
+    cmp #&30 ; '0'                                                    ; aefe: c9 30       .0       ; Leading zero?
+    beq skip_leading_zeros                                            ; af00: f0 f9       ..       ; Yes: skip it
+    dey                                                               ; af02: 88          .        ; Back to the first other character
+    ldx #0                                                            ; af03: a2 00       ..       ; X=0: digit count
 ; &af05 referenced 1 time by &af1f
-.loop_caf05
-    lda (zp_tmp_ptr),y                                                ; af05: b1 a8       ..       ; Read command byte
-    cmp #&0d                                                          ; af07: c9 0d       ..       ; Command 8 (read)?
-    beq caf21                                                         ; af09: f0 16       ..       ; Yes, valid command
-    cmp #&20 ; ' '                                                    ; af0b: c9 20       .        ; Command &0A (write)?
-    beq caf21                                                         ; af0d: f0 12       ..       ; Yes, valid command
-    cmp #&2c ; ','                                                    ; af0f: c9 2c       .,       ; Command &0B (verify)?
-    beq caf21                                                         ; af11: f0 0e       ..       ; Yes, valid command
-    jsr check_digit                                                   ; af13: 20 d4 ad     ..   
-    sta lce01,x                                                       ; af16: 9d 01 ce    ...   
-    inx                                                               ; af19: e8          .     
-    cpx #6                                                            ; af1a: e0 06       ..    
-    bcs caf30                                                         ; af1c: b0 12       ..    
-    iny                                                               ; af1e: c8          .     
-    bne loop_caf05                                                    ; af1f: d0 e4       ..    
+.frame_digit_loop
+    lda (zp_tmp_ptr),y                                                ; af05: b1 a8       ..       ; Character
+    cmp #&0d                                                          ; af07: c9 0d       ..       ; CR?
+    beq frame_fcode_end                                               ; af09: f0 16       ..       ; Yes: end
+    cmp #&20 ; ' '                                                    ; af0b: c9 20       .        ; Space?
+    beq frame_fcode_end                                               ; af0d: f0 12       ..       ; Yes: end
+    cmp #&2c ; ','                                                    ; af0f: c9 2c       .,       ; Comma?
+    beq frame_fcode_end                                               ; af11: f0 0e       ..       ; Yes: end
+    jsr check_digit                                                   ; af13: 20 d4 ad     ..      ; Must be a digit
+    sta lce01,x                                                       ; af16: 9d 01 ce    ...      ; Store it after F
+    inx                                                               ; af19: e8          .        ; Count it
+    cpx #6                                                            ; af1a: e0 06       ..       ; Six digits?
+    bcs frame_bad_number                                              ; af1c: b0 12       ..       ; Yes: "Bad number"
+    iny                                                               ; af1e: c8          .        ; Next
+    bne frame_digit_loop                                              ; af1f: d0 e4       ..       ; Always
 ; &af21 referenced 3 times by &af09, &af0d, &af11
-.caf21
-    lda #&46 ; 'F'                                                    ; af21: a9 46       .F    
-    sta fcode_buffer                                                  ; af23: 8d 00 ce    ...   
-    pla                                                               ; af26: 68          h     
-    sta lce01,x                                                       ; af27: 9d 01 ce    ...   
-    lda #&0d                                                          ; af2a: a9 0d       ..    
+.frame_fcode_end
+    lda #&46 ; 'F'                                                    ; af21: a9 46       .F       ; F
+    sta fcode_buffer                                                  ; af23: 8d 00 ce    ...      ; at the start
+    pla                                                               ; af26: 68          h        ; The letter
+    sta lce01,x                                                       ; af27: 9d 01 ce    ...      ; after the digits
+    lda #&0d                                                          ; af2a: a9 0d       ..       ; CR
     sta lce02,x                                                       ; af2c: 9d 02 ce    ...   
-    rts                                                               ; af2f: 60          `     
+    rts                                                               ; af2f: 60          `        ; Return
 ; &af30 referenced 3 times by &aeee, &af1c, &af36
-.caf30
-    jmp bad_number_error                                              ; af30: 4c dd ad    L..   
+.frame_bad_number
+    jmp bad_number_error                                              ; af30: 4c dd ad    L..      ; "Bad number"
+; ***************************************************************************************
+; Parse a frame number
+;
+; Parse the number at (zp_tmp_ptr),Y, raising "Bad number" if it does not fit in 16 bits.
+;
+; On Exit:
+;     X: low byte
+;     Y: high byte
 ; &af33 referenced 2 times by &aeab, &aeba
-.sub_caf33
-    jsr sub_cb704                                                     ; af33: 20 04 b7     ..   
-    bcs caf30                                                         ; af36: b0 f8       ..    
-    pha                                                               ; af38: 48          H     
+.parse_frame_number
+    jsr sub_cb704                                                     ; af33: 20 04 b7     ..      ; Parse the number
+    bcs frame_bad_number                                              ; af36: b0 f8       ..       ; Too big: "Bad number"
+    pha                                                               ; af38: 48          H        ; Swap X and Y
     txa                                                               ; af39: 8a          .     
     tay                                                               ; af3a: a8          .     
     plx                                                               ; af3b: fa          .     
-    rts                                                               ; af3c: 60          `     
+    rts                                                               ; af3c: 60          `        ; Return
 ; &af3d referenced 1 time by &af82
 .loop_caf3d
     lda l0d92                                                         ; af3d: ad 92 0d    ...   
@@ -10525,19 +10657,19 @@ tbl_unset_name = c9846+1
 ; &b61b referenced 1 time by &a6f5
 .cb61b
     php                                                               ; b61b: 08          .     
-    dec l0d95                                                         ; b61c: ce 95 0d    ...   
+    dec poll_prescaler                                                ; b61c: ce 95 0d    ...   
     bpl cb652                                                         ; b61f: 10 31       .1    
     pha                                                               ; b621: 48          H     
     lda #4                                                            ; b622: a9 04       ..    
-    sta l0d95                                                         ; b624: 8d 95 0d    ...   
+    sta poll_prescaler                                                ; b624: 8d 95 0d    ...   
     lda l0d94                                                         ; b627: ad 94 0d    ...   
     bmi cb637                                                         ; b62a: 30 0b       0.    
-    lda l0d93                                                         ; b62c: ad 93 0d    ...   
+    lda video_timeout                                                 ; b62c: ad 93 0d    ...   
     bne cb634                                                         ; b62f: d0 03       ..    
     dec l0d94                                                         ; b631: ce 94 0d    ...   
 ; &b634 referenced 1 time by &b62f
 .cb634
-    dec l0d93                                                         ; b634: ce 93 0d    ...   
+    dec video_timeout                                                 ; b634: ce 93 0d    ...   
 ; &b637 referenced 1 time by &b62a
 .cb637
     lda l0d92                                                         ; b637: ad 92 0d    ...   
@@ -10928,12 +11060,12 @@ tbl_unset_name = c9846+1
     plx                                                               ; b885: fa          .     
     cpx #&94                                                          ; b886: e0 94       ..    
     beq cb89d                                                         ; b888: f0 13       ..    
-    lda l093a                                                         ; b88a: ad 3a 09    .:.   
+    lda search_pending                                                ; b88a: ad 3a 09    .:.   
     beq cb892                                                         ; b88d: f0 03       ..    
-    jsr cad09                                                         ; b88f: 20 09 ad     ..   
+    jsr wait_for_search                                               ; b88f: 20 09 ad     ..   
 ; &b892 referenced 1 time by &b88d
 .cb892
-    jsr sub_cad43                                                     ; b892: 20 43 ad     C.   
+    jsr read_player_reply                                             ; b892: 20 43 ad     C.   
     ldx #0                                                            ; b895: a2 00       ..    
 ; &b897 referenced 1 time by &b89b
 .loop_cb897
@@ -10942,7 +11074,7 @@ tbl_unset_name = c9846+1
     bne loop_cb897                                                    ; b89b: d0 fa       ..    
 ; &b89d referenced 1 time by &b888
 .cb89d
-    stz l0939                                                         ; b89d: 9c 39 09    .9.   
+    stz frame_retries                                                 ; b89d: 9c 39 09    .9.   
     jsr call_pointer_command                                          ; b8a0: 20 99 a7     ..   
     jsr swap_video_state                                              ; b8a3: 20 e5 b6     ..   
     pla                                                               ; b8a6: 68          h     
@@ -11365,16 +11497,16 @@ save pydis_start, pydis_end
 ;     zp_temp_ptr:                      5
 ;     bad_drive_name:                   4
 ;     brk_error_block_1:                4
-;     cacad:                            4
-;     cad09:                            4
-;     cad27:                            4
 ;     cb5cc:                            4
 ;     cb7c6:                            4
 ;     cb860:                            4
+;     chapter_send:                     4
 ;     claim_tube_retry:                 4
+;     clear_search_state:               4
 ;     convert_drive_to_slot:            4
 ;     copy_default_dir_name:            4
 ;     exec_disc_transfer_batched:       4
+;     frame_retries:                    4
 ;     fsm_s0_disc_size_mid:             4
 ;     fsm_s1_boot_option:               4
 ;     fsm_sector_0 - 3:                 4
@@ -11388,9 +11520,6 @@ save pydis_start, pydis_end
 ;     l090d:                            4
 ;     l090e:                            4
 ;     l0932:                            4
-;     l0939:                            4
-;     l093a:                            4
-;     l0d93:                            4
 ;     library_set:                      4
 ;     next_buffer_slot:                 4
 ;     path_bad_name:                    4
@@ -11403,9 +11532,12 @@ save pydis_start, pydis_end
 ;     return_39:                        4
 ;     return_42:                        4
 ;     search_for_file:                  4
+;     search_pending:                   4
 ;     set_acccon_for_transfer:          4
 ;     setup_osgbpb_output_buffer:       4
 ;     star_match_succeeded:             4
+;     video_timeout:                    4
+;     wait_for_search:                  4
 ;     wksp_alloc_size:                  4
 ;     wksp_copy_read_sector:            4
 ;     wksp_csd_sector_mid:              4
@@ -11430,11 +11562,6 @@ save pydis_start, pydis_end
 ;     advance_byte_position:            3
 ;     advance_text_ptr:                 3
 ;     begin_star_match:                 3
-;     cac6d:                            3
-;     cacff:                            3
-;     caee5:                            3
-;     caf21:                            3
-;     caf30:                            3
 ;     calc_total_free_space:            3
 ;     cb065:                            3
 ;     cb0e9:                            3
@@ -11442,6 +11569,7 @@ save pydis_start, pydis_end
 ;     cb77f:                            3
 ;     cb7b9:                            3
 ;     channel_error:                    3
+;     chapter_check_letter:             3
 ;     check_digit:                      3
 ;     check_full_sectors_remain:        3
 ;     check_hash_wildcard:              3
@@ -11450,6 +11578,8 @@ save pydis_start, pydis_end
 ;     disc_op_tpl_read_dir:             3
 ;     exec_disc_op_from_wksp:           3
 ;     find_buffer_for_sector:           3
+;     frame_bad_number:                 3
+;     frame_fcode_end:                  3
 ;     fsm_s0_checksum:                  3
 ;     generate_disc_error:              3
 ;     generate_error_no_suffix:         3
@@ -11462,13 +11592,13 @@ save pydis_start, pydis_end
 ;     l0915:                            3
 ;     l093d:                            3
 ;     l093e:                            3
-;     l0d95:                            3
 ;     lce11:                            3
 ;     match_config_from_x:              3
 ;     oscli:                            3
 ;     parse_path_and_load:              3
 ;     pointer_enter:                    3
 ;     pointer_find_address:             3
+;     poll_prescaler:                   3
 ;     prev_buffer_slot:                 3
 ;     print_entry_info:                 3
 ;     read_config_nodir:                3
@@ -11480,8 +11610,10 @@ save pydis_start, pydis_end
 ;     return_34:                        3
 ;     return_9:                         3
 ;     scsi_start_command:               3
+;     send_video_on:                    3
 ;     service_8_decline:                3
 ;     set_acccon_done:                  3
+;     skip_argument:                    3
 ;     sub_cb65b:                        3
 ;     switch_to_library:                3
 ;     transfer_sector_bytes:            3
@@ -11521,12 +11653,11 @@ save pydis_start, pydis_end
 ;     begin_dir_entry_search:           2
 ;     boot_vfs:                         2
 ;     broken_directory_error:           2
+;     build_frame_fcode:                2
 ;     bytev:                            2
 ;     bytev + 1:                        2
 ;     c877b:                            2
 ;     ca283:                            2
-;     cae09:                            2
-;     caecf:                            2
 ;     caff2:                            2
 ;     calc_bget_sector_addr:            2
 ;     calc_buffer_address:              2
@@ -11572,12 +11703,14 @@ save pydis_start, pydis_end
 ;     dir_buffer:                       2
 ;     dir_title:                        2
 ;     discard_comparison_bytes:         2
+;     divide_a_by_x:                    2
 ;     divide_loop:                      2
 ;     drive_to_ascii_digit:             2
 ;     end_of_spaces:                    2
 ;     eof_error:                        2
 ;     error_append_dec:                 2
 ;     error_append_hex:                 2
+;     format_three_digits:              2
 ;     fs_call_exit:                     2
 ;     fs_info_name_vfs:                 2
 ;     fsm_s1_disc_id_hi:                2
@@ -11609,7 +11742,6 @@ save pydis_start, pydis_end
 ;     l0911:                            2
 ;     l0917:                            2
 ;     l0925:                            2
-;     l0937:                            2
 ;     l0938:                            2
 ;     l0d98:                            2
 ;     lb6c7:                            2
@@ -11641,6 +11773,9 @@ save pydis_start, pydis_end
 ;     parse_drive_argument:             2
 ;     parse_drive_from_ascii:           2
 ;     parse_filename_from_cmdline:      2
+;     parse_frame_number:               2
+;     play_start:                       2
+;     play_start_frame:                 2
 ;     pointer_match_char:               2
 ;     pointer_not_ours:                 2
 ;     print_cat_done:                   2
@@ -11664,6 +11799,7 @@ save pydis_start, pydis_end
 ;     raise_disc_changed_error:         2
 ;     read_clock_then_verify_disc_id:   2
 ;     read_last_break_type:             2
+;     read_player_reply:                2
 ;     read_sector_byte_loop:            2
 ;     read_tube_presence:               2
 ;     reset_buffer_state:               2
@@ -11695,6 +11831,7 @@ save pydis_start, pydis_end
 ;     select_fs_common:                 2
 ;     select_fs_done:                   2
 ;     select_vfs:                       2
+;     send_fcode_digit:                 2
 ;     service_4_decline:                2
 ;     service_9_return:                 2
 ;     service_return:                   2
@@ -11708,11 +11845,6 @@ save pydis_start, pydis_end
 ;     status_show_dir:                  2
 ;     store_channel_flags:              2
 ;     store_wksp_checksum_ba_y:         2
-;     sub_cad43:                        2
-;     sub_cae67:                        2
-;     sub_cae8a:                        2
-;     sub_caef7:                        2
-;     sub_caf33:                        2
 ;     sub_cb240:                        2
 ;     sub_cb2ed:                        2
 ;     sub_cb37d:                        2
@@ -11774,6 +11906,7 @@ save pydis_start, pydis_end
 ;     append_sector_hex:                1
 ;     bad_number_no_swap:               1
 ;     bad_opt_error:                    1
+;     bad_parameter_error:              1
 ;     boot_key_l:                       1
 ;     brk_error_block_2:                1
 ;     brk_error_block_3:                1
@@ -11785,7 +11918,6 @@ save pydis_start, pydis_end
 ;     c80e8:                            1
 ;     c810a:                            1
 ;     c827c:                            1
-;     c827f:                            1
 ;     c82aa:                            1
 ;     c8356:                            1
 ;     c835e:                            1
@@ -11799,22 +11931,6 @@ save pydis_start, pydis_end
 ;     c9660:                            1
 ;     ca170:                            1
 ;     ca1a5:                            1
-;     cac7c:                            1
-;     cac87:                            1
-;     cac98:                            1
-;     cad15:                            1
-;     cad32:                            1
-;     cad41:                            1
-;     cad53:                            1
-;     cad75:                            1
-;     cad81:                            1
-;     cad90:                            1
-;     cae22:                            1
-;     cae24:                            1
-;     cae54:                            1
-;     caec8:                            1
-;     caecd:                            1
-;     caef4:                            1
 ;     caf80:                            1
 ;     caf84:                            1
 ;     cafea:                            1
@@ -11884,6 +12000,9 @@ save pydis_start, pydis_end
 ;     cb877:                            1
 ;     cb892:                            1
 ;     cb89d:                            1
+;     chapter_copy_loop:                1
+;     chapter_letter_given:             1
+;     chapter_test_letter:              1
 ;     check_access_is_dir_loop:         1
 ;     check_alt_workspace_set:          1
 ;     check_at_sign:                    1
@@ -12007,18 +12126,23 @@ save pydis_start, pydis_end
 ;     dispatch_service:                 1
 ;     dispatch_service_0_to_9:          1
 ;     dispatch_service_21_to_29:        1
+;     divide_a_by_x_loop:               1
+;     door_open_error:                  1
 ;     drive_argument_bad:               1
 ;     eject_disc:                       1
 ;     end_of_component:                 1
 ;     end_of_dir_entries:               1
 ;     end_of_table_name:                1
 ;     enter_quoted_string:              1
+;     escape_error:                     1
 ;     evict_check_dirty:                1
 ;     evict_oldest_buffer:              1
 ;     exec_partial_sector_op:           1
 ;     expect_separator:                 1
 ;     ext_vector_table_ptr:             1
 ;     extract_entry_access_loop:        1
+;     fast_forward:                     1
+;     fast_send:                        1
 ;     fcode_read_loop:                  1
 ;     fcode_return:                     1
 ;     fcode_terminate:                  1
@@ -12027,6 +12151,8 @@ save pydis_start, pydis_end
 ;     find_empty_channel_slot:          1
 ;     find_free_slot_loop:              1
 ;     find_lib_dir_loop:                1
+;     frame_digit_loop:                 1
+;     frame_try_loop:                   1
 ;     fs_info_entry:                    1
 ;     fscv:                             1
 ;     fscv_dispatch_hi:                 1
@@ -12103,13 +12229,6 @@ save pydis_start, pydis_end
 ;     load_sector_into_buffer:          1
 ;     loop_c938a:                       1
 ;     loop_c9e07:                       1
-;     loop_cac59:                       1
-;     loop_cacef:                       1
-;     loop_cad87:                       1
-;     loop_cae90:                       1
-;     loop_cae9a:                       1
-;     loop_caefb:                       1
-;     loop_caf05:                       1
 ;     loop_caf3d:                       1
 ;     loop_caf4e:                       1
 ;     loop_cb1ef:                       1
@@ -12191,6 +12310,9 @@ save pydis_start, pydis_end
 ;     partial_read_done:                1
 ;     partial_sector_complete:          1
 ;     path_not_found:                   1
+;     play_compare_low:                 1
+;     play_forwards:                    1
+;     play_from_current:                1
 ;     point_to_first_dir_entry:         1
 ;     pointer_abbreviated:              1
 ;     pointer_call_handler:             1
@@ -12238,6 +12360,7 @@ save pydis_start, pydis_end
 ;     read_filenames_handler:           1
 ;     read_lib_name_handler:            1
 ;     read_partial_sector:              1
+;     read_reply_check_door:            1
 ;     read_scsi_to_memory:              1
 ;     read_scsi_via_tube:               1
 ;     read_sense_status:                1
@@ -12321,6 +12444,7 @@ save pydis_start, pydis_end
 ;     scsi_send_byte_wrapper:           1
 ;     scsi_start_command2:              1
 ;     scsi_wait_for_req_no_cli:         1
+;     search_again:                     1
 ;     search_current_dir:               1
 ;     search_for_dir_entry:             1
 ;     search_for_input_file:            1
@@ -12359,14 +12483,17 @@ save pydis_start, pydis_end
 ;     shift_drive_mask_loop:            1
 ;     show_and_copy_cat_info:           1
 ;     shrink_list_after_exact:          1
+;     skip_argument_separators:         1
 ;     skip_directory_entry:             1
 ;     skip_leading_zero:                1
+;     skip_leading_zeros:               1
 ;     skip_separator:                   1
 ;     skip_separators_done:             1
 ;     skip_spaces_before_args:          1
 ;     skip_special_dir_char:            1
 ;     skip_to_end_of_name:              1
 ;     skip_tube_claim:                  1
+;     slow_forward:                     1
 ;     star_close:                       1
 ;     star_dir:                         1
 ;     star_map_done:                    1
@@ -12374,10 +12501,15 @@ save pydis_start, pydis_end
 ;     star_step:                        1
 ;     start_byte_transfer:              1
 ;     start_player_if_booting:          1
+;     start_search_timeout:             1
 ;     status_claimed:                   1
 ;     status_show_eject:                1
 ;     status_with_keyword:              1
+;     step_backwards:                   1
+;     step_by_count:                    1
 ;     step_channel_offset_loop:         1
+;     step_check_single:                1
+;     step_send_count:                  1
 ;     store_bcd_digit:                  1
 ;     store_csd_drive:                  1
 ;     store_default_drive:              1
@@ -12392,8 +12524,6 @@ save pydis_start, pydis_end
 ;     str_at:                           1
 ;     str_hugo:                         1
 ;     str_on_channel:                   1
-;     sub_cacbd:                        1
-;     sub_cad48:                        1
 ;     sub_cb045:                        1
 ;     sub_cb36b:                        1
 ;     sub_cb407:                        1
@@ -12439,7 +12569,9 @@ save pydis_start, pydis_end
 ;     verify_disc_id_unchanged:         1
 ;     vp_bad_number:                    1
 ;     wait_bus_free_loop:               1
+;     wait_check_not_found:             1
 ;     wait_for_data_phase:              1
+;     wait_read_reply:                  1
 ;     wait_status_phase:                1
 ;     wait_target_bsy_loop:             1
 ;     wksp_access_accum_1:              1
@@ -12483,7 +12615,6 @@ save pydis_start, pydis_end
 ;     c80e8
 ;     c810a
 ;     c827c
-;     c827f
 ;     c82aa
 ;     c8356
 ;     c835e
@@ -12500,32 +12631,6 @@ save pydis_start, pydis_end
 ;     ca170
 ;     ca1a5
 ;     ca283
-;     cac6d
-;     cac7c
-;     cac87
-;     cac98
-;     cacad
-;     cacff
-;     cad09
-;     cad15
-;     cad27
-;     cad32
-;     cad41
-;     cad53
-;     cad75
-;     cad81
-;     cad90
-;     cae09
-;     cae22
-;     cae24
-;     cae54
-;     caec8
-;     caecd
-;     caecf
-;     caee5
-;     caef4
-;     caf21
-;     caf30
 ;     caf80
 ;     caf84
 ;     cafea
@@ -12667,18 +12772,13 @@ save pydis_start, pydis_end
 ;     l091f
 ;     l0925
 ;     l0932
-;     l0937
 ;     l0938
-;     l0939
-;     l093a
 ;     l093b
 ;     l093c
 ;     l093d
 ;     l093e
 ;     l0d92
-;     l0d93
 ;     l0d94
-;     l0d95
 ;     l0d96
 ;     l0d98
 ;     l0d9a
@@ -12713,13 +12813,6 @@ save pydis_start, pydis_end
 ;     lffb8
 ;     loop_c938a
 ;     loop_c9e07
-;     loop_cac59
-;     loop_cacef
-;     loop_cad87
-;     loop_cae90
-;     loop_cae9a
-;     loop_caefb
-;     loop_caf05
 ;     loop_caf3d
 ;     loop_caf4e
 ;     loop_cb1ef
@@ -12789,13 +12882,6 @@ save pydis_start, pydis_end
 ;     return_7
 ;     return_8
 ;     return_9
-;     sub_cacbd
-;     sub_cad43
-;     sub_cad48
-;     sub_cae67
-;     sub_cae8a
-;     sub_caef7
-;     sub_caf33
 ;     sub_cb045
 ;     sub_cb240
 ;     sub_cb2ed
