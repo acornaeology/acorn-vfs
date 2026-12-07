@@ -355,31 +355,57 @@
     {
       "addr": 32805,
       "name": "claim_tube",
-      "title": "Claim Tube if present",
-      "description": "Claim the Tube for a data transfer if a Tube is present.\nCopies the 4-byte transfer address from the control block\nto workspace and sets the Tube-in-use flag.\n"
+      "title": "Claim the Tube for a transfer if needed",
+      "description": "Copy the four-byte transfer address from the disc control block\n(bytes 1-4, at (zp_ctrl_blk_lo)) into wksp_tube_transfer_addr and,\nif a second processor is present, mark the Tube as in use and claim\nit.\n\nVFS claims the Tube with claimant ID 7 (A = &C7), retrying until the\nclaim succeeds.",
+      "on_entry": {
+        "zp_ctrl_blk_lo": "points to the control block"
+      }
     },
     {
       "addr": 32831,
       "name": "release_tube",
-      "title": "Release Tube if in use",
-      "description": "Release the Tube after a data transfer if it was claimed.\nChecks zp_adfs_flags bit 6 and clears it after release.\n"
+      "title": "Release the Tube and restore ACCCON",
+      "description": "If the Tube is in use (zp_vfs_flags bit 6), release it with\nclaimant ID 7 (A = &87) and clear the in-use flag.\n\nIn every case, restore ACCCON if set_acccon_for_transfer saved it\n(wksp_saved_acccon non-zero), then clear the saved copy. A saved\nvalue of zero is not restored, but that loses nothing: with D clear\nset_acccon_for_transfer leaves the X bit clear too."
+    },
+    {
+      "addr": 32856,
+      "name": "set_acccon_for_transfer",
+      "title": "Map the screen-memory transfer address onto ACCCON",
+      "description": "Called with the top two bytes of a 32-bit transfer address. When the\naddress is &FFFExxxx, copy ACCCON's D bit (bit 0: which RAM the screen\ndisplays) into its X bit (bit 2: which RAM the CPU reaches at\n&3000-&7FFF), so the transfer reads or writes the screen memory being\ndisplayed, main or shadow.\n\nACCCON is saved in wksp_saved_acccon first, whatever the address, and\nrelease_tube puts it back.",
+      "on_entry": {
+        "a": "bits 16-23 of the transfer address",
+        "x": "bits 24-31 of the transfer address"
+      },
+      "on_exit": {
+        "x": "incremented",
+        "y": "preserved"
+      }
     },
     {
       "addr": 32884,
       "name": "scsi_get_status",
-      "title": "Read SCSI status with settling",
-      "description": "Read the SCSI status register, waiting for the value to settle.\nReads the status twice and loops until consecutive reads match.\nAlso stores result in zp_scsi_status.\n",
+      "title": "Read the AIV SCSI status register",
+      "description": "Read scsi_status repeatedly until two successive reads agree, then\nnormalise it: flip bit 4 so the adapter's active-low interrupt flag\nreads as active-high, and clear bit 2 (the SCSI bus reset line,\nwhich the driver never uses).",
       "on_exit": {
-        "a": "settled SCSI status byte",
-        "x": "corrupted",
-        "y": "corrupted"
+        "a": "status: bit 0 MSG, 1 BSY, 4 IRQ, 5 REQ, 6 I/O, 7 C/D",
+        "flags": "N/Z from A; the callers other flags preserved"
       }
     },
     {
       "addr": 32903,
       "name": "scsi_start_command",
       "title": "SCSI bus selection and command phase",
-      "description": "Select a SCSI device on the bus and begin the command phase.\nAsserts the target's SCSI ID on the data bus and waits for\nthe BSY signal to be asserted by the target.\n",
+      "description": "Select a SCSI device on the bus and begin the command phase.\nAsserts the target's SCSI ID on the data bus and waits for\nthe BSY signal to be asserted by the target.\n"
+    },
+    {
+      "addr": 32935,
+      "name": "command_exec_xy",
+      "title": "Execute a disc command from a control block",
+      "description": "Execute the LVROM controller command described by the control block\nat (Y, X), in the layout of OSWORD &62 (byte 0 result, bytes 1-4\ntransfer address, bytes 5-10 the SCSI command block, bytes 11-14 the\ndata length).\n\nWaits for any background file ensuring to finish, maps a screen-memory\ntransfer address onto ACCCON, selects the target and sends the command\nblock, then moves the data: whole 256-byte sectors through\nhd_data_transfer_256 for a read (&08), otherwise byte by byte, directly\nor through Tube register 3 when the address is in the second processor.\nFinally collects the status and message bytes.",
+      "on_entry": {
+        "x": "control block address, low byte",
+        "y": "control block address, high byte"
+      },
       "fall_through": true
     },
     {
@@ -509,10 +535,18 @@
       "description": "Reload the free space map and current directory from disc,\nthen generate a BRK error. Used after operations that may\nhave left the in-memory copies inconsistent.\n"
     },
     {
-      "addr": 33791,
-      "name": "str_at",
-      "title": "Error suffix string constants",
-      "description": "Reversed string constants used when building error messages.\nstr_at contains ': ta ' (reversed ' at :') appended to disc\nerror messages, and str_on_channel contains ' lennahc no '\n(reversed ' on channel') for channel-specific errors.\n"
+      "addr": 33808,
+      "name": "error_append_hex",
+      "title": "Append a byte to the error message in hex",
+      "description": "Append A to the error text in brk_error_block as two hex digits,\nhigh nibble first.",
+      "on_entry": {
+        "a": "byte to append",
+        "y": "offset of the last character written"
+      },
+      "on_exit": {
+        "y": "offset of the last digit written",
+        "a": "preserved"
+      }
     },
     {
       "addr": 33825,
@@ -555,10 +589,27 @@
       }
     },
     {
-      "addr": 33916,
-      "name": "str_exec_abbrev",
-      "title": "OSCLI abbreviation strings",
-      "description": "CR-terminated command abbreviation strings passed to OSCLI:\nstr_exec_abbrev = 'E.' (*EXEC), str_spool_abbrev = 'SP.'\n(*SPOOL). Also includes str_yes (reversed 'YES' + CR for\n*DESTROY confirmation) and str_hugo (NUL + 'Hugo' directory\nidentity string).\n",
+      "addr": 33923,
+      "name": "osbyte_y_ff_x_00",
+      "title": "Read an OSBYTE variable",
+      "description": "Call OSBYTE A with X=0 and Y=&FF, which for the read/write OSBYTEs\n(&A6-&FF) reads the variable without changing it.",
+      "on_entry": {
+        "a": "OSBYTE number"
+      },
+      "on_exit": {
+        "x": "variable value",
+        "y": "next variable"
+      }
+    },
+    {
+      "addr": 33930,
+      "name": "close_if_vfs_handle",
+      "title": "Close *EXEC or *SPOOL if it uses a VFS handle",
+      "description": "If A is one of VFS's file handles (&50-&59), run the OSCLI string\nat X in this page (\"E.\" or \"SP.\") to stop *EXEC or *SPOOL using it.\nOtherwise return without doing anything.",
+      "on_entry": {
+        "a": "file handle",
+        "x": "low byte of the OSCLI string in page &84"
+      },
       "fall_through": true
     },
     {
@@ -1508,6 +1559,26 @@
       "align": "after_label"
     },
     {
+      "addr": 32932,
+      "title": "Unreferenced jump to the Escape error",
+      "description": "Nothing in the ROM reaches this instruction. It jumps to\nerror_escape_ack_inval, the same target as the Escape check in\nADFS's retry loop that occupies this position there.",
+      "align": "before_label"
+    },
+    {
+      "addr": 33791,
+      "name": "str_at",
+      "title": "Error-message suffix strings",
+      "description": "Two suffixes stored reversed, because the error builder copies them\nby counting an index down to zero: str_at is \" at :\" (5 bytes), put\nbefore the drive and sector of a disc error, and str_on_channel is\n\" on channel \" (12 bytes), put before a file handle number.",
+      "align": "before_label"
+    },
+    {
+      "addr": 33916,
+      "name": "str_exec_abbrev",
+      "title": "OSCLI command strings",
+      "description": "CR-terminated commands run through oscli_at_x to close a file\nhandle's *EXEC or *SPOOL use when an error affects that handle: \"E.\"\n(*EXEC) and \"SP.\" (*SPOOL), each with no file name.",
+      "align": "before_label"
+    },
+    {
       "addr": 38580,
       "name": "tbl_commands",
       "title": "Filing-system command table",
@@ -1536,9 +1607,7 @@
     "l0003": 3,
     "l000d": 13,
     "l0020": 32,
-    "l002e": 46,
     "l0057": 87,
-    "l006e": 110,
     "l0084": 132,
     "l0085": 133,
     "l0086": 134,
@@ -1587,7 +1656,7 @@
     "zp_temp_ptr_2": 202,
     "zp_temp_ptr_3": 203,
     "zp_scsi_status": 204,
-    "zp_adfs_flags": 205,
+    "zp_vfs_flags": 205,
     "zp_channel_offset": 207,
     "zp_osbyte_last_a": 239,
     "zp_osword_pb_ptr": 240,
@@ -1694,11 +1763,7 @@
     "l2020": 8224,
     "l2420": 9248,
     "l4544": 17732,
-    "l5053": 20563,
-    "l6174": 24948,
-    "l6861": 26721,
     "l694c": 26956,
-    "l6c20": 27680,
     "fsm_sector_0": 49152,
     "fsm_s0_pre_disc_size": 49403,
     "fsm_s0_disc_size_mid": 49405,
@@ -1798,7 +1863,7 @@
     "wksp_err_code": 49875,
     "wksp_cur_channel": 49877,
     "wksp_cmd_tail": 49878,
-    "wksp_cmd_tail_hi": 49879,
+    "wksp_saved_acccon": 49879,
     "wksp_compaction_reported": 49880,
     "lc2d9": 49881,
     "wksp_alt_csd_sector": 49918,
@@ -2274,7 +2339,7 @@
     },
     {
       "addr": 205,
-      "name": "zp_adfs_flags",
+      "name": "zp_vfs_flags",
       "length": 1,
       "group": "fs_workspace_persistent",
       "access": [
@@ -3463,13 +3528,14 @@
     },
     {
       "addr": 49879,
-      "name": "wksp_cmd_tail_hi",
+      "name": "wksp_saved_acccon",
       "length": 1,
       "group": "ram_workspace",
       "access": [
         "r",
         "w"
-      ]
+      ],
+      "description": "ACCCON as it was before a transfer to screen memory (&FFFExxxx) changed its X bit; restored and cleared by release_tube. Zero when nothing needs restoring."
     },
     {
       "addr": 49880,
@@ -4134,7 +4200,7 @@
       "comments_before_label": [
         "# Acorn VFS v&01"
       ],
-      "comment_inline": "no-language sentinel (rom_type bit 6 clear)",
+      "comment_inline": "no-language sentinel (rom_type bit 6 clear) No language entry: VFS is a service ROM only",
       "type": "byte",
       "values": [
         0
@@ -4328,7 +4394,7 @@
       "labels": [
         "claim_tube"
       ],
-      "comment_inline": "Y=4: copy 4 bytes",
+      "comment_inline": "Y=4: copy four address bytes",
       "xref_summaries": [
         "&8025 referenced 2 times by &80d3, &8976"
       ],
@@ -4352,12 +4418,12 @@
         36,
         205
       ],
-      "comment_inline": "Is Tube present?",
+      "comment_inline": "Is a second processor present (bit 7)?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 32809,
@@ -4365,7 +4431,7 @@
         16,
         19
       ],
-      "comment_inline": "No, return immediately",
+      "comment_inline": "No: nothing to claim",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "return_1",
@@ -4381,7 +4447,7 @@
       "labels": [
         "copy_tube_addr_loop"
       ],
-      "comment_inline": "Copy 4-byte transfer address",
+      "comment_inline": "Copy transfer address byte from control block",
       "xref_summaries": [
         "&802b referenced 1 time by &8031"
       ],
@@ -4404,7 +4470,7 @@
         38,
         194
       ],
-      "comment_inline": "Store in Tube transfer workspace",
+      "comment_inline": "into the Tube transfer address",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_tube_transfer_addr,y",
@@ -4416,7 +4482,7 @@
       "bytes": [
         136
       ],
-      "comment_inline": "Next byte",
+      "comment_inline": "Next byte down",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -4426,7 +4492,7 @@
         208,
         248
       ],
-      "comment_inline": "Loop for 4 bytes",
+      "comment_inline": "Until bytes 4 to 1 are copied",
       "type": "code",
       "mnemonic": "bne",
       "operand": "copy_tube_addr_loop",
@@ -4439,6 +4505,7 @@
         169,
         64
       ],
+      "comment_inline": "Bit 6 of zp_vfs_flags: Tube in use by VFS",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40"
@@ -4449,11 +4516,12 @@
         4,
         205
       ],
+      "comment_inline": "Mark the Tube in use",
       "type": "code",
       "mnemonic": "tsb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 32823,
@@ -4464,7 +4532,7 @@
       "labels": [
         "claim_tube_retry"
       ],
-      "comment_inline": "Claim Tube with A=&C4",
+      "comment_inline": "A=&C7: claim the Tube for claimant ID 7",
       "xref_summaries": [
         "&8037 referenced 4 times by &803c, &9a58, &a52b, &a697"
       ],
@@ -4497,7 +4565,7 @@
         6,
         4
       ],
-      "comment_inline": "Call Tube host to claim",
+      "comment_inline": "Ask the Tube host code to claim",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "tube_entry",
@@ -4510,7 +4578,7 @@
         144,
         249
       ],
-      "comment_inline": "Loop until claim succeeds",
+      "comment_inline": "C clear: claim refused, keep trying",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "claim_tube_retry",
@@ -4547,7 +4615,7 @@
       "labels": [
         "release_tube"
       ],
-      "comment_inline": "Check Tube-in-use flag",
+      "comment_inline": "Is the Tube in use by VFS (bit 6)?",
       "xref_summaries": [
         "&803f referenced 4 times by &8158, &83de, &a5c9, &a6ee"
       ],
@@ -4571,9 +4639,9 @@
       ],
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 32833,
@@ -4581,12 +4649,12 @@
         80,
         9
       ],
-      "comment_inline": "Not in use, return immediately",
+      "comment_inline": "No: just restore ACCCON",
       "type": "code",
       "mnemonic": "bvc",
-      "operand": "c804c",
+      "operand": "restore_acccon",
       "target": 32844,
-      "target_label": "c804c"
+      "target_label": "restore_acccon"
     },
     {
       "addr": 32835,
@@ -4594,7 +4662,7 @@
         169,
         135
       ],
-      "comment_inline": "Release Tube with A=&84",
+      "comment_inline": "A=&87: release the Tube for claimant ID 7",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&87"
@@ -4606,7 +4674,7 @@
         6,
         4
       ],
-      "comment_inline": "Call Tube host to release",
+      "comment_inline": "Ask the Tube host code to release",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "tube_entry",
@@ -4619,6 +4687,7 @@
         169,
         64
       ],
+      "comment_inline": "Bit 6 of zp_vfs_flags: Tube in use",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40"
@@ -4629,11 +4698,12 @@
         20,
         205
       ],
+      "comment_inline": "Mark the Tube no longer in use",
       "type": "code",
       "mnemonic": "trb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 32844,
@@ -4643,8 +4713,9 @@
         194
       ],
       "labels": [
-        "c804c"
+        "restore_acccon"
       ],
+      "comment_inline": "Was ACCCON saved for a screen transfer?",
       "xref_summaries": [
         "&804c referenced 1 time by &8041"
       ],
@@ -4656,9 +4727,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "wksp_cmd_tail_hi",
+      "operand": "wksp_saved_acccon",
       "target": 49879,
-      "target_label": "wksp_cmd_tail_hi"
+      "target_label": "wksp_saved_acccon"
     },
     {
       "addr": 32847,
@@ -4666,6 +4737,7 @@
         240,
         3
       ],
+      "comment_inline": "Zero: nothing to restore",
       "type": "code",
       "mnemonic": "beq",
       "operand": "c8054",
@@ -4679,6 +4751,7 @@
         52,
         254
       ],
+      "comment_inline": "Restore ACCCON",
       "type": "code",
       "mnemonic": "sta",
       "operand": "acccon",
@@ -4695,6 +4768,7 @@
       "labels": [
         "c8054"
       ],
+      "comment_inline": "Forget the saved copy",
       "xref_summaries": [
         "&8054 referenced 1 time by &804f"
       ],
@@ -4706,15 +4780,16 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "wksp_cmd_tail_hi",
+      "operand": "wksp_saved_acccon",
       "target": 49879,
-      "target_label": "wksp_cmd_tail_hi"
+      "target_label": "wksp_saved_acccon"
     },
     {
       "addr": 32855,
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -4724,8 +4799,9 @@
         90
       ],
       "labels": [
-        "sub_c8058"
+        "set_acccon_for_transfer"
       ],
+      "comment_inline": "Preserve Y",
       "xref_summaries": [
         "&8058 referenced 4 times by &80b6, &8946, &a519, &a683"
       ],
@@ -4757,6 +4833,7 @@
         52,
         254
       ],
+      "comment_inline": "Read ACCCON",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "acccon",
@@ -4770,17 +4847,19 @@
         215,
         194
       ],
+      "comment_inline": "Save it for release_tube to restore",
       "type": "code",
       "mnemonic": "sty",
-      "operand": "wksp_cmd_tail_hi",
+      "operand": "wksp_saved_acccon",
       "target": 49879,
-      "target_label": "wksp_cmd_tail_hi"
+      "target_label": "wksp_saved_acccon"
     },
     {
       "addr": 32863,
       "bytes": [
         232
       ],
+      "comment_inline": "Top byte &FF? (X becomes 0)",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -4790,11 +4869,12 @@
         208,
         16
       ],
+      "comment_inline": "No: not a screen-memory address",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c8072",
+      "operand": "set_acccon_done",
       "target": 32882,
-      "target_label": "c8072"
+      "target_label": "set_acccon_done"
     },
     {
       "addr": 32866,
@@ -4802,6 +4882,7 @@
         201,
         254
       ],
+      "comment_inline": "Next byte &FE: address &FFFExxxx?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&fe"
@@ -4812,17 +4893,19 @@
         208,
         12
       ],
+      "comment_inline": "No: leave ACCCON alone",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c8072",
+      "operand": "set_acccon_done",
       "target": 32882,
-      "target_label": "c8072"
+      "target_label": "set_acccon_done"
     },
     {
       "addr": 32870,
       "bytes": [
         152
       ],
+      "comment_inline": "Original ACCCON",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -4831,6 +4914,7 @@
       "bytes": [
         106
       ],
+      "comment_inline": "C = bit 0 (D: shadow RAM displayed)",
       "type": "code",
       "mnemonic": "ror"
     },
@@ -4840,6 +4924,7 @@
         169,
         4
       ],
+      "comment_inline": "Bit 2 of ACCCON: X (shadow RAM accessed)",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#4"
@@ -4851,6 +4936,7 @@
         52,
         254
       ],
+      "comment_inline": "Clear X: access main RAM",
       "type": "code",
       "mnemonic": "trb",
       "operand": "acccon",
@@ -4863,11 +4949,12 @@
         144,
         3
       ],
+      "comment_inline": "D clear: main RAM is displayed, done",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "c8072",
+      "operand": "set_acccon_done",
       "target": 32882,
-      "target_label": "c8072"
+      "target_label": "set_acccon_done"
     },
     {
       "addr": 32879,
@@ -4876,6 +4963,7 @@
         52,
         254
       ],
+      "comment_inline": "D set: access shadow RAM instead",
       "type": "code",
       "mnemonic": "tsb",
       "operand": "acccon",
@@ -4888,8 +4976,9 @@
         122
       ],
       "labels": [
-        "c8072"
+        "set_acccon_done"
       ],
+      "comment_inline": "Restore Y",
       "xref_summaries": [
         "&8072 referenced 3 times by &8060, &8064, &806d"
       ],
@@ -5041,6 +5130,7 @@
         73,
         16
       ],
+      "comment_inline": "Flip bit 4: IRQ flag reads active-low",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&10"
@@ -5051,6 +5141,7 @@
         41,
         251
       ],
+      "comment_inline": "Clear bit 2 (SCSI reset line)",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&fb"
@@ -5201,6 +5292,7 @@
         73,
         255
       ],
+      "comment_inline": "Invert: the adapter does not invert writes",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&ff"
@@ -5299,12 +5391,12 @@
         124,
         130
       ],
-      "type": "byte",
-      "values": [
-        76,
-        124,
-        130
-      ]
+      "comment_inline": "Not reached",
+      "type": "code",
+      "mnemonic": "jmp",
+      "operand": "c827c",
+      "target": 33404,
+      "target_label": "c827c"
     },
     {
       "addr": 32935,
@@ -5314,8 +5406,9 @@
         130
       ],
       "labels": [
-        "c80a7"
+        "command_exec_xy"
       ],
+      "comment_inline": "Wait for any background ensuring to finish",
       "xref_summaries": [
         "&80a7 referenced 7 times by &8261, &88af, &88fa, &94bf, &97cd, &9874, &abc0"
       ],
@@ -5361,6 +5454,7 @@
         134,
         176
       ],
+      "comment_inline": "Save control block address low",
       "type": "code",
       "mnemonic": "stx",
       "operand": "zp_ctrl_blk_lo",
@@ -5373,6 +5467,7 @@
         132,
         177
       ],
+      "comment_inline": "Save control block address high",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_ctrl_blk_hi",
@@ -5385,6 +5480,7 @@
         160,
         4
       ],
+      "comment_inline": "Byte 4: transfer address bits 24-31",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#4"
@@ -5395,6 +5491,7 @@
         177,
         176
       ],
+      "comment_inline": "Get it",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_ctrl_blk_lo),y",
@@ -5406,6 +5503,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "into X",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -5414,6 +5512,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "Byte 3: transfer address bits 16-23",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -5423,6 +5522,7 @@
         177,
         176
       ],
+      "comment_inline": "into A",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_ctrl_blk_lo),y",
@@ -5436,11 +5536,12 @@
         88,
         128
       ],
+      "comment_inline": "Point ACCCON at screen RAM for &FFFExxxx",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8058",
+      "operand": "set_acccon_for_transfer",
       "target": 32856,
-      "target_label": "sub_c8058"
+      "target_label": "set_acccon_for_transfer"
     },
     {
       "addr": 32953,
@@ -5449,7 +5550,7 @@
         135,
         128
       ],
-      "comment_inline": "Select SCSI device and begin command",
+      "comment_inline": "Select the target (leaves Y=0)",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_start_command",
@@ -5461,7 +5562,7 @@
       "bytes": [
         200
       ],
-      "comment_inline": "Byte 7: sector b8-b15",
+      "comment_inline": "Byte 1: transfer address low",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -5496,7 +5597,7 @@
       "bytes": [
         200
       ],
-      "comment_inline": "Byte 8: sector b0-b7",
+      "comment_inline": "Byte 2: transfer address high",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -5531,7 +5632,7 @@
       "bytes": [
         200
       ],
-      "comment_inline": "Byte 9: transfer address high",
+      "comment_inline": "Byte 3: transfer address bits 16-23",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -5554,7 +5655,7 @@
         201,
         254
       ],
-      "comment_inline": "Address >= &FE00?",
+      "comment_inline": "&FE or &FF: an I/O processor address?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&fe"
@@ -5565,7 +5666,7 @@
         144,
         6
       ],
-      "comment_inline": "No, claim Tube for normal transfer",
+      "comment_inline": "No: second-processor memory, claim Tube",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "skip_tube_claim",
@@ -5577,7 +5678,7 @@
       "bytes": [
         200
       ],
-      "comment_inline": "Byte 10: next address byte",
+      "comment_inline": "Byte 4: transfer address bits 24-31",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -5599,6 +5700,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "&FF becomes 0",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -5608,7 +5710,7 @@
         240,
         3
       ],
-      "comment_inline": "Yes, skip Tube claim",
+      "comment_inline": "&FFxxxxxx: I/O processor, no Tube needed",
       "type": "code",
       "mnemonic": "beq",
       "operand": "send_scsi_command_bytes",
@@ -5625,6 +5727,7 @@
       "labels": [
         "skip_tube_claim"
       ],
+      "comment_inline": "Copy address and claim Tube if present",
       "xref_summaries": [
         "&80d3 referenced 1 time by &80cb"
       ],
@@ -5732,6 +5835,7 @@
         201,
         255
       ],
+      "comment_inline": "Drive bits and sector high byte all set?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -5742,6 +5846,7 @@
         208,
         1
       ],
+      "comment_inline": "No: use as is",
       "type": "code",
       "mnemonic": "bne",
       "operand": "c80e8",
@@ -5753,6 +5858,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "&FF wraps to 0",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -6085,9 +6191,9 @@
       "comment_inline": "Tube in use?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 33045,
@@ -6119,7 +6225,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: Tube workspace page",
+      "comment_inline": "Y=&C2: Tube workspace page",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -6130,7 +6236,7 @@
         169,
         0
       ],
-      "comment_inline": "A=0 (direction flag)",
+      "comment_inline": "A=0 so ROL gives the direction in bit 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -6240,9 +6346,9 @@
       "comment_inline": "Tube in use?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 33066,
@@ -6289,6 +6395,7 @@
         73,
         255
       ],
+      "comment_inline": "Invert: the adapter does not invert writes",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&ff"
@@ -6465,6 +6572,7 @@
         73,
         255
       ],
+      "comment_inline": "Invert: the adapter does not invert writes",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&ff"
@@ -6559,7 +6667,7 @@
       "labels": [
         "command_done"
       ],
-      "comment_inline": "Release Tube if claimed",
+      "comment_inline": "Release Tube and restore ACCCON",
       "xref_summaries": [
         "&8158 referenced 6 times by &8126, &818f, &81d8, &8306, &89c1, &9e12"
       ],
@@ -6628,7 +6736,7 @@
         128,
         254
       ],
-      "comment_inline": "Read status byte from SCSI data",
+      "comment_inline": "Read a status-phase byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "scsi_data",
@@ -6642,7 +6750,7 @@
         234,
         130
       ],
-      "comment_inline": "Wait for SCSI REQ (message phase)",
+      "comment_inline": "Wait for the next REQ",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "sub_c82ea",
@@ -6654,7 +6762,7 @@
       "bytes": [
         168
       ],
-      "comment_inline": "Save status in Y",
+      "comment_inline": "Keep the status byte in Y",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -6665,7 +6773,7 @@
         116,
         128
       ],
-      "comment_inline": "Read SCSI status register",
+      "comment_inline": "Read the bus phase lines",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_get_status",
@@ -6678,7 +6786,7 @@
         41,
         1
       ],
-      "comment_inline": "Check BSY still asserted",
+      "comment_inline": "Bit 0: MSG",
       "type": "code",
       "mnemonic": "and",
       "operand": "#1"
@@ -6689,7 +6797,7 @@
         240,
         239
       ],
-      "comment_inline": "Loop until bus free",
+      "comment_inline": "Not yet the message phase: read status again",
       "type": "code",
       "mnemonic": "beq",
       "operand": "wait_status_phase",
@@ -6701,7 +6809,7 @@
       "bytes": [
         152
       ],
-      "comment_inline": "Retrieve status byte",
+      "comment_inline": "Status byte back to A",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -6712,7 +6820,7 @@
         128,
         254
       ],
-      "comment_inline": "Read final data byte",
+      "comment_inline": "Read the message byte",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "scsi_data",
@@ -6725,7 +6833,7 @@
         240,
         3
       ],
-      "comment_inline": "Status OK?",
+      "comment_inline": "Message 0 (Command Complete)?",
       "type": "code",
       "mnemonic": "beq",
       "operand": "check_scsi_error_bit",
@@ -6739,7 +6847,7 @@
         88,
         130
       ],
-      "comment_inline": "No, return error &FF",
+      "comment_inline": "Any other message: fail with &FF",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "unrecoverable_scsi_error",
@@ -6754,7 +6862,7 @@
       "labels": [
         "check_scsi_error_bit"
       ],
-      "comment_inline": "Transfer status to X",
+      "comment_inline": "Keep status in X",
       "xref_summaries": [
         "&8175 referenced 1 time by &8170"
       ],
@@ -6773,7 +6881,7 @@
         41,
         2
       ],
-      "comment_inline": "Check error bit in status",
+      "comment_inline": "Bit 1: Check Condition",
       "type": "code",
       "mnemonic": "and",
       "operand": "#2"
@@ -6784,7 +6892,7 @@
         240,
         3
       ],
-      "comment_inline": "No error, return success",
+      "comment_inline": "Clear: command succeeded",
       "type": "code",
       "mnemonic": "beq",
       "operand": "return_scsi_result",
@@ -6798,7 +6906,7 @@
         12,
         130
       ],
-      "comment_inline": "Error: do SCSI Request Sense",
+      "comment_inline": "Set: fetch the sense data",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "scsi_request_sense",
@@ -6814,7 +6922,7 @@
       "labels": [
         "return_scsi_result"
       ],
-      "comment_inline": "A=0: success return code",
+      "comment_inline": "A=0: success",
       "xref_summaries": [
         "&817d referenced 1 time by &8178"
       ],
@@ -6876,7 +6984,7 @@
         41,
         255
       ],
-      "comment_inline": "Mask to 7-bit error code",
+      "comment_inline": "Set N and Z from the result",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&ff"
@@ -6919,12 +7027,12 @@
         36,
         205
       ],
-      "comment_inline": "Tube in use?",
+      "comment_inline": "Is the Tube in use (bit 6)?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 33162,
@@ -6932,7 +7040,7 @@
         112,
         67
       ],
-      "comment_inline": "Yes, use Tube 256-byte transfer",
+      "comment_inline": "Yes: transfer through Tube register 3",
       "type": "code",
       "mnemonic": "bvs",
       "operand": "setup_tube_write_256",
@@ -6949,7 +7057,7 @@
       "labels": [
         "wait_req_and_transfer"
       ],
-      "comment_inline": "Wait for SCSI REQ",
+      "comment_inline": "Wait for REQ",
       "xref_summaries": [
         "&818c referenced 2 times by &819f, &81ae"
       ],
@@ -6975,7 +7083,7 @@
         48,
         199
       ],
-      "comment_inline": "Status phase, done",
+      "comment_inline": "Status phase: transfer over",
       "type": "code",
       "mnemonic": "bmi",
       "operand": "command_done",
@@ -6988,12 +7096,12 @@
         112,
         14
       ],
-      "comment_inline": "I/O bit: reading from SCSI?",
+      "comment_inline": "I/O set: target is sending, read",
       "type": "code",
       "mnemonic": "bvs",
-      "operand": "c81a1",
+      "operand": "read_sector_byte_loop",
       "target": 33185,
-      "target_label": "c81a1"
+      "target_label": "read_sector_byte_loop"
     },
     {
       "addr": 33171,
@@ -7004,7 +7112,7 @@
       "labels": [
         "write_sector_byte_loop"
       ],
-      "comment_inline": "Writing: get byte from memory",
+      "comment_inline": "Get byte from memory",
       "xref_summaries": [
         "&8193 referenced 1 time by &819b"
       ],
@@ -7026,6 +7134,7 @@
         73,
         255
       ],
+      "comment_inline": "Invert: the adapter does not invert writes",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&ff"
@@ -7037,6 +7146,7 @@
         128,
         254
       ],
+      "comment_inline": "Write it to the target",
       "type": "code",
       "mnemonic": "sta",
       "operand": "scsi_data",
@@ -7048,6 +7158,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -7057,6 +7168,7 @@
         208,
         246
       ],
+      "comment_inline": "Until the page is done",
       "type": "code",
       "mnemonic": "bne",
       "operand": "write_sector_byte_loop",
@@ -7069,6 +7181,7 @@
         230,
         179
       ],
+      "comment_inline": "Next page",
       "type": "code",
       "mnemonic": "inc",
       "operand": "zp_mem_ptr_hi",
@@ -7081,6 +7194,7 @@
         128,
         235
       ],
+      "comment_inline": "Back for the next sector or status",
       "type": "code",
       "mnemonic": "bra",
       "operand": "wait_req_and_transfer",
@@ -7095,8 +7209,9 @@
         130
       ],
       "labels": [
-        "c81a1"
+        "read_sector_byte_loop"
       ],
+      "comment_inline": "Wait for REQ before each byte",
       "xref_summaries": [
         "&81a1 referenced 2 times by &8191, &81aa"
       ],
@@ -7123,6 +7238,7 @@
         128,
         254
       ],
+      "comment_inline": "Read byte from the target",
       "type": "code",
       "mnemonic": "lda",
       "operand": "scsi_data",
@@ -7135,6 +7251,7 @@
         145,
         178
       ],
+      "comment_inline": "Store in memory",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_mem_ptr_lo),y",
@@ -7146,6 +7263,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -7155,11 +7273,12 @@
         208,
         245
       ],
+      "comment_inline": "Until the page is done",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c81a1",
+      "operand": "read_sector_byte_loop",
       "target": 33185,
-      "target_label": "c81a1"
+      "target_label": "read_sector_byte_loop"
     },
     {
       "addr": 33196,
@@ -7167,6 +7286,7 @@
         230,
         179
       ],
+      "comment_inline": "Next page",
       "type": "code",
       "mnemonic": "inc",
       "operand": "zp_mem_ptr_hi",
@@ -7179,6 +7299,7 @@
         128,
         220
       ],
+      "comment_inline": "Back for the next sector or status",
       "type": "code",
       "mnemonic": "bra",
       "operand": "wait_req_and_transfer",
@@ -7302,7 +7423,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: Tube workspace page",
+      "comment_inline": "Y=&C2: Tube workspace page",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -7479,7 +7600,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: Tube workspace page",
+      "comment_inline": "Y=&C2: Tube workspace page",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -7562,9 +7683,9 @@
       ],
       "type": "code",
       "mnemonic": "bvs",
-      "operand": "c81f4",
+      "operand": "set_tube_read_direction",
       "target": 33268,
-      "target_label": "c81f4"
+      "target_label": "set_tube_read_direction"
     },
     {
       "addr": 33245,
@@ -7608,8 +7729,9 @@
         254
       ],
       "labels": [
-        "loop_c81e3"
+        "tube_write_sector_loop"
       ],
+      "comment_inline": "Read byte from the second processor",
       "xref_summaries": [
         "&81e3 referenced 1 time by &81ec"
       ],
@@ -7631,6 +7753,7 @@
         73,
         255
       ],
+      "comment_inline": "Invert: the adapter does not invert writes",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&ff"
@@ -7642,6 +7765,7 @@
         128,
         254
       ],
+      "comment_inline": "Write it to the target",
       "type": "code",
       "mnemonic": "sta",
       "operand": "scsi_data",
@@ -7653,6 +7777,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -7662,11 +7787,12 @@
         208,
         245
       ],
+      "comment_inline": "Until the sector is done",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_c81e3",
+      "operand": "tube_write_sector_loop",
       "target": 33251,
-      "target_label": "loop_c81e3"
+      "target_label": "tube_write_sector_loop"
     },
     {
       "addr": 33262,
@@ -7675,6 +7801,7 @@
         176,
         129
       ],
+      "comment_inline": "Advance the Tube transfer address a page",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "increment_tube_xfer_addr",
@@ -7686,6 +7813,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "Restore interrupt state",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -7695,6 +7823,7 @@
         128,
         223
       ],
+      "comment_inline": "Back for the next sector or status",
       "type": "code",
       "mnemonic": "bra",
       "operand": "wait_tube_data_phase",
@@ -7707,8 +7836,9 @@
         8
       ],
       "labels": [
-        "c81f4"
+        "set_tube_read_direction"
       ],
+      "comment_inline": "Save flags before SEI",
       "xref_summaries": [
         "&81f4 referenced 1 time by &81db"
       ],
@@ -7727,6 +7857,7 @@
         169,
         7
       ],
+      "comment_inline": "Tube transfer type 7 (256 bytes to the parasite)",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#7"
@@ -7738,6 +7869,7 @@
         194,
         129
       ],
+      "comment_inline": "Start Tube transfer with SEI",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "tube_start_xfer_sei",
@@ -7752,8 +7884,9 @@
         130
       ],
       "labels": [
-        "loop_c81fa"
+        "tube_read_sector_loop"
       ],
+      "comment_inline": "Wait for REQ before each byte",
       "xref_summaries": [
         "&81fa referenced 1 time by &8204"
       ],
@@ -7776,7 +7909,7 @@
         128,
         254
       ],
-      "comment_inline": "Read byte from Tube R3",
+      "comment_inline": "Read byte from the target",
       "type": "code",
       "mnemonic": "lda",
       "operand": "scsi_data",
@@ -7790,7 +7923,7 @@
         229,
         254
       ],
-      "comment_inline": "Write to SCSI data register",
+      "comment_inline": "Pass it to the second processor",
       "type": "code",
       "mnemonic": "sta",
       "operand": "tube_data_register_3",
@@ -7812,12 +7945,12 @@
         208,
         244
       ],
-      "comment_inline": "Continue for 256 bytes",
+      "comment_inline": "Until the sector is done",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_c81fa",
+      "operand": "tube_read_sector_loop",
       "target": 33274,
-      "target_label": "loop_c81fa"
+      "target_label": "tube_read_sector_loop"
     },
     {
       "addr": 33286,
@@ -7838,7 +7971,7 @@
       "bytes": [
         40
       ],
-      "comment_inline": "Restore flags, continue transfer",
+      "comment_inline": "Restore interrupt state",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -7848,6 +7981,7 @@
         128,
         199
       ],
+      "comment_inline": "Back for the next sector or status",
       "type": "code",
       "mnemonic": "bra",
       "operand": "wait_tube_data_phase",
@@ -8106,6 +8240,7 @@
         201,
         255
       ],
+      "comment_inline": "Drive bits and sector high byte all &FF?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -8116,11 +8251,12 @@
         240,
         8
       ],
+      "comment_inline": "Yes: leave the sense address alone",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c823f",
+      "operand": "read_sense_status",
       "target": 33343,
-      "target_label": "c823f"
+      "target_label": "read_sense_status"
     },
     {
       "addr": 33335,
@@ -8169,7 +8305,7 @@
         130
       ],
       "labels": [
-        "c823f"
+        "read_sense_status"
       ],
       "comment_inline": "Wait for status phase",
       "xref_summaries": [
@@ -8385,7 +8521,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: workspace page",
+      "comment_inline": "Y=&C2: workspace page",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -8428,9 +8564,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c80a7",
+      "operand": "command_exec_xy",
       "target": 32935,
-      "target_label": "c80a7"
+      "target_label": "command_exec_xy"
     },
     {
       "addr": 33380,
@@ -8521,7 +8657,7 @@
       "labels": [
         "generate_error"
       ],
-      "comment_inline": "Error code &25 = drive not present?",
+      "comment_inline": "SCSI error &25: invalid logical unit?",
       "xref_summaries": [
         "&8270 referenced 7 times by &8264, &82d9, &887b, &9883, &9df8, &ab8f, &ab98"
       ],
@@ -8578,7 +8714,7 @@
         201,
         101
       ],
-      "comment_inline": "Error code &65 = volume error?",
+      "comment_inline": "SCSI error &65?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&65"
@@ -8602,7 +8738,7 @@
         201,
         111
       ],
-      "comment_inline": "Error code &6F = drive overrun?",
+      "comment_inline": "SCSI error &6F?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&6f"
@@ -8627,6 +8763,19 @@
         89,
         132
       ],
+      "labels": [
+        "c827c"
+      ],
+      "comment_inline": "Discard FSM and directory",
+      "xref_summaries": [
+        "&827c referenced 1 time by &80a4"
+      ],
+      "references": [
+        {
+          "addr": 32932,
+          "kind": "direct"
+        }
+      ],
       "type": "code",
       "mnemonic": "jsr",
       "operand": "invalidate_fsm_and_dir",
@@ -8642,6 +8791,7 @@
       "labels": [
         "c827f"
       ],
+      "comment_inline": "OSBYTE &7E: acknowledge Escape",
       "xref_summaries": [
         "&827f referenced 1 time by &ad12"
       ],
@@ -8668,7 +8818,7 @@
         244,
         255
       ],
-      "comment_inline": "Invalidate FSM and directory Clear escape condition and perform escape effects",
+      "comment_inline": "Clear the Escape condition Clear escape condition and perform escape effects",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte",
@@ -8682,6 +8832,7 @@
         38,
         131
       ],
+      "comment_inline": "Raise \"Escape\" with FSM and directory reloaded",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -8722,7 +8873,7 @@
       "labels": [
         "check_escape_condition"
       ],
-      "comment_inline": "Error code &04 = drive not ready?",
+      "comment_inline": "Error 2: drive not ready?",
       "xref_summaries": [
         "&828f referenced 1 time by &827a"
       ],
@@ -8742,7 +8893,7 @@
         208,
         23
       ],
-      "comment_inline": "Not drive overrun, check other codes",
+      "comment_inline": "No: other errors",
       "type": "code",
       "mnemonic": "bne",
       "operand": "c82aa",
@@ -8756,6 +8907,7 @@
         89,
         132
       ],
+      "comment_inline": "Discard FSM and directory",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "invalidate_fsm_and_dir",
@@ -8769,6 +8921,7 @@
         38,
         131
       ],
+      "comment_inline": "Raise \"Drive not ready\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -8818,6 +8971,7 @@
       "labels": [
         "c82aa"
       ],
+      "comment_inline": "Error &40?",
       "xref_summaries": [
         "&82aa referenced 1 time by &8291"
       ],
@@ -8837,7 +8991,7 @@
         240,
         21
       ],
-      "comment_inline": "Yes, generate Disc protected error",
+      "comment_inline": "Yes: raise \"Disc read only\"",
       "type": "code",
       "mnemonic": "beq",
       "operand": "store_error_sector",
@@ -8849,6 +9003,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Save error code",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -8859,6 +9014,7 @@
         89,
         132
       ],
+      "comment_inline": "Discard FSM and directory",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "invalidate_fsm_and_dir",
@@ -8870,6 +9026,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Error code back",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -8889,6 +9046,7 @@
         47,
         131
       ],
+      "comment_inline": "Raise \"Disc error\" with code and address",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "generate_error_suffix_x",
@@ -8934,7 +9092,7 @@
       "labels": [
         "store_error_sector"
       ],
-      "comment_inline": "Write protected: save drive state",
+      "comment_inline": "Raise \"Disc read only\" with state saved",
       "xref_summaries": [
         "&82c3 referenced 5 times by &82ac, &8c0a, &9fa5, &a06a, &a2d2"
       ],
@@ -9181,9 +9339,9 @@
       "comment_inline": "Bit 0 set (ensuring)?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 33511,
@@ -9861,6 +10019,7 @@
         169,
         16
       ],
+      "comment_inline": "Bit 4: set while the FSM is being read",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&10"
@@ -9871,11 +10030,12 @@
         20,
         205
       ],
+      "comment_inline": "Clear it: no FSM read in progress now",
       "type": "code",
       "mnemonic": "trb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 33581,
@@ -9965,6 +10125,7 @@
         169,
         16
       ],
+      "comment_inline": "Bit 4: set while the FSM is being read",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&10"
@@ -9975,11 +10136,12 @@
         20,
         205
       ],
+      "comment_inline": "Clear it: no FSM read in progress now",
       "type": "code",
       "mnemonic": "trb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 33593,
@@ -10115,6 +10277,7 @@
         41,
         127
       ],
+      "comment_inline": "Ignore bit 7 (address-valid flag)",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&7f"
@@ -10125,6 +10288,7 @@
         201,
         80
       ],
+      "comment_inline": "Below &50?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&50"
@@ -10135,6 +10299,7 @@
         144,
         4
       ],
+      "comment_inline": "Yes: append as hex (a disc error code)",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "c8356",
@@ -10147,6 +10312,7 @@
         201,
         90
       ],
+      "comment_inline": "&5A or above?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&5a"
@@ -10157,6 +10323,7 @@
         176,
         8
       ],
+      "comment_inline": "Yes: append as decimal",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "c835e",
@@ -10173,6 +10340,7 @@
       "labels": [
         "c8356"
       ],
+      "comment_inline": "Append error code as two hex digits",
       "xref_summaries": [
         "&8356 referenced 1 time by &8350"
       ],
@@ -10184,15 +10352,16 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8410",
+      "operand": "error_append_hex",
       "target": 33808,
-      "target_label": "sub_c8410"
+      "target_label": "error_append_hex"
     },
     {
       "addr": 33625,
       "bytes": [
         138
       ],
+      "comment_inline": "Bit 7 of suffix control",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -10202,6 +10371,7 @@
         16,
         55
       ],
+      "comment_inline": "Clear: no address to add",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "c8393",
@@ -10214,6 +10384,7 @@
         48,
         3
       ],
+      "comment_inline": "Set: append \" at :drive/sector\"",
       "type": "code",
       "mnemonic": "bmi",
       "operand": "append_drive_sector_suffix",
@@ -10558,9 +10729,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8410",
+      "operand": "error_append_hex",
       "target": 33808,
-      "target_label": "sub_c8410"
+      "target_label": "error_append_hex"
     },
     {
       "addr": 33680,
@@ -10711,9 +10882,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8404,x",
+      "operand": "str_on_channel,x",
       "target": 33796,
-      "target_label": "l8404"
+      "target_label": "str_on_channel"
     },
     {
       "addr": 33700,
@@ -10793,6 +10964,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "Save message length",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -10814,7 +10986,7 @@
         217,
         194
       ],
-      "comment_inline": "Store OSBYTE number in workspace",
+      "comment_inline": "Save OSBYTE number for the SPOOL check",
       "type": "code",
       "mnemonic": "sta",
       "operand": "lc2d9",
@@ -10828,12 +11000,12 @@
         131,
         132
       ],
-      "comment_inline": "OSBYTE &C6: read/write EXEC handle",
+      "comment_inline": "Read the *EXEC file handle (and *SPOOL in Y)",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "l8483",
+      "operand": "osbyte_y_ff_x_00",
       "target": 33923,
-      "target_label": "l8483"
+      "target_label": "osbyte_y_ff_x_00"
     },
     {
       "addr": 33722,
@@ -10864,7 +11036,7 @@
         162,
         124
       ],
-      "comment_inline": "X=&99: EXEC string address",
+      "comment_inline": "X=&7C: \"E.\" string at &847C",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&7c"
@@ -10924,7 +11096,7 @@
         162,
         127
       ],
-      "comment_inline": "Close SPOOL file (ptr at &9C)",
+      "comment_inline": "X=&7F: \"SP.\" string at &847F",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&7f"
@@ -10963,6 +11135,7 @@
       "labels": [
         "c83cd"
       ],
+      "comment_inline": "Restore message length",
       "xref_summaries": [
         "&83cd referenced 1 time by &83c6"
       ],
@@ -11136,6 +11309,7 @@
       "bytes": [
         58
       ],
+      "comment_inline": "A=&C6 back to read the EXEC handle again",
       "type": "code",
       "mnemonic": "dec"
     },
@@ -11146,17 +11320,19 @@
         131,
         132
       ],
+      "comment_inline": "X=EXEC handle, Y=SPOOL handle",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "l8483",
+      "operand": "osbyte_y_ff_x_00",
       "target": 33923,
-      "target_label": "l8483"
+      "target_label": "osbyte_y_ff_x_00"
     },
     {
       "addr": 33772,
       "bytes": [
         90
       ],
+      "comment_inline": "Save SPOOL handle",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -11165,6 +11341,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "EXEC handle to A",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -11174,6 +11351,7 @@
         162,
         124
       ],
+      "comment_inline": "X=&7C: \"E.\" string",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&7c"
@@ -11185,17 +11363,19 @@
         138,
         132
       ],
+      "comment_inline": "Stop *EXEC if it uses a VFS handle",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c848a",
+      "operand": "close_if_vfs_handle",
       "target": 33930,
-      "target_label": "sub_c848a"
+      "target_label": "close_if_vfs_handle"
     },
     {
       "addr": 33779,
       "bytes": [
         104
       ],
+      "comment_inline": "SPOOL handle to A",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -11205,7 +11385,7 @@
         162,
         127
       ],
-      "comment_inline": "Close EXEC before disc error",
+      "comment_inline": "X=&7F: \"SP.\" string",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&7f"
@@ -11217,11 +11397,12 @@
         138,
         132
       ],
+      "comment_inline": "Stop *SPOOL if it uses a VFS handle",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c848a",
+      "operand": "close_if_vfs_handle",
       "target": 33930,
-      "target_label": "sub_c848a"
+      "target_label": "close_if_vfs_handle"
     },
     {
       "addr": 33785,
@@ -11266,11 +11447,16 @@
     {
       "addr": 33791,
       "bytes": [
-        58
+        58,
+        32,
+        116,
+        97,
+        32
       ],
       "labels": [
         "str_at"
       ],
+      "comment_inline": "Reversed \" at :\"",
       "xref_summaries": [
         "&83ff used as index base 1 time by &8364"
       ],
@@ -11280,82 +11466,40 @@
           "kind": "indexed"
         }
       ],
-      "type": "code",
-      "mnemonic": "dec"
+      "type": "string",
+      "string": ": ta "
     },
     {
-      "addr": 33792,
+      "addr": 33796,
       "bytes": [
         32,
-        116,
-        97
-      ],
-      "type": "code",
-      "mnemonic": "jsr",
-      "operand": "l6174",
-      "target": 24948,
-      "target_label": "l6174"
-    },
-    {
-      "addr": 33795,
-      "bytes": [
-        32,
-        32,
-        108
-      ],
-      "labels": [
-        "c8403"
-      ],
-      "sub_labels": {
-        "33796": [
-          "l8404"
-        ]
-      },
-      "xref_summaries": [
-        "&8404 used as index base 1 time by &83a1"
-      ],
-      "type": "code",
-      "mnemonic": "jsr",
-      "operand": "l6c20",
-      "target": 27680,
-      "target_label": "l6c20"
-    },
-    {
-      "addr": 33798,
-      "bytes": [
+        108,
         101,
-        110
-      ],
-      "type": "code",
-      "mnemonic": "adc",
-      "operand": "l006e",
-      "target": 110,
-      "target_label": "l006e"
-    },
-    {
-      "addr": 33800,
-      "bytes": [
+        110,
         110,
         97,
-        104
-      ],
-      "type": "code",
-      "mnemonic": "ror",
-      "operand": "l6861",
-      "target": 26721,
-      "target_label": "l6861"
-    },
-    {
-      "addr": 33803,
-      "bytes": [
+        104,
         99,
         32,
         110,
         111,
         32
       ],
+      "labels": [
+        "str_on_channel"
+      ],
+      "comment_inline": "Reversed \" on channel \"",
+      "xref_summaries": [
+        "&8404 used as index base 1 time by &83a1"
+      ],
+      "references": [
+        {
+          "addr": 33697,
+          "kind": "indexed"
+        }
+      ],
       "type": "string",
-      "string": "c no "
+      "string": " lennahc no "
     },
     {
       "addr": 33808,
@@ -11363,8 +11507,9 @@
         72
       ],
       "labels": [
-        "sub_c8410"
+        "error_append_hex"
       ],
+      "comment_inline": "Save the byte",
       "xref_summaries": [
         "&8410 referenced 2 times by &8356, &838d"
       ],
@@ -11386,6 +11531,7 @@
       "bytes": [
         74
       ],
+      "comment_inline": "High nibble down",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -11394,7 +11540,7 @@
       "bytes": [
         74
       ],
-      "comment_inline": "(continued)",
+      "comment_inline": "to the low",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -11403,7 +11549,7 @@
       "bytes": [
         74
       ],
-      "comment_inline": "(continued)",
+      "comment_inline": "four bits",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -12219,64 +12365,69 @@
       "addr": 33916,
       "bytes": [
         69,
-        46
+        46,
+        13
       ],
       "labels": [
         "str_exec_abbrev"
       ],
-      "comment_inline": "\"E.\" + CR: *EXEC abbreviation",
-      "type": "code",
-      "mnemonic": "eor",
-      "operand": "l002e",
-      "target": 46,
-      "target_label": "l002e"
+      "comment_inline": "\"E.\" + CR: *EXEC with no file",
+      "type": "string",
+      "string": "E.."
     },
     {
-      "addr": 33918,
+      "addr": 33919,
       "bytes": [
-        13,
         83,
-        80
-      ],
-      "type": "code",
-      "mnemonic": "ora",
-      "operand": "l5053",
-      "target": 20563,
-      "target_label": "l5053"
-    },
-    {
-      "addr": 33921,
-      "bytes": [
+        80,
         46,
-        13,
-        160
+        13
       ],
       "labels": [
-        "c8481"
+        "str_spool_abbrev"
       ],
-      "sub_labels": {
-        "33923": [
-          "l8483"
-        ]
-      },
+      "comment_inline": "\"SP.\" + CR: *SPOOL with no file",
+      "type": "string",
+      "string": "SP.."
+    },
+    {
+      "addr": 33923,
+      "bytes": [
+        160,
+        255
+      ],
+      "labels": [
+        "osbyte_y_ff_x_00"
+      ],
+      "comment_inline": "Y=&FF: read, don't write",
       "xref_summaries": [
         "&8483 referenced 5 times by &83b7, &83e9, &8f65, &91d2, &92d2"
       ],
-      "type": "code",
-      "mnemonic": "rol",
-      "operand": "la00d",
-      "target": 40973,
-      "target_label": "la00d"
-    },
-    {
-      "addr": 33924,
-      "bytes": [
-        255
+      "references": [
+        {
+          "addr": 33719,
+          "kind": "direct"
+        },
+        {
+          "addr": 33769,
+          "kind": "direct"
+        },
+        {
+          "addr": 36709,
+          "kind": "direct"
+        },
+        {
+          "addr": 37330,
+          "kind": "direct"
+        },
+        {
+          "addr": 37586,
+          "kind": "direct"
+        }
       ],
-      "type": "byte",
-      "values": [
-        255
-      ]
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "#&ff"
     },
     {
       "addr": 33925,
@@ -12287,7 +12438,7 @@
       "labels": [
         "osbyte_x_00"
       ],
-      "comment_inline": "X=0: no modification",
+      "comment_inline": "X=0",
       "xref_summaries": [
         "&8485 referenced 1 time by &972f"
       ],
@@ -12308,7 +12459,7 @@
         244,
         255
       ],
-      "comment_inline": "Call OSBYTE",
+      "comment_inline": "Call OSBYTE and return",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "osbyte",
@@ -12322,8 +12473,9 @@
         80
       ],
       "labels": [
-        "sub_c848a"
+        "close_if_vfs_handle"
       ],
+      "comment_inline": "Below &50?",
       "xref_summaries": [
         "&848a referenced 2 times by &83f0, &83f6"
       ],
@@ -12347,6 +12499,7 @@
         144,
         237
       ],
+      "comment_inline": "Yes: not a VFS handle",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "return_4",
@@ -12359,6 +12512,7 @@
         201,
         90
       ],
+      "comment_inline": "&5A or above?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&5a"
@@ -12369,6 +12523,7 @@
         176,
         233
       ],
+      "comment_inline": "Yes: not a VFS handle",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "return_4",
@@ -12384,7 +12539,7 @@
       "labels": [
         "oscli_at_x"
       ],
-      "comment_inline": "Y=&84: high byte (string in this ROM)",
+      "comment_inline": "Y=&84: command string is in this page",
       "xref_summaries": [
         "&8492 referenced 1 time by &83ca"
       ],
@@ -12405,7 +12560,7 @@
         247,
         255
       ],
-      "comment_inline": "Call OSCLI with (X,Y) address",
+      "comment_inline": "Run it and return",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "oscli",
@@ -12420,7 +12575,7 @@
       "labels": [
         "str_yes"
       ],
-      "comment_inline": "CR + \"SEY\": reversed \"YES\" + CR",
+      "comment_inline": "Reversed \"YES\" + CR",
       "type": "byte",
       "values": [
         13
@@ -16395,9 +16550,9 @@
       "comment_inline": "Check for hard drive",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 34472,
@@ -16887,9 +17042,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 34540,
@@ -16991,9 +17146,9 @@
       ],
       "type": "code",
       "mnemonic": "tsb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 34556,
@@ -17046,9 +17201,9 @@
       ],
       "type": "code",
       "mnemonic": "trb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 34567,
@@ -19337,9 +19492,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 34904,
@@ -19914,9 +20069,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c80a7",
+      "operand": "command_exec_xy",
       "target": 32935,
-      "target_label": "c80a7"
+      "target_label": "command_exec_xy"
     },
     {
       "addr": 34994,
@@ -20369,9 +20524,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c80a7",
+      "operand": "command_exec_xy",
       "target": 32935,
-      "target_label": "c80a7"
+      "target_label": "command_exec_xy"
     },
     {
       "addr": 35069,
@@ -20851,9 +21006,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8058",
+      "operand": "set_acccon_for_transfer",
       "target": 32856,
-      "target_label": "sub_c8058"
+      "target_label": "set_acccon_for_transfer"
     },
     {
       "addr": 35145,
@@ -21275,9 +21430,9 @@
       "comment_inline": "Tube in use?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 35217,
@@ -21473,9 +21628,9 @@
       "comment_inline": "Tube in use?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 35249,
@@ -30091,9 +30246,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 36530,
@@ -31368,9 +31523,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "l8483",
+      "operand": "osbyte_y_ff_x_00",
       "target": 33923,
-      "target_label": "l8483"
+      "target_label": "osbyte_y_ff_x_00"
     },
     {
       "addr": 36712,
@@ -36153,9 +36308,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "wksp_cmd_tail_hi",
+      "operand": "wksp_saved_acccon",
       "target": 49879,
-      "target_label": "wksp_cmd_tail_hi"
+      "target_label": "wksp_saved_acccon"
     },
     {
       "addr": 37311,
@@ -36278,9 +36433,9 @@
       "comment_inline": "Read current value",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "l8483",
+      "operand": "osbyte_y_ff_x_00",
       "target": 33923,
-      "target_label": "l8483"
+      "target_label": "osbyte_y_ff_x_00"
     },
     {
       "addr": 37333,
@@ -36662,9 +36817,9 @@
       "comment_inline": "Set as current ADFS flags",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 37393,
@@ -36724,9 +36879,9 @@
       ],
       "type": "code",
       "mnemonic": "tsb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 37405,
@@ -37901,9 +38056,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "l8483",
+      "operand": "osbyte_y_ff_x_00",
       "target": 33923,
-      "target_label": "l8483"
+      "target_label": "osbyte_y_ff_x_00"
     },
     {
       "addr": 37589,
@@ -37923,9 +38078,9 @@
       ],
       "type": "code",
       "mnemonic": "trb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 37593,
@@ -37955,9 +38110,9 @@
       ],
       "type": "code",
       "mnemonic": "tsb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 37598,
@@ -40809,9 +40964,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c80a7",
+      "operand": "command_exec_xy",
       "target": 32935,
-      "target_label": "c80a7"
+      "target_label": "command_exec_xy"
     },
     {
       "addr": 38082,
@@ -41245,9 +41400,9 @@
       "comment_inline": "Get ADFS flags",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 38137,
@@ -45275,9 +45430,9 @@
       ],
       "type": "code",
       "mnemonic": "tsb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 38668,
@@ -45329,9 +45484,9 @@
       ],
       "type": "code",
       "mnemonic": "trb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 38675,
@@ -46481,9 +46636,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c80a7",
+      "operand": "command_exec_xy",
       "target": 32935,
-      "target_label": "c80a7"
+      "target_label": "command_exec_xy"
     },
     {
       "addr": 38864,
@@ -47547,9 +47702,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c80a7",
+      "operand": "command_exec_xy",
       "target": 32935,
-      "target_label": "c80a7"
+      "target_label": "command_exec_xy"
     },
     {
       "addr": 39031,
@@ -50492,9 +50647,9 @@
       ],
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 39510,
@@ -54998,9 +55153,9 @@
       "comment_inline": "Get ADFS flags",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 40191,
@@ -55168,9 +55323,9 @@
       ],
       "type": "code",
       "mnemonic": "trb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 40217,
@@ -59983,18 +60138,7 @@
         41,
         249
       ],
-      "labels": [
-        "ca00c"
-      ],
-      "sub_labels": {
-        "40973": [
-          "la00d"
-        ]
-      },
       "comment_inline": "Clear bits 0-2 (read-only mode)",
-      "xref_summaries": [
-        "&a00d referenced 1 time by &8481"
-      ],
       "type": "code",
       "mnemonic": "and",
       "operand": "#&f9"
@@ -67850,9 +67994,9 @@
       ],
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 42257,
@@ -67903,9 +68047,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8058",
+      "operand": "set_acccon_for_transfer",
       "target": 32856,
-      "target_label": "sub_c8058"
+      "target_label": "set_acccon_for_transfer"
     },
     {
       "addr": 42268,
@@ -68034,9 +68178,9 @@
       ],
       "type": "code",
       "mnemonic": "tsb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 42290,
@@ -68237,9 +68381,9 @@
       ],
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 42315,
@@ -70340,9 +70484,9 @@
       ],
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 42619,
@@ -70391,9 +70535,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8058",
+      "operand": "set_acccon_for_transfer",
       "target": 32856,
-      "target_label": "sub_c8058"
+      "target_label": "set_acccon_for_transfer"
     },
     {
       "addr": 42630,
@@ -70493,9 +70637,9 @@
       ],
       "type": "code",
       "mnemonic": "tsb",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 42647,
@@ -70774,9 +70918,9 @@
       "comment_inline": "Tube active (V flag)?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "zp_adfs_flags",
+      "operand": "zp_vfs_flags",
       "target": 205,
-      "target_label": "zp_adfs_flags"
+      "target_label": "zp_vfs_flags"
     },
     {
       "addr": 42693,
@@ -75049,9 +75193,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c80a7",
+      "operand": "command_exec_xy",
       "target": 32935,
-      "target_label": "c80a7"
+      "target_label": "command_exec_xy"
     },
     {
       "addr": 43971,
