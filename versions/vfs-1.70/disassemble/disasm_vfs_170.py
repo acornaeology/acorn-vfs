@@ -296,6 +296,7 @@ d.hook_subroutine(0x832F, 'generate_error_suffix_x', brk_error_hook)
 d.hook_subroutine(0x832D, 'generate_error_no_suffix', brk_error_hook)
 
 # BEGIN BASELINE
+d.label(0x00A8, 'zp_tmp_ptr', length=2, group='zero_page', access='rw', description='Transient pointer for * commands and service calls (&A8-&AF are free for that use).')
 d.label(0x00B0, 'zp_ctrl_blk_lo', length=1, group='fs_workspace_temp', access='rw', description="Pointer to the current OSWORD &72 disc-access control block, low byte.")
 d.label(0x00B1, 'zp_ctrl_blk_hi', length=1, group='fs_workspace_temp', access='rw', description="Pointer to the current OSWORD &72 disc-access control block, high byte.")
 d.label(0x00B2, 'zp_mem_ptr_lo', length=1, group='fs_workspace_temp', access='rw', description="Pointer to the host memory address for the current data transfer, low byte.")
@@ -343,6 +344,12 @@ d.label(0x0212, 'filev', length=2, group='os_vectors', access='w',
 d.label(0x021E, 'fscv', length=2, group='os_vectors', access='rw',
         description="MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations.")
 d.label(0x0406, 'tube_entry')
+d.label(0x091B, 'ext_vector_table_ptr', length=2, group='ram_workspace', access='rw', description='Address of the MOS extended vector table, from OSBYTE &A8.')
+d.label(0x091D, 'saved_bytev_ext', length=3, group='ram_workspace', access='rw', description='The BYTEV extended-vector entry (address and ROM) replaced at reset.')
+d.label(0x0923, 'irq1v_in_use', length=1, group='ram_workspace', access='rw', description='Nonzero if IRQ1V had already been changed by another program at reset, so VFS could not claim it.')
+d.label(0x0D97, 'saved_bytev', length=2, group='ram_workspace', access='rw', description='The BYTEV value replaced at reset, to which bytev_handler passes calls it does not handle.')
+d.label(0x0D99, 'irq1v_stub', length=4, group='ram_workspace', access='rw', description='IRQ1V target built at reset: JSR &FF06 (the IRQ1V extended-vector entry) then RTI.')
+d.label(0x0D9D, 'saved_irq1v', length=2, group='ram_workspace', access='rw', description='The IRQ1V value replaced at reset, to which irq1v_handler chains.')
 d.label(0x0DF0, 'rom_wksp_table', length=1, group='rom_wksp_table', access='rw', description="Base of the sideways-ROM private workspace table (&0DF0-&0DFF, one byte per ROM bank holding the high byte of that ROM's private RAM). ADFS reads and updates its own bank's entry.")
 d.comment(0x8000, 'No language entry: VFS is a service ROM only', align=Align.INLINE)
 d.label(0x8025, 'claim_tube')
@@ -3656,8 +3663,81 @@ d.comment(0x935E, 'Restore Y', align=Align.INLINE)
 d.comment(0x935F, 'A=&26: pass the call on', align=Align.INLINE)
 d.comment(0x9361, 'Return with X=ROM number', align=Align.INLINE)
 d.label(0x9363, 'service_27')
+d.banner(0x9363, title='Service &27: reset', description="""Initialise the pointer and videodisc state and take over BYTEV, and
+IRQ1V if no other ROM has it.
+
+BYTEV is pointed at its MOS extended-vector entry (&FF0F) and the
+extended vector at bytev_handler in this ROM; the previous BYTEV and
+extended-vector contents are saved. IRQ1V is claimed only if it still
+holds the MOS default, compared against the default vector table
+whose address the MOS keeps at &FFB7: then IRQ1V is pointed at a
+four-byte stub built at &0D99 (JSR &FF06 : RTI), which enters
+irq1v_handler through the IRQ1V extended vector, and the old IRQ1V is
+saved for the handler to chain to. If IRQ1V was already changed,
+irq1v_in_use is left nonzero and *POINTER later refuses with "IRQ
+already indirected".
+
+On that path the PHP at the start is never matched by a PLP, so the
+final RTS takes the saved flags as part of the return address.""")
 d.comment(0x9363, 'Save the interrupt state', align=Align.INLINE)
 d.comment(0x9364, 'Disable interrupts', align=Align.INLINE)
+d.comment(0x9365, 'Clear pointer driver state', align=Align.INLINE)
+d.comment(0x9373, 'Reset the pointer driver', align=Align.INLINE)
+d.comment(0x9376, 'OSBYTE &16: increment the polling semaphore', align=Align.INLINE)
+d.comment(0x9378, 'Nonzero: assume IRQ1V is taken', align=Align.INLINE)
+d.comment(0x937B, 'Enable service &15 polling calls', align=Align.INLINE)
+d.comment(0x937E, 'Address of the MOS default vector table', align=Align.INLINE)
+d.comment(0x9388, 'Y=5: compare the IRQ1V entry (offsets 5,4)', align=Align.INLINE)
+d.comment(0x938A, 'Default value', align=Align.INLINE)
+d.comment(0x938C, 'Current value', align=Align.INLINE)
+d.comment(0x938F, 'Different: IRQ1V already claimed', align=Align.INLINE)
+d.comment(0x9391, 'Next byte', align=Align.INLINE)
+d.comment(0x9392, 'Both bytes?', align=Align.INLINE)
+d.comment(0x9394, 'No: loop', align=Align.INLINE)
+d.comment(0x9396, 'IRQ1V is free', align=Align.INLINE)
+d.comment(0x9399, 'OSBYTE &A8: extended vector table address', align=Align.INLINE)
+d.comment(0x939F, 'Read it', align=Align.INLINE)
+d.comment(0x93A2, 'Into (zp_tmp_ptr)', align=Align.INLINE)
+d.comment(0x93A6, 'and keep it', align=Align.INLINE)
+d.comment(0x93AC, 'Current BYTEV', align=Align.INLINE)
+d.comment(0x93AF, 'Save it', align=Align.INLINE)
+d.comment(0x93B8, "Y=&0F: BYTEV's extended-vector offset", align=Align.INLINE)
+d.expr(0x93B9, lo(ref(0xFF0F)))
+d.comment(0x93BA, 'BYTEV = &FF0F', align=Align.INLINE)
+d.expr(0x93BE, hi(ref(0xFF0F)))
+d.comment(0x93C2, 'Old extended BYTEV address low', align=Align.INLINE)
+d.comment(0x93C4, 'Save it', align=Align.INLINE)
+d.comment(0x93C7, 'New: bytev_handler low', align=Align.INLINE)
+d.expr(0x93C8, lo(ref(0xB4B6)))
+d.comment(0x93C9, 'Install it', align=Align.INLINE)
+d.comment(0x93CC, 'Old address high', align=Align.INLINE)
+d.comment(0x93CE, 'Save it', align=Align.INLINE)
+d.comment(0x93D1, 'bytev_handler high', align=Align.INLINE)
+d.expr(0x93D2, hi(ref(0xB4B6)))
+d.comment(0x93D3, 'Install it', align=Align.INLINE)
+d.comment(0x93D6, 'Old ROM number', align=Align.INLINE)
+d.comment(0x93D8, 'Save it', align=Align.INLINE)
+d.comment(0x93DB, 'Our ROM number', align=Align.INLINE)
+d.comment(0x93DD, 'Install it', align=Align.INLINE)
+d.comment(0x93DF, 'IRQ1V free?', align=Align.INLINE)
+d.comment(0x93E2, 'No: leave it alone', align=Align.INLINE)
+d.comment(0x93E4, 'Current IRQ1V', align=Align.INLINE)
+d.comment(0x93E7, 'Save it', align=Align.INLINE)
+d.comment(0x93F0, 'Build the stub: JSR', align=Align.INLINE)
+d.comment(0x93F5, "&FF06 (also Y=6: IRQ1V's offset)", align=Align.INLINE)
+d.comment(0x93FF, 'RTI', align=Align.INLINE)
+d.comment(0x9404, 'IRQ1V = irq1v_stub', align=Align.INLINE)
+d.expr(0x9405, lo(ref(0x0D99)))
+d.expr(0x940A, hi(ref(0x0D99)))
+d.comment(0x940E, 'Extended IRQ1V: irq1v_handler low', align=Align.INLINE)
+d.expr(0x940F, lo(ref(0xB54F)))
+d.comment(0x9413, 'High', align=Align.INLINE)
+d.expr(0x9414, hi(ref(0xB54F)))
+d.comment(0x9418, 'Our ROM number', align=Align.INLINE)
+d.comment(0x941C, 'Initialise the pointer', align=Align.INLINE)
+d.comment(0x941F, 'Restore the interrupt state', align=Align.INLINE)
+d.comment(0x9420, 'A=&27: pass the call on', align=Align.INLINE)
+d.comment(0x9422, 'Return with X=ROM number', align=Align.INLINE)
 d.comment(0x9426, 'Push &FF (no prefix flag)', align=Align.INLINE)
 d.comment(0x9428, 'Push default prefix flag (&FF)', align=Align.INLINE)
 d.comment(0x9429, 'Get first command character', align=Align.INLINE)
@@ -6222,6 +6302,9 @@ d.label(0xFEE5, 'tube_data_register_3', length=1, group='mmio', access='rw',
         description="Tube FIFO register 3 data port. When a second "
         "processor is attached, ADFS streams file data through Tube R3 "
         "rather than moving it through host memory.")
+d.label(0xFF06, 'mos_ext_vector_irq1v')
+d.label(0xFF0F, 'mos_ext_vector_bytev')
+d.label(0xFFB7, 'mos_default_vector_table_ptr')
 # END BASELINE
 
 ir = d.disassemble()

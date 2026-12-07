@@ -1900,6 +1900,13 @@
       "align": "before_label"
     },
     {
+      "addr": 37731,
+      "name": "service_27",
+      "title": "Service &27: reset",
+      "description": "Initialise the pointer and videodisc state and take over BYTEV, and\nIRQ1V if no other ROM has it.\n\nBYTEV is pointed at its MOS extended-vector entry (&FF0F) and the\nextended vector at bytev_handler in this ROM; the previous BYTEV and\nextended-vector contents are saved. IRQ1V is claimed only if it still\nholds the MOS default, compared against the default vector table\nwhose address the MOS keeps at &FFB7: then IRQ1V is pointed at a\nfour-byte stub built at &0D99 (JSR &FF06 : RTI), which enters\nirq1v_handler through the IRQ1V extended vector, and the old IRQ1V is\nsaved for the handler to chain to. If IRQ1V was already changed,\nirq1v_in_use is left nonzero and *POINTER later refuses with \"IRQ\nalready indirected\".\n\nOn that path the PHP at the start is never matched by a PLP, so the\nfinal RTS takes the saved flags as part of the return address.",
+      "align": "before_label"
+    },
+    {
       "addr": 38505,
       "name": "help_param_list_spec",
       "title": "*HELP parameter format strings",
@@ -1951,7 +1958,7 @@
     "l008d": 141,
     "l008e": 142,
     "l008f": 143,
-    "l00a8": 168,
+    "zp_tmp_ptr": 168,
     "l00a9": 169,
     "l00aa": 170,
     "l00ab": 171,
@@ -2057,12 +2064,12 @@
     "l0915": 2325,
     "l0916": 2326,
     "l0917": 2327,
-    "l091b": 2331,
+    "ext_vector_table_ptr": 2331,
     "l091c": 2332,
-    "l091d": 2333,
+    "saved_bytev_ext": 2333,
     "l091e": 2334,
     "l091f": 2335,
-    "l0923": 2339,
+    "irq1v_in_use": 2339,
     "l0924": 2340,
     "l0925": 2341,
     "l0926": 2342,
@@ -2081,13 +2088,13 @@
     "l0d94": 3476,
     "l0d95": 3477,
     "l0d96": 3478,
-    "l0d97": 3479,
+    "saved_bytev": 3479,
     "l0d98": 3480,
-    "l0d99": 3481,
+    "irq1v_stub": 3481,
     "l0d9a": 3482,
     "l0d9b": 3483,
     "l0d9c": 3484,
-    "l0d9d": 3485,
+    "saved_irq1v": 3485,
     "l0d9e": 3486,
     "rom_wksp_table": 3568,
     "fsm_sector_0": 49152,
@@ -2319,8 +2326,10 @@
     "cube_tube_data_out_from_host": 65264,
     "cube_tube_data_in_to_host": 65265,
     "cube_tube_status": 65277,
+    "mos_ext_vector_irq1v": 65286,
+    "mos_ext_vector_bytev": 65295,
     "lff4e": 65358,
-    "lffb7": 65463,
+    "mos_default_vector_table_ptr": 65463,
     "lffb8": 65464,
     "osrdsc": 65465,
     "vduchr": 65468,
@@ -2345,6 +2354,18 @@
     "oscli": 65527
   },
   "memory_map": [
+    {
+      "addr": 168,
+      "name": "zp_tmp_ptr",
+      "length": 2,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w",
+        "b"
+      ],
+      "description": "Transient pointer for * commands and service calls (&A8-&AF are free for that use)."
+    },
     {
       "addr": 176,
       "name": "zp_ctrl_blk_lo",
@@ -2768,6 +2789,72 @@
         "w"
       ],
       "description": "MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations."
+    },
+    {
+      "addr": 2331,
+      "name": "ext_vector_table_ptr",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Address of the MOS extended vector table, from OSBYTE &A8."
+    },
+    {
+      "addr": 2333,
+      "name": "saved_bytev_ext",
+      "length": 3,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "The BYTEV extended-vector entry (address and ROM) replaced at reset."
+    },
+    {
+      "addr": 2339,
+      "name": "irq1v_in_use",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Nonzero if IRQ1V had already been changed by another program at reset, so VFS could not claim it."
+    },
+    {
+      "addr": 3479,
+      "name": "saved_bytev",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "The BYTEV value replaced at reset, to which bytev_handler passes calls it does not handle."
+    },
+    {
+      "addr": 3481,
+      "name": "irq1v_stub",
+      "length": 4,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "IRQ1V target built at reset: JSR &FF06 (the IRQ1V extended-vector entry) then RTI."
+    },
+    {
+      "addr": 3485,
+      "name": "saved_irq1v",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "The IRQ1V value replaced at reset, to which irq1v_handler chains."
     },
     {
       "addr": 3568,
@@ -34189,9 +34276,9 @@
       "comment_inline": "Save the text offset",
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 36838,
@@ -34834,9 +34921,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 36924,
@@ -35696,9 +35783,9 @@
       "comment_inline": "Save the text offset",
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37051,
@@ -40247,6 +40334,7 @@
         149,
         13
       ],
+      "comment_inline": "Clear pointer driver state",
       "type": "code",
       "mnemonic": "stz",
       "operand": "l0d95",
@@ -40309,6 +40397,7 @@
         40,
         178
       ],
+      "comment_inline": "Reset the pointer driver",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "sub_cb228",
@@ -40321,6 +40410,7 @@
         169,
         22
       ],
+      "comment_inline": "OSBYTE &16: increment the polling semaphore",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#osbyte_increment_polling_semaphore",
@@ -40338,11 +40428,12 @@
         35,
         9
       ],
+      "comment_inline": "Nonzero: assume IRQ1V is taken",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0923",
+      "operand": "irq1v_in_use",
       "target": 2339,
-      "target_label": "l0923"
+      "target_label": "irq1v_in_use"
     },
     {
       "addr": 37755,
@@ -40351,7 +40442,7 @@
         244,
         255
       ],
-      "comment_inline": "Electron and Master: Increment polling semaphore",
+      "comment_inline": "Enable service &15 polling calls Electron and Master: Increment polling semaphore",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte",
@@ -40365,11 +40456,12 @@
         183,
         255
       ],
+      "comment_inline": "Address of the MOS default vector table",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lffb7",
+      "operand": "mos_default_vector_table_ptr",
       "target": 65463,
-      "target_label": "lffb7"
+      "target_label": "mos_default_vector_table_ptr"
     },
     {
       "addr": 37761,
@@ -40379,9 +40471,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37763,
@@ -40414,6 +40506,7 @@
         160,
         5
       ],
+      "comment_inline": "Y=5: compare the IRQ1V entry (offsets 5,4)",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#5"
@@ -40427,6 +40520,7 @@
       "labels": [
         "loop_c938a"
       ],
+      "comment_inline": "Default value",
       "xref_summaries": [
         "&938a referenced 1 time by &9394"
       ],
@@ -40438,9 +40532,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37772,
@@ -40449,6 +40543,7 @@
         0,
         2
       ],
+      "comment_inline": "Current value",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "userv,y",
@@ -40461,6 +40556,7 @@
         208,
         8
       ],
+      "comment_inline": "Different: IRQ1V already claimed",
       "type": "code",
       "mnemonic": "bne",
       "operand": "c9399",
@@ -40472,6 +40568,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -40481,6 +40578,7 @@
         192,
         3
       ],
+      "comment_inline": "Both bytes?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#3"
@@ -40491,6 +40589,7 @@
         208,
         244
       ],
+      "comment_inline": "No: loop",
       "type": "code",
       "mnemonic": "bne",
       "operand": "loop_c938a",
@@ -40504,11 +40603,12 @@
         35,
         9
       ],
+      "comment_inline": "IRQ1V is free",
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0923",
+      "operand": "irq1v_in_use",
       "target": 2339,
-      "target_label": "l0923"
+      "target_label": "irq1v_in_use"
     },
     {
       "addr": 37785,
@@ -40519,6 +40619,7 @@
       "labels": [
         "c9399"
       ],
+      "comment_inline": "OSBYTE &A8: extended vector table address",
       "xref_summaries": [
         "&9399 referenced 1 time by &938f"
       ],
@@ -40565,7 +40666,7 @@
         244,
         255
       ],
-      "comment_inline": "Read low byte of ROM pointer table address",
+      "comment_inline": "Read it Read low byte of ROM pointer table address",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte",
@@ -40578,11 +40679,12 @@
         134,
         168
       ],
+      "comment_inline": "Into (zp_tmp_ptr)",
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37796,
@@ -40603,11 +40705,12 @@
         27,
         9
       ],
+      "comment_inline": "and keep it",
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l091b",
+      "operand": "ext_vector_table_ptr",
       "target": 2331,
-      "target_label": "l091b"
+      "target_label": "ext_vector_table_ptr"
     },
     {
       "addr": 37801,
@@ -40629,6 +40732,7 @@
         10,
         2
       ],
+      "comment_inline": "Current BYTEV",
       "type": "code",
       "mnemonic": "lda",
       "operand": "bytev",
@@ -40642,11 +40746,12 @@
         151,
         13
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d97",
+      "operand": "saved_bytev",
       "target": 3479,
-      "target_label": "l0d97"
+      "target_label": "saved_bytev"
     },
     {
       "addr": 37810,
@@ -40679,9 +40784,20 @@
         160,
         15
       ],
+      "comment_inline": "Y=&0F: BYTEV's extended-vector offset",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&0f"
+      "operand": "#<(mos_ext_vector_bytev)",
+      "expr": {
+        "text": "<(mos_ext_vector_bytev)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 65295,
+            "name": "mos_ext_vector_bytev"
+          }
+        }
+      }
     },
     {
       "addr": 37818,
@@ -40690,6 +40806,7 @@
         10,
         2
       ],
+      "comment_inline": "BYTEV = &FF0F",
       "type": "code",
       "mnemonic": "sty",
       "operand": "bytev",
@@ -40704,7 +40821,17 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&ff"
+      "operand": "#>(mos_ext_vector_bytev)",
+      "expr": {
+        "text": ">(mos_ext_vector_bytev)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 65295,
+            "name": "mos_ext_vector_bytev"
+          }
+        }
+      }
     },
     {
       "addr": 37823,
@@ -40724,11 +40851,12 @@
         177,
         168
       ],
+      "comment_inline": "Old extended BYTEV address low",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37828,
@@ -40737,11 +40865,12 @@
         29,
         9
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l091d",
+      "operand": "saved_bytev_ext",
       "target": 2333,
-      "target_label": "l091d"
+      "target_label": "saved_bytev_ext"
     },
     {
       "addr": 37831,
@@ -40749,9 +40878,20 @@
         169,
         182
       ],
+      "comment_inline": "New: bytev_handler low",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&b6"
+      "operand": "#<(bytev_handler)",
+      "expr": {
+        "text": "<(bytev_handler)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 46262,
+            "name": "bytev_handler"
+          }
+        }
+      }
     },
     {
       "addr": 37833,
@@ -40759,11 +40899,12 @@
         145,
         168
       ],
+      "comment_inline": "Install it",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37835,
@@ -40779,11 +40920,12 @@
         177,
         168
       ],
+      "comment_inline": "Old address high",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37838,
@@ -40792,6 +40934,7 @@
         30,
         9
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "l091e",
@@ -40804,9 +40947,20 @@
         169,
         180
       ],
+      "comment_inline": "bytev_handler high",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&b4"
+      "operand": "#>(bytev_handler)",
+      "expr": {
+        "text": ">(bytev_handler)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 46262,
+            "name": "bytev_handler"
+          }
+        }
+      }
     },
     {
       "addr": 37843,
@@ -40814,11 +40968,12 @@
         145,
         168
       ],
+      "comment_inline": "Install it",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37845,
@@ -40834,11 +40989,12 @@
         177,
         168
       ],
+      "comment_inline": "Old ROM number",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37848,
@@ -40847,6 +41003,7 @@
         31,
         9
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "l091f",
@@ -40859,6 +41016,7 @@
         165,
         244
       ],
+      "comment_inline": "Our ROM number",
       "type": "code",
       "mnemonic": "lda",
       "operand": "romsel_copy",
@@ -40871,11 +41029,12 @@
         145,
         168
       ],
+      "comment_inline": "Install it",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37855,
@@ -40884,11 +41043,12 @@
         35,
         9
       ],
+      "comment_inline": "IRQ1V free?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0923",
+      "operand": "irq1v_in_use",
       "target": 2339,
-      "target_label": "l0923"
+      "target_label": "irq1v_in_use"
     },
     {
       "addr": 37858,
@@ -40896,6 +41056,7 @@
         208,
         60
       ],
+      "comment_inline": "No: leave it alone",
       "type": "code",
       "mnemonic": "bne",
       "operand": "c9420",
@@ -40909,6 +41070,7 @@
         4,
         2
       ],
+      "comment_inline": "Current IRQ1V",
       "type": "code",
       "mnemonic": "lda",
       "operand": "irq1v",
@@ -40922,11 +41084,12 @@
         157,
         13
       ],
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d9d",
+      "operand": "saved_irq1v",
       "target": 3485,
-      "target_label": "l0d9d"
+      "target_label": "saved_irq1v"
     },
     {
       "addr": 37866,
@@ -40959,6 +41122,7 @@
         169,
         32
       ],
+      "comment_inline": "Build the stub: JSR",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&20"
@@ -40972,9 +41136,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d99",
+      "operand": "irq1v_stub",
       "target": 3481,
-      "target_label": "l0d99"
+      "target_label": "irq1v_stub"
     },
     {
       "addr": 37877,
@@ -40982,6 +41146,7 @@
         160,
         6
       ],
+      "comment_inline": "&FF06 (also Y=6: IRQ1V's offset)",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#6"
@@ -41028,6 +41193,7 @@
         169,
         64
       ],
+      "comment_inline": "RTI",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40"
@@ -41051,9 +41217,20 @@
         169,
         153
       ],
+      "comment_inline": "IRQ1V = irq1v_stub",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&99"
+      "operand": "#<(irq1v_stub)",
+      "expr": {
+        "text": "<(irq1v_stub)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 3481,
+            "name": "irq1v_stub"
+          }
+        }
+      }
     },
     {
       "addr": 37894,
@@ -41076,7 +41253,17 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&0d"
+      "operand": "#>(irq1v_stub)",
+      "expr": {
+        "text": ">(irq1v_stub)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 3481,
+            "name": "irq1v_stub"
+          }
+        }
+      }
     },
     {
       "addr": 37899,
@@ -41096,9 +41283,20 @@
         169,
         79
       ],
+      "comment_inline": "Extended IRQ1V: irq1v_handler low",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&4f"
+      "operand": "#<(irq1v_handler)",
+      "expr": {
+        "text": "<(irq1v_handler)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 46415,
+            "name": "irq1v_handler"
+          }
+        }
+      }
     },
     {
       "addr": 37904,
@@ -41108,9 +41306,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37906,
@@ -41126,9 +41324,20 @@
         169,
         181
       ],
+      "comment_inline": "High",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&b5"
+      "operand": "#>(irq1v_handler)",
+      "expr": {
+        "text": ">(irq1v_handler)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 46415,
+            "name": "irq1v_handler"
+          }
+        }
+      }
     },
     {
       "addr": 37909,
@@ -41138,9 +41347,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37911,
@@ -41156,6 +41365,7 @@
         165,
         244
       ],
+      "comment_inline": "Our ROM number",
       "type": "code",
       "mnemonic": "lda",
       "operand": "romsel_copy",
@@ -41170,9 +41380,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 37916,
@@ -41181,6 +41391,7 @@
         227,
         177
       ],
+      "comment_inline": "Initialise the pointer",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "sub_cb1e3",
@@ -41192,6 +41403,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "Restore the interrupt state",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -41204,6 +41416,7 @@
       "labels": [
         "c9420"
       ],
+      "comment_inline": "A=&27: pass the call on",
       "xref_summaries": [
         "&9420 referenced 1 time by &93e2"
       ],
@@ -41224,6 +41437,7 @@
         55,
         147
       ],
+      "comment_inline": "Return with X=ROM number",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "return_with_rom_number",
@@ -72713,9 +72927,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42758,
@@ -72769,9 +72983,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42768,
@@ -72821,9 +73035,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42777,
@@ -72923,9 +73137,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42790,
@@ -72970,9 +73184,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42799,
@@ -73287,9 +73501,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42838,
@@ -73425,9 +73639,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42859,
@@ -73437,9 +73651,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42861,
@@ -73461,9 +73675,9 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 42865,
@@ -76586,9 +76800,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 43980,
@@ -77048,9 +77262,9 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44070,
@@ -77357,9 +77571,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44123,
@@ -77517,9 +77731,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44148,
@@ -77593,9 +77807,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44159,
@@ -77669,9 +77883,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44170,
@@ -78088,9 +78302,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44237,
@@ -78191,9 +78405,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44259,
@@ -79424,9 +79638,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44452,
@@ -80567,9 +80781,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44635,
@@ -81046,9 +81260,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44711,
@@ -81416,9 +81630,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44775,
@@ -81576,9 +81790,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44797,
@@ -81649,9 +81863,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44807,
@@ -82235,9 +82449,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 44916,
@@ -82379,9 +82593,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0923",
+      "operand": "irq1v_in_use",
       "target": 2339,
-      "target_label": "l0923"
+      "target_label": "irq1v_in_use"
     },
     {
       "addr": 44940,
@@ -82792,9 +83006,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 45026,
@@ -90675,9 +90889,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "(l0d97)",
+      "operand": "(saved_bytev)",
       "target": 3479,
-      "target_label": "l0d97"
+      "target_label": "saved_bytev"
     },
     {
       "addr": 46278,
@@ -90753,9 +90967,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l00a8,x",
+      "operand": "zp_tmp_ptr,x",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 46286,
@@ -90900,9 +91114,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 46311,
@@ -91000,9 +91214,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 46326,
@@ -91062,9 +91276,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a8,x",
+      "operand": "zp_tmp_ptr,x",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 46334,
@@ -91709,9 +91923,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "(l0d9d)",
+      "operand": "(saved_irq1v)",
       "target": 3485,
-      "target_label": "l0d9d"
+      "target_label": "saved_irq1v"
     },
     {
       "addr": 46438,
@@ -94575,9 +94789,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 46876,
@@ -94943,9 +95157,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 46950,
@@ -96050,9 +96264,9 @@
       ],
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47116,
@@ -96084,9 +96298,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47122,
@@ -96136,9 +96350,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47131,
@@ -96238,9 +96452,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47144,
@@ -96285,9 +96499,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47153,
@@ -96558,9 +96772,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l00a8),y",
+      "operand": "(zp_tmp_ptr),y",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47188,
@@ -96756,9 +96970,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47217,
@@ -96768,9 +96982,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47219,
@@ -96792,9 +97006,9 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l00a8",
+      "operand": "zp_tmp_ptr",
       "target": 168,
-      "target_label": "l00a8"
+      "target_label": "zp_tmp_ptr"
     },
     {
       "addr": 47223,

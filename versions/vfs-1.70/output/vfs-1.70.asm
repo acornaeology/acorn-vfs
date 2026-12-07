@@ -64,619 +64,621 @@ osbyte_tab_char                          = &db
 osbyte_insert_input_buffer               = &99
 
 ; Memory locations
-l0000                     = &00
+l0000                        = &00
 ; &00 used as index base 4 times by &9c4e, &9c79, &9c8c, &9cba
-l0001                     = &01
+l0001                        = &01
 ; &01 used as index base 4 times by &9c53, &9c7e, &9c91, &9cbf
-l0002                     = &02
+l0002                        = &02
 ; &02 used as index base 4 times by &9c58, &9c83, &9c96, &9cc4
-l0003                     = &03
+l0003                        = &03
 ; &03 used as index base 4 times by &9c5d, &9c88, &9c9b, &9cc9
-l0084                     = &84
+l0084                        = &84
 ; &84 referenced 24 times by &b11c, &b15f, &b169, &b1fa, &b20c, &b213, &b219, &b222, &b306, &b324, &b340, &b357, &b38c, &b3b5, &b3d0, &b3e7, &b416, &b428, &b442, &b56d, &b581, &b614, &b6d9, &b6df; also used as index base 2 times by &b1f2, &b22d
-l0085                     = &85
+l0085                        = &85
 ; &85 referenced 14 times by &b117, &b15d, &b161, &b1fd, &b208, &b21f, &b302, &b34c, &b365, &b3af, &b3ca, &b570, &b57d, &b611
-l0086                     = &86
+l0086                        = &86
 ; &86 referenced 14 times by &b15b, &b24a, &b26f, &b310, &b32c, &b344, &b35b, &b39e, &b3b3, &b3ba, &b3ce, &b3ec, &b426, &b444
-l0087                     = &87
+l0087                        = &87
 ; &87 referenced 7 times by &b248, &b30c, &b34e, &b367, &b3b1, &b3be, &b3cc
-l0088                     = &88
+l0088                        = &88
 ; &88 referenced 10 times by &b352, &b369, &b37f, &b397, &b3da, &b409, &b41e, &b48d, &b492, &b49c
-l0089                     = &89
+l0089                        = &89
 ; &89 referenced 15 times by &b13f, &b155, &b163, &b16b, &b177, &b179, &b25a, &b271, &b27d, &b27f, &b320, &b326, &b32e, &b338, &b33a
-l008a                     = &8a
+l008a                        = &8a
 ; &8a referenced 32 times by &b13b, &b159, &b167, &b16f, &b171, &b19e, &b1a0, &b1a5, &b1ac, &b1cb, &b256, &b26d, &b275, &b277, &b2bc, &b2c5, &b2cc, &b2d6, &b2d8, &b31c, &b322, &b32a, &b336, &b386, &b389, &b3a0, &b3e1, &b3e4, &b3ee, &b410, &b413, &b42e
-l008c                     = &8c
+l008c                        = &8c
 ; &8c referenced 23 times by &b130, &b136, &b157, &b165, &b16d, &b17c, &b185, &b18d, &b199, &b1c0, &b1c8, &b31a, &b328, &b332, &b44f, &b454, &b457, &b467, &b483, &b498, &b49a, &b4a9, &b4ab
-l008d                     = &8d
+l008d                        = &8d
 ; &8d referenced 12 times by &b12d, &b133, &b141, &b18f, &b194, &b1c5, &b318, &b330, &b334, &b47e, &b49e, &b4a0
-l008e                     = &8e
+l008e                        = &8e
 ; &8e referenced 11 times by &b1d7, &b1e3, &b238, &b251, &b273, &b282, &b28b, &b293, &b2b1, &b2b9, &b2d1
-l008f                     = &8f
+l008f                        = &8f
 ; &8f referenced 9 times by &b012, &b1da, &b1e8, &b23d, &b24c, &b25c, &b295, &b29a, &b2b6
-l00a8                     = &a8
+zp_tmp_ptr                   = &a8  ; Transient pointer for * commands and service calls (&A8-&AF are free for that use).
 ; &a8 referenced 53 times by &8fe4, &903a, &90b9, &9381, &938a, &93a2, &93c2, &93c9, &93cc, &93d3, &93d6, &93dd, &9410, &9415, &941a, &a704, &a70e, &a717, &a724, &a72d, &a754, &a769, &a76b, &a76f, &abca, &ac24, &ac59, &ac72, &ac7d, &ac88, &accb, &ace1, &ada2, &ae59, &aea5, &aee5, &aefb, &af05, &af72, &afe0, &b4e5, &b4f4, &b71a, &b764, &b80a, &b810, &b819, &b826, &b82f, &b852, &b86f, &b871, &b875; also used as index base 2 times by &b4cc, &b4fc
-l00a9                     = &a9
+l00a9                        = &a9
 ; &a9 referenced 6 times by &9386, &93a4, &a70a, &ac28, &b4ea, &b80c
-l00aa                     = &aa
+l00aa                        = &aa
 ; &aa referenced 12 times by &a722, &a738, &a779, &a799, &b4dc, &b4e0, &b4e8, &b4ee, &b4f2, &b824, &b83a, &b87f
-l00ab                     = &ab
+l00ab                        = &ab
 ; &ab referenced 3 times by &a774, &b4da, &b87a
-l00ac                     = &ac
+l00ac                        = &ac
 ; &ac referenced 3 times by &b6f1, &b6f8, &b6fe
-l00ad                     = &ad
+l00ad                        = &ad
 ; &ad referenced 1 time by &b6ed
-l00ae                     = &ae
+l00ae                        = &ae
 ; &ae referenced 2 times by &ad9c, &ada4
-l00af                     = &af
+l00af                        = &af
 ; &af referenced 11 times by &904d, &9054, &ada0, &adb2, &adba, &adc1, &adc4, &adc8, &add1, &b783, &b798
-zp_ctrl_blk_lo            = &b0  ; Pointer to the current OSWORD &72 disc-access control block, low byte.
+zp_ctrl_blk_lo               = &b0  ; Pointer to the current OSWORD &72 disc-access control block, low byte.
 ; &b0 referenced 20 times by &802b, &80aa, &80b0, &80b4, &80bd, &80c2, &80c7, &80ce, &80d8, &80de, &80ee, &80ff, &817f, &893c, &9df1, &9df3, &9e17, &a621, &a65d, &a663
-zp_ctrl_blk_hi            = &b1  ; Pointer to the current OSWORD &72 disc-access control block, high byte.
+zp_ctrl_blk_hi               = &b1  ; Pointer to the current OSWORD &72 disc-access control block, high byte.
 ; &b1 referenced 8 times by &80ac, &8181, &893e, &9def, &9e19, &a629, &a65b, &a669
-zp_mem_ptr_lo             = &b2  ; Pointer to the host memory address for the current data transfer, low byte.
+zp_mem_ptr_lo                = &b2  ; Pointer to the host memory address for the current data transfer, low byte.
 ; &b2 referenced 19 times by &80bf, &812e, &813a, &8193, &81a7, &8330, &833c, &8531, &8541, &854f, &8573, &8577, &8962, &89bb, &a541, &a555, &a6b0, &a6cb, &a6cf
-zp_mem_ptr_hi             = &b3  ; Pointer to the host memory address for the current data transfer, high byte.
+zp_mem_ptr_hi                = &b3  ; Pointer to the host memory address for the current data transfer, high byte.
 ; &b3 referenced 18 times by &80c4, &813f, &819d, &81ac, &8333, &843d, &8443, &8447, &84cc, &84d4, &84fd, &8515, &856e, &8575, &8967, &a546, &a55b, &a6b7
-zp_text_ptr_lo            = &b4  ; Pointer to the command / text string being parsed, low byte.
+zp_text_ptr_lo               = &b4  ; Pointer to the command / text string being parsed, low byte.
 ; &b4 referenced 46 times by &857c, &858e, &8643, &87d0, &87d2, &89db, &8abd, &8b2c, &8c17, &8e07, &8e29, &91d5, &91e6, &9270, &962a, &9630, &963b, &9647, &9655, &9657, &9701, &97ea, &97f1, &97f8, &9888, &997c, &9984, &998b, &99bd, &99cf, &99e0, &9ae7, &9ae9, &9af3, &9b0d, &9b0f, &9b18, &9e86, &a042, &a56d, &a5df, &a609, &a642, &a646, &a650, &a655
-zp_text_ptr_hi            = &b5  ; Pointer to the command / text string being parsed, high byte.
+zp_text_ptr_hi               = &b5  ; Pointer to the command / text string being parsed, high byte.
 ; &b5 referenced 22 times by &8580, &87d6, &8ac2, &8c1c, &91d7, &9274, &965b, &988c, &9979, &9991, &99c1, &99d3, &99e5, &9aed, &9b13, &9e9c, &a04b, &a062, &a18b, &a5e3, &a640, &a659
-zp_entry_ptr_lo           = &b6  ; Pointer to the current directory entry being scanned in the directory buffer, low byte.
+zp_entry_ptr_lo              = &b6  ; Pointer to the current directory entry being scanned in the directory buffer, low byte.
 ; &b6 referenced 78 times by &85ba, &8662, &866d, &8671, &8767, &877f, &87a3, &87b0, &87b4, &87bc, &87c8, &87f8, &89d2, &89fd, &8a1d, &8a38, &8a54, &8a61, &8a7a, &8a97, &8acb, &8c3a, &8c40, &8c58, &8c5f, &8c70, &8c7d, &8c8e, &8ca0, &8cbf, &8ce5, &8d14, &8d3a, &8d51, &8d6b, &8d7d, &8d94, &8daf, &8db3, &8df1, &8df9, &8dfd, &8e11, &8e1f, &8e3c, &8e6d, &8ebf, &8ec4, &8ed5, &927d, &928c, &929d, &99ec, &99f1, &99f9, &9a0e, &9a11, &9a14, &9a33, &9a37, &a0d2, &a0de, &a0e9, &a0ef, &a0f5, &a0fb, &a104, &a10a, &a110, &a116, &a11c, &a122, &a128, &a131, &ab3e, &ab53, &ab56, &ab58
-zp_entry_ptr_hi           = &b7  ; Pointer to the current directory entry being scanned in the directory buffer, high byte.
+zp_entry_ptr_hi              = &b7  ; Pointer to the current directory entry being scanned in the directory buffer, high byte.
 ; &b7 referenced 22 times by &8675, &876b, &87b8, &8c35, &8c5b, &8c75, &8c80, &8c8b, &8ce9, &8d18, &8d3e, &8d55, &8d6f, &8d81, &8db7, &8e01, &8e15, &8e23, &8e79, &99fb, &ab41, &ab5c
-zp_osfile_ptr_lo          = &b8  ; Pointer to the OSFILE control block, low byte.
+zp_osfile_ptr_lo             = &b8  ; Pointer to the OSFILE control block, low byte.
 ; &b8 referenced 18 times by &8870, &8a23, &8a28, &8a8a, &8ab6, &8abb, &8ac0, &8bf1, &8c15, &8c1a, &9614, &9a2a, &9f6d, &9f77, &9f83, &9f8b, &9f98, &9f9d
-zp_osfile_ptr_hi          = &b9  ; Pointer to the OSFILE control block, high byte.
+zp_osfile_ptr_hi             = &b9  ; Pointer to the OSFILE control block, high byte.
 ; &b9 referenced 6 times by &8872, &8bf3, &9618, &9a2c, &9f71, &9fa1
-zp_wksp_ptr_lo            = &ba  ; Saved pointer into ADFS workspace, low byte.
+zp_wksp_ptr_lo               = &ba  ; Saved pointer into ADFS workspace, low byte.
 ; &ba referenced 17 times by &8863, &886b, &9124, &9135, &9139, &913d, &91fd, &9205, &934f, &949a, &94a2, &94ce, &9b71, &9b7b, &9b80, &9b88, &9b8e
-zp_wksp_ptr_hi            = &bb  ; Saved pointer into ADFS workspace, high byte.
+zp_wksp_ptr_hi               = &bb  ; Saved pointer into ADFS workspace, high byte.
 ; &bb referenced 2 times by &949e, &9b6d
-zp_buf_src_lo             = &bc  ; Source pointer for buffer copies, low byte.
+zp_buf_src_lo                = &bc  ; Source pointer for buffer copies, low byte.
 ; &bc referenced 2 times by &a551, &a55d
-zp_buf_src_hi             = &bd  ; Source pointer for buffer copies, high byte.
+zp_buf_src_hi                = &bd  ; Source pointer for buffer copies, high byte.
 ; &bd referenced 3 times by &a53c, &a553, &a557
-zp_buf_dest_lo            = &be  ; Destination pointer for buffer copies, low byte.
+zp_buf_dest_lo               = &be  ; Destination pointer for buffer copies, low byte.
 ; &be referenced 7 times by &9d34, &9e0d, &9f09, &a6c9, &a6d1, &a6da, &a6e4
-zp_buf_dest_hi            = &bf  ; Destination pointer for buffer copies, high byte.
+zp_buf_dest_hi               = &bf  ; Destination pointer for buffer copies, high byte.
 ; &bf referenced 1 time by &9d30
-zp_name_ptr_lo            = &c0  ; Pointer to the filename being matched, low byte.
+zp_name_ptr_lo               = &c0  ; Pointer to the filename being matched, low byte.
 ; &c0 referenced 3 times by &99a6, &99bf, &99cd
-zp_name_ptr_hi            = &c1  ; Pointer to the filename being matched, high byte.
+zp_name_ptr_hi               = &c1  ; Pointer to the filename being matched, high byte.
 ; &c1 referenced 3 times by &99a8, &99c3, &99d1
-zp_save_y                 = &c2  ; Scratch save slot for the Y register (also reused to hold a file handle).
+zp_save_y                    = &c2  ; Scratch save slot for the Y register (also reused to hold a file handle).
 ; &c2 referenced 5 times by &9c66, &9e4a, &9ed1, &9f0b, &a2ea
-zp_save_x                 = &c3  ; Scratch save slot for the X register (zero-page pointer base).
+zp_save_x                    = &c3  ; Scratch save slot for the X register (zero-page pointer base).
 ; &c3 referenced 10 times by &9c2a, &9c2f, &9c3a, &9c49, &9c64, &9c71, &9cb5, &9eaf, &9ed3, &9f0d; also used as index base 1 time by &a2f8
-zp_osfind_y               = &c4  ; Saved Y register across OSFIND processing.
+zp_osfind_y                  = &c4  ; Saved Y register across OSFIND processing.
 ; &c4 referenced 4 times by &a046, &a16a, &a170, &a1aa
-zp_osfind_x               = &c5  ; Saved X register across OSFIND processing.
+zp_osfind_x                  = &c5  ; Saved X register across OSFIND processing.
 ; &c5 referenced 4 times by &a044, &a168, &a183, &a1ac
-zp_gspb_ptr_lo            = &c6  ; Pointer to the OSGBPB control block, low byte. The free-space-map compaction code at &979D reuses this location as a scratch map index.
+zp_gspb_ptr_lo               = &c6  ; Pointer to the OSGBPB control block, low byte. The free-space-map compaction code at &979D reuses this location as a scratch map index.
 ; &c6 referenced 28 times by &979d, &97b3, &97c4, &a297, &a29d, &a2b6, &a2e0, &a2f6, &a312, &a31b, &a324, &a32d, &a33a, &a341, &a37c, &a381, &a392, &a39e, &a3aa, &a3b6, &a3c0, &a3c2, &a417, &a61b, &a61f, &a627, &a665, &a66b
-zp_gspb_ptr_hi            = &c7  ; Pointer to the OSGBPB control block, high byte.
+zp_gspb_ptr_hi               = &c7  ; Pointer to the OSGBPB control block, high byte.
 ; &c7 referenced 2 times by &a295, &a419
-zp_temp_ptr               = &c8  ; Temporary 4-byte pointer (byte 0) used for disc-sector address arithmetic, e.g. adding or subtracting a PTR offset.
+zp_temp_ptr                  = &c8  ; Temporary 4-byte pointer (byte 0) used for disc-sector address arithmetic, e.g. adding or subtracting a PTR offset.
 ; &c8 referenced 4 times by &a35a, &a3c8, &a3ef, &a47e; also used as index base 1 time by &a2e2
-zp_temp_ptr_1             = &c9  ; Temporary 4-byte pointer, byte 1.
+zp_temp_ptr_1                = &c9  ; Temporary 4-byte pointer, byte 1.
 ; &c9 referenced 3 times by &a362, &a3d5, &a485; also used as index base 1 time by &a3fc
-zp_temp_ptr_2             = &ca  ; Temporary 4-byte pointer, byte 2.
+zp_temp_ptr_2                = &ca  ; Temporary 4-byte pointer, byte 2.
 ; &ca referenced 3 times by &a36a, &a3dd, &a48d
-zp_temp_ptr_3             = &cb  ; Temporary 4-byte pointer, byte 3.
+zp_temp_ptr_3                = &cb  ; Temporary 4-byte pointer, byte 3.
 ; &cb referenced 3 times by &a372, &a3e5, &a495
-zp_scsi_status            = &cc  ; Holds a SCSI status byte read back from the host adapter while waiting for the bus to settle.
+zp_scsi_status               = &cc  ; Holds a SCSI status byte read back from the host adapter while waiting for the bus to settle.
 ; &cc referenced 3 times by &8078, &807d, &82f4
-zp_vfs_flags              = &cd  ; Primary ADFS state flags, the most heavily consulted flag byte. Bit 6 = Tube in use; also records Tube presence and other per-operation conditions.
+zp_vfs_flags                 = &cd  ; Primary ADFS state flags, the most heavily consulted flag byte. Bit 6 = Tube in use; also records Tube presence and other per-operation conditions.
 ; &cd referenced 34 times by &8027, &8035, &803f, &804a, &8113, &8128, &8188, &82e5, &832b, &8337, &86a6, &86ea, &86fa, &8705, &8856, &898f, &89af, &8eb0, &920f, &921b, &92d7, &92dc, &94f7, &970a, &9711, &9a54, &9cfd, &9d17, &a50f, &a530, &a549, &a679, &a695, &a6c3
-zp_channel_offset         = &cf  ; Index of the current open-file channel within the channel tables.
+zp_channel_offset            = &cf  ; Index of the current open-file channel within the channel tables.
 ; &cf referenced 25 times by &9c44, &9c73, &9d71, &9e59, &9e62, &9ec5, &9ed9, &9efc, &9f22, &9f55, &9f73, &9fa9, &a012, &a092, &a0e7, &a102, &a18d, &a192, &a2c0, &a30a, &a354, &a387, &a3cf, &a47c, &a4dd
-zp_osbyte_last_a          = &ef  ; MOS scratch: A on entry to the last OSBYTE / OSWORD. ADFS reads the OSWORD routine number here when dispatching OSWORD &72.
+zp_osbyte_last_a             = &ef  ; MOS scratch: A on entry to the last OSBYTE / OSWORD. ADFS reads the OSWORD routine number here when dispatching OSWORD &72.
 ; &ef referenced 2 times by &9462, &9479
-zp_osword_pb_ptr          = &f0  ; MOS scratch (X on the last OSBYTE / OSWORD): pointer to the OSWORD parameter block, low byte. ADFS reads the disc-access control-block address here.
+zp_osword_pb_ptr             = &f0  ; MOS scratch (X on the last OSBYTE / OSWORD): pointer to the OSWORD parameter block, low byte. ADFS reads the disc-access control-block address here.
 ; &f0 referenced 6 times by &948d, &9498, &94e5, &94f5, &94fa, &950b
-zp_osword_pb_ptr_hi       = &f1  ; MOS scratch (Y on the last OSBYTE / OSWORD): pointer to the OSWORD parameter block, high byte.
+zp_osword_pb_ptr_hi          = &f1  ; MOS scratch (Y on the last OSBYTE / OSWORD): pointer to the OSWORD parameter block, high byte.
 ; &f1 referenced 1 time by &949c
-os_text_ptr               = &f2  ; MOS command-line text pointer (&F2/&F3). ADFS reads through it to fetch each character of a *command tail.
+os_text_ptr                  = &f2  ; MOS command-line text pointer (&F2/&F3). ADFS reads through it to fetch each character of a *command tail.
 ; &f2 referenced 20 times by &8fe7, &9043, &9049, &9061, &90ad, &932f, &9429, &9438, &9449, &952b, &9560, &9579, &958a, &a702, &a7df, &a7f5, &aa01, &aa13, &aa31, &ac26
-l00f3                     = &f3
+l00f3                        = &f3
 ; &f3 referenced 2 times by &a706, &ac2a
-romsel_copy               = &f4  ; MOS RAM copy of the paged-ROM select latch. ADFS reads it to discover its own ROM bank number.
+romsel_copy                  = &f4  ; MOS RAM copy of the paged-ROM select latch. ADFS reads it to discover its own ROM bank number.
 ; &f4 referenced 24 times by &8fce, &9076, &9084, &9146, &9175, &91e4, &92ca, &9337, &93db, &9418, &945e, &94d0, &94d6, &955a, &9b68, &b111, &b200, &b240, &b312, &b346, &b35d, &b4d2, &b575, &b6e5
-l00fc                     = &fc
+l00fc                        = &fc
 ; &fc referenced 2 times by &b561, &b618
-zp_escape_flag            = &ff  ; MOS Escape flag (bit 7 set when an Escape is pending); ADFS polls it during long operations.
+zp_escape_flag               = &ff  ; MOS Escape flag (bit 7 set when an Escape is pending); ADFS polls it during long operations.
 ; &ff referenced 1 time by &ad0e
-brk_error_block           = &0100
+brk_error_block              = &0100
 ; &0100 referenced 2 times by &83d8, &83fc; also used as index base 9 times by &833e, &8348, &8367, &8378, &837e, &8396, &83a5, &841d, &8454
-brk_error_block_1         = &0101
+brk_error_block_1            = &0101
 ; &0101 referenced 1 time by &83e1; also used as index base 3 times by &83db, &9bd7, &9be0
-brk_error_block_2         = &0102
+brk_error_block_2            = &0102
 ; &0102 used as index base 1 time by &9be5
-brk_error_block_3         = &0103
+brk_error_block_3            = &0103
 ; &0103 used as index base 1 time by &9bd4
-brk_error_block_4         = &0104
+brk_error_block_4            = &0104
 ; &0104 used as index base 1 time by &8c84
-userv                     = &0200
+userv                        = &0200
 ; &0200 used as index base 1 time by &938c
-irq1v                     = &0204
+irq1v                        = &0204
 ; &0204 referenced 2 times by &93e4, &9406
-bytev                     = &020a
+bytev                        = &020a
 ; &020a referenced 2 times by &93ac, &93ba
-filev                     = &0212  ; MOS FILEV vector (OSFILE). ADFS points it at its own OSFILE handler when the filing system is selected.
+filev                        = &0212  ; MOS FILEV vector (OSFILE). ADFS points it at its own OSFILE handler when the filing system is selected.
 ; &0212 used as index base 1 time by &91ca
-fscv                      = &021e  ; MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations.
+fscv                         = &021e  ; MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations.
 ; &021e referenced 1 time by &8f26
-l0291                     = &0291
+l0291                        = &0291
 ; &0291 referenced 2 times by &91aa, &abdd
-tube_entry                = &0406
+tube_entry                   = &0406
 ; &0406 referenced 7 times by &8039, &8045, &81c3, &899a, &9a61, &a538, &a6a6
-l0900                     = &0900
+l0900                        = &0900
 ; &0900 referenced 2 times by &afcb, &b09a; also used as index base 6 times by &b210, &b215, &b51e, &b523, &b7bb, &b7c0
-l0901                     = &0901
+l0901                        = &0901
 ; &0901 referenced 2 times by &afce, &b08e
-l0902                     = &0902
+l0902                        = &0902
 ; &0902 referenced 2 times by &afd3, &b0bb
-l0903                     = &0903
+l0903                        = &0903
 ; &0903 referenced 2 times by &afd6, &b0af
-l0904                     = &0904
+l0904                        = &0904
 ; &0904 referenced 12 times by &afb7, &b017, &b045, &b082, &b097, &b0d0, &b59d, &b5a4, &b5a9, &b5b3, &b5bb, &b5c1; also used as index base 2 times by &b6d6, &b6db
-l0905                     = &0905
+l0905                        = &0905
 ; &0905 referenced 10 times by &afbc, &b055, &b088, &b0da, &b0f4, &b596, &b5ae, &b5b6, &b5c4, &b5c9
-l0906                     = &0906
+l0906                        = &0906
 ; &0906 referenced 10 times by &afc1, &b04d, &b076, &b0b8, &b100, &b5dc, &b5e7, &b5f1, &b5f9, &b5ff
-l0907                     = &0907
+l0907                        = &0907
 ; &0907 referenced 9 times by &afc6, &b05d, &b07c, &b0ac, &b106, &b5d7, &b5ec, &b5f4, &b604
-l0908                     = &0908
+l0908                        = &0908
 ; &0908 referenced 6 times by &a789, &b0d3, &b182, &b288, &b2f7, &b36b
-l0909                     = &0909
+l0909                        = &0909
 ; &0909 referenced 6 times by &af91, &b00b, &b01e, &b022, &b027, &b644
-l090a                     = &090a
+l090a                        = &090a
 ; &090a referenced 3 times by &af98, &b65b, &b67a
-l090b                     = &090b
+l090b                        = &090b
 ; &090b referenced 5 times by &b09f, &b0a6, &b0c8, &b0e9, &b2ed
-l090c                     = &090c
+l090c                        = &090c
 ; &090c referenced 4 times by &b68c, &b68f, &b69b, &b6aa
-l090d                     = &090d
+l090d                        = &090d
 ; &090d referenced 4 times by &af8e, &b687, &b694, &b698
-l090e                     = &090e
+l090e                        = &090e
 ; &090e referenced 4 times by &b01b, &b048, &b085, &b7b4
-l090f                     = &090f
+l090f                        = &090f
 ; &090f referenced 2 times by &b058, &b08b
-l0910                     = &0910
+l0910                        = &0910
 ; &0910 referenced 2 times by &b050, &b079
-l0911                     = &0911
+l0911                        = &0911
 ; &0911 referenced 2 times by &b060, &b07f
-l0912                     = &0912
+l0912                        = &0912
 ; &0912 referenced 6 times by &b0f1, &b121, &b1ae, &b1b4, &b48f, &b4ad
-l0913                     = &0913
+l0913                        = &0913
 ; &0913 referenced 6 times by &b0f9, &b127, &b149, &b1b9, &b461, &b485
-l0914                     = &0914
+l0914                        = &0914
 ; &0914 referenced 3 times by &b124, &b29f, &b2a5
-l0915                     = &0915
+l0915                        = &0915
 ; &0915 referenced 3 times by &b12a, &b264, &b2aa
-l0916                     = &0916
+l0916                        = &0916
 ; &0916 referenced 7 times by &b103, &b451, &b45a, &b470, &b475, &b478, &b4a2
-l0917                     = &0917
+l0917                        = &0917
 ; &0917 referenced 2 times by &b10b, &b44c
-l091b                     = &091b
+ext_vector_table_ptr         = &091b  ; Address of the MOS extended vector table, from OSBYTE &A8.
 ; &091b referenced 1 time by &93a6
-l091c                     = &091c
+l091c                        = &091c
 ; &091c referenced 1 time by &93a9
-l091d                     = &091d
+saved_bytev_ext              = &091d  ; The BYTEV extended-vector entry (address and ROM) replaced at reset.
 ; &091d referenced 1 time by &93c4
-l091e                     = &091e
+l091e                        = &091e
 ; &091e referenced 1 time by &93ce
-l091f                     = &091f
+l091f                        = &091f
 ; &091f referenced 1 time by &93d8
-l0923                     = &0923
+irq1v_in_use                 = &0923  ; Nonzero if IRQ1V had already been changed by another program at reset, so VFS could not claim it.
 ; &0923 referenced 4 times by &9378, &9396, &93df, &af89
-l0924                     = &0924
+l0924                        = &0924
 ; &0924 referenced 2 times by &b1e5, &b235
-l0925                     = &0925
+l0925                        = &0925
 ; &0925 referenced 2 times by &b1ea, &b23a
-l0926                     = &0926
+l0926                        = &0926
 ; &0926 used as index base 2 times by &b1ef, &b22f
-l0932                     = &0932
+l0932                        = &0932
 ; &0932 referenced 4 times by &b02d, &b03e, &b068, &b1dc
-l0933                     = &0933
+l0933                        = &0933
 ; &0933 used as index base 2 times by &b6f5, &b6fa
-l0937                     = &0937
+l0937                        = &0937
 ; &0937 referenced 2 times by &aeae, &aec8
-l0938                     = &0938
+l0938                        = &0938
 ; &0938 referenced 2 times by &aeb1, &aebf
-l0939                     = &0939
+l0939                        = &0939
 ; &0939 referenced 4 times by &acec, &acf7, &ad39, &b89d
-l093a                     = &093a
+l093a                        = &093a
 ; &093a referenced 4 times by &91b2, &acd5, &ad2d, &b88a
-l093b                     = &093b
+l093b                        = &093b
 ; &093b referenced 9 times by &b70f, &b730, &b73c, &b74e, &b75c, &b769, &b76c, &b780, &b789; also used as index base 1 time by &b706
-l093c                     = &093c
+l093c                        = &093c
 ; &093c referenced 10 times by &b712, &b736, &b740, &b746, &b751, &b759, &b75f, &b771, &b785, &b78d
-l093d                     = &093d
+l093d                        = &093d
 ; &093d referenced 3 times by &b733, &b74b, &b791
-l093e                     = &093e
+l093e                        = &093e
 ; &093e referenced 3 times by &b739, &b754, &b795
-l0d92                     = &0d92
+l0d92                        = &0d92
 ; &0d92 referenced 7 times by &936b, &af3d, &af4a, &af84, &af95, &b006, &b637
-l0d93                     = &0d93
+l0d93                        = &0d93
 ; &0d93 referenced 4 times by &acbf, &ad27, &b62c, &b634
-l0d94                     = &0d94
+l0d94                        = &0d94
 ; &0d94 referenced 6 times by &9370, &acc4, &ad09, &ad2a, &b627, &b631
-l0d95                     = &0d95
+l0d95                        = &0d95
 ; &0d95 referenced 3 times by &9365, &b61c, &b624
-l0d96                     = &0d96
+l0d96                        = &0d96
 ; &0d96 referenced 1 time by &9368
-l0d97                     = &0d97
+saved_bytev                  = &0d97  ; The BYTEV value replaced at reset, to which bytev_handler passes calls it does not handle.
 ; &0d97 referenced 2 times by &93af, &b4c3
-l0d98                     = &0d98
+l0d98                        = &0d98
 ; &0d98 referenced 2 times by &93b5, &b4bb
-l0d99                     = &0d99
+irq1v_stub                   = &0d99  ; IRQ1V target built at reset: JSR &FF06 (the IRQ1V extended-vector entry) then RTI.
 ; &0d99 referenced 1 time by &93f2
-l0d9a                     = &0d9a
+l0d9a                        = &0d9a
 ; &0d9a referenced 1 time by &93f7
-l0d9b                     = &0d9b
+l0d9b                        = &0d9b
 ; &0d9b referenced 1 time by &93fc
-l0d9c                     = &0d9c
+l0d9c                        = &0d9c
 ; &0d9c referenced 1 time by &9401
-l0d9d                     = &0d9d
+saved_irq1v                  = &0d9d  ; The IRQ1V value replaced at reset, to which irq1v_handler chains.
 ; &0d9d referenced 2 times by &93e7, &b563
-l0d9e                     = &0d9e
+l0d9e                        = &0d9e
 ; &0d9e referenced 1 time by &93ed
-rom_wksp_table            = &0df0  ; Base of the sideways-ROM private workspace table (&0DF0-&0DFF, one byte per ROM bank holding the high byte of that ROM's private RAM). ADFS reads and updates its own bank's entry.
+rom_wksp_table               = &0df0  ; Base of the sideways-ROM private workspace table (&0DF0-&0DFF, one byte per ROM bank holding the high byte of that ROM's private RAM). ADFS reads and updates its own bank's entry.
 ; &0df0 used as index base 16 times by &8faf, &9108, &910e, &9148, &9316, &9320, &9b6a, &b113, &b202, &b242, &b314, &b348, &b35f, &b4d4, &b577, &b6e7
-fsm_sector_0              = &c000  ; Free space map sector 0 (&C000-&C0FF), the RAM image of on-disc sector 0. Holds the START sector address of each free-space fragment, 3 bytes per fragment, lowest first.
+fsm_sector_0                 = &c000  ; Free space map sector 0 (&C000-&C0FF), the RAM image of on-disc sector 0. Holds the START sector address of each free-space fragment, 3 bytes per fragment, lowest first.
 ; &c000 used as index base 6 times by &8472, &84f3, &8546, &8556, &8bc0, &97a2
-fsm_s0_pre_disc_size      = &c0fb  ; Byte just below the total-disc-size field in FSM sector 0; read by the Y-indexed loop that fetches the size.
+fsm_s0_pre_disc_size         = &c0fb  ; Byte just below the total-disc-size field in FSM sector 0; read by the Y-indexed loop that fetches the size.
 ; &c0fb used as index base 1 time by &9765
-fsm_s0_disc_size_mid      = &c0fd  ; Total number of sectors on the disc, middle byte.
+fsm_s0_disc_size_mid         = &c0fd  ; Total number of sectors on the disc, middle byte.
 ; &c0fd used as index base 4 times by &851a, &8520, &855f, &8bb2
-fsm_s0_checksum           = &c0ff  ; Checksum byte of FSM sector 0 (validates the free-space start-address map).
+fsm_s0_checksum              = &c0ff  ; Checksum byte of FSM sector 0 (validates the free-space start-address map).
 ; &c0ff referenced 1 time by &8b75; also used as index base 2 times by &8b93, &8bea
-fsm_sector_1              = &c100  ; Free space map sector 1 (&C100-&C1FF), the RAM image of on-disc sector 1. Holds the LENGTH in sectors of each free-space fragment, 3 bytes each, paired by index with the start addresses in sector 0.
+fsm_sector_1                 = &c100  ; Free space map sector 1 (&C100-&C1FF), the RAM image of on-disc sector 1. Holds the LENGTH in sectors of each free-space fragment, 3 bytes each, paired by index with the start addresses in sector 0.
 ; &c100 used as index base 5 times by &846f, &84b6, &8534, &855c, &97b8
-fsm_s1_disc_id_lo         = &c1fb  ; Disc identifier (random 16-bit value assigned at format), low byte, in FSM sector 1.
+fsm_s1_disc_id_lo            = &c1fb  ; Disc identifier (random 16-bit value assigned at format), low byte, in FSM sector 1.
 ; &c1fb referenced 2 times by &a1c9, &a1de
-fsm_s1_disc_id_hi         = &c1fc  ; Disc identifier, high byte.
+fsm_s1_disc_id_hi            = &c1fc  ; Disc identifier, high byte.
 ; &c1fc referenced 2 times by &a1cf, &a1e6
-fsm_s1_boot_option        = &c1fd  ; Boot option (*OPT 4 value, 0-3) stored in FSM sector 1.
+fsm_s1_boot_option           = &c1fd  ; Boot option (*OPT 4 value, 0-3) stored in FSM sector 1.
 ; &c1fd referenced 4 times by &8d29, &8d34, &92bd, &a5b9
-fsm_s1_end_of_list_ptr    = &c1fe  ; Pointer to the end of the free-space list: the number of free-space fragments times 3. Zero means the disc is full.
+fsm_s1_end_of_list_ptr       = &c1fe  ; Pointer to the end of the free-space list: the number of free-space fragments times 3. Zero means the disc is full.
 ; &c1fe referenced 9 times by &84ac, &84cf, &8551, &8565, &856a, &8b89, &8ba3, &8bd6, &9795
-fsm_s1_checksum           = &c1ff  ; Checksum byte of FSM sector 1 (validates the free-space length map and disc parameters).
+fsm_s1_checksum              = &c1ff  ; Checksum byte of FSM sector 1 (validates the free-space length map and disc parameters).
 ; &c1ff referenced 1 time by &8b70
-wksp_buf_sec_lo           = &c201  ; Sector address of the data currently in the sector buffer, low byte (mid/high at &C202/&C203).
+wksp_buf_sec_lo              = &c201  ; Sector address of the data currently in the sector buffer, low byte (mid/high at &C202/&C203).
 ; &c201 used as index base 3 times by &9ced, &9d4c, &9dce
-wksp_buf_sec_mid          = &c202
+wksp_buf_sec_mid             = &c202
 ; &c202 used as index base 3 times by &9ce7, &9d54, &9dd7
-wksp_buf_sec_hi           = &c203
+wksp_buf_sec_hi              = &c203
 ; &c203 used as index base 3 times by &9cde, &9d5c, &9de0
-wksp_buf_flag             = &c204  ; Sector-buffer state flag.
+wksp_buf_flag                = &c204  ; Sector-buffer state flag.
 ; &c204 referenced 2 times by &9851, &9860; also used as index base 15 times by &9bb2, &9d3d, &9d47, &9d6b, &9d76, &9d7e, &9d85, &9d93, &9d97, &9da4, &9dae, &9db7, &9dbb, &9e1d, &9e25
-wksp_buf_flag_1           = &c208
+wksp_buf_flag_1              = &c208
 ; &c208 referenced 1 time by &9854
-wksp_buf_flag_2           = &c20c
+wksp_buf_flag_2              = &c20c
 ; &c20c referenced 1 time by &9857
-wksp_osword_block         = &c210  ; OSWORD parameter block used to issue low-level disc operations.
+wksp_osword_block            = &c210  ; OSWORD parameter block used to issue low-level disc operations.
 ; &c210 referenced 1 time by &985a
-wksp_disc_op_block        = &c214  ; Low-level disc-operation control block: the result, transfer address, command, sector, count and control fields follow.
+wksp_disc_op_block           = &c214  ; Low-level disc-operation control block: the result, transfer address, command, sector, count and control fields follow.
 ; &c214 referenced 1 time by &985d; also used as index base 1 time by &8a2a
-wksp_disc_op_result       = &c215  ; Disc-operation result / status byte.
+wksp_disc_op_result          = &c215  ; Disc-operation result / status byte.
 ; &c215 referenced 4 times by &8a43, &990d, &a469, &abae; also used as index base 12 times by &87ee, &8830, &8a3a, &8a7c, &8a87, &8e63, &94a4, &9508, &9768, &976b, &98c6, &996b
-wksp_disc_op_mem_addr     = &c216  ; Host transfer address for the disc operation, byte 0 (4-byte address &C216-&C219).
+wksp_disc_op_mem_addr        = &c216  ; Host transfer address for the disc operation, byte 0 (4-byte address &C216-&C219).
 ; &c216 referenced 4 times by &895f, &98ea, &9910, &ab9b; also used as index base 3 times by &98d7, &9972, &a471
-wksp_disc_op_mem_addr_1   = &c217
+wksp_disc_op_mem_addr_1      = &c217
 ; &c217 referenced 8 times by &88b7, &88ba, &8920, &8923, &8964, &98e4, &9913, &ab9e
-wksp_disc_op_mem_addr_2   = &c218
+wksp_disc_op_mem_addr_2      = &c218
 ; &c218 referenced 7 times by &88bf, &8928, &8943, &8969, &98de, &9916, &aba3
-wksp_disc_op_mem_addr_3   = &c219
+wksp_disc_op_mem_addr_3      = &c219
 ; &c219 referenced 5 times by &88c4, &892d, &8940, &8970, &aba6
-wksp_disc_op_command      = &c21a  ; Disc-operation command byte (read / write / verify, etc.).
+wksp_disc_op_command         = &c21a  ; Disc-operation command byte (read / write / verify, etc.).
 ; &c21a referenced 5 times by &887e, &8a48, &94aa, &a479, &aba9; also used as index base 2 times by &8984, &8a56
-wksp_disc_op_sector       = &c21b  ; Target sector for the disc operation, byte 0 (3-byte sector &C21B-&C21D).
+wksp_disc_op_sector          = &c21b  ; Target sector for the disc operation, byte 0 (3-byte sector &C21B-&C21D).
 ; &c21b referenced 6 times by &8839, &88d7, &8919, &8950, &8953, &a497; also used as index base 3 times by &87fa, &8e6f, &abb3
-wksp_disc_op_sector_mid   = &c21c
+wksp_disc_op_sector_mid      = &c21c
 ; &c21c referenced 4 times by &8842, &88d2, &8914, &a48f
-wksp_disc_op_sector_lo    = &c21d
+wksp_disc_op_sector_lo       = &c21d
 ; &c21d referenced 6 times by &884b, &88ca, &88cd, &890c, &890f, &a487
-wksp_disc_op_sector_count = &c21e  ; Number of sectors to transfer in the disc operation.
+wksp_disc_op_sector_count    = &c21e  ; Number of sectors to transfer in the disc operation.
 ; &c21e referenced 8 times by &88a4, &88f7, &8905, &8979, &897f, &94c4, &a4a8, &abb9; also used as index base 1 time by &9f8d
-wksp_disc_op_control      = &c21f  ; Disc-operation control byte.
+wksp_disc_op_control         = &c21f  ; Disc-operation control byte.
 ; &c21f referenced 2 times by &8a4d, &a4ab; also used as index base 1 time by &8a63
-wksp_disc_op_transfer_len = &c220  ; Partial-transfer byte count for the disc operation (4 bytes).
+wksp_disc_op_transfer_len    = &c220  ; Partial-transfer byte count for the disc operation (4 bytes).
 ; &c220 referenced 4 times by &8887, &888e, &88ff, &a4ae
-wksp_disc_op_xfer_len_1   = &c221
+wksp_disc_op_xfer_len_1      = &c221
 ; &c221 referenced 6 times by &8891, &88da, &88e0, &88f2, &8908, &891c; also used as index base 1 time by &a4b7
-wksp_disc_op_xfer_len_2   = &c222
+wksp_disc_op_xfer_len_2      = &c222
 ; &c222 referenced 4 times by &8896, &88aa, &88e5, &88ed
-wksp_disc_op_xfer_len_3   = &c223
+wksp_disc_op_xfer_len_3      = &c223
 ; &c223 referenced 3 times by &889b, &88a7, &88ea
-wksp_tube_transfer_addr   = &c226  ; Tube transfer address for the current operation (4 bytes), when data is moving via the Tube.
+wksp_tube_transfer_addr      = &c226  ; Tube transfer address for the current operation (4 bytes), when data is moving via the Tube.
 ; &c226 used as index base 1 time by &802d
-wksp_tube_transfer_addr_1 = &c227
+wksp_tube_transfer_addr_1    = &c227
 ; &c227 used as index base 1 time by &98c9
-wksp_tube_xfer_addr_2     = &c228
+wksp_tube_xfer_addr_2        = &c228
 ; &c228 referenced 1 time by &81b0
-wksp_tube_xfer_addr_3     = &c229
+wksp_tube_xfer_addr_3        = &c229
 ; &c229 referenced 1 time by &81b5
-wksp_csd_drive_temp       = &c22a  ; Temporary current-selected-directory (CSD) drive number.
+wksp_csd_drive_temp          = &c22a  ; Temporary current-selected-directory (CSD) drive number.
 ; &c22a referenced 1 time by &81ba
-wksp_csd_sector_temp      = &c22b  ; Temporary CSD sector.
+wksp_csd_sector_temp         = &c22b  ; Temporary CSD sector.
 ; &c22b referenced 11 times by &85d4, &85ea, &8a92, &8a9a, &8aa0, &8aaa, &8ab1, &8d8f, &8d9b, &8da2, &8dbb; also used as index base 2 times by &845d, &a49f
-wksp_csd_drive_sector     = &c22c  ; CSD drive+sector working copy.
+wksp_csd_drive_sector        = &c22c  ; CSD drive+sector working copy.
 ; &c22c referenced 3 times by &8845, &923d, &9f2f; also used as index base 10 times by &831a, &8711, &87e3, &8e58, &8f12, &9222, &9a8b, &9a98, &9abc, &9f46
-wksp_csd_drive_sector_mid = &c22d
+wksp_csd_drive_sector_mid    = &c22d
 ; &c22d referenced 3 times by &883c, &9235, &9f35
-wksp_alt_sector_hi        = &c22e
+wksp_alt_sector_hi           = &c22e
 ; &c22e referenced 10 times by &830f, &8707, &87d8, &8824, &8850, &8e4d, &8f1d, &9232, &9f3b, &a4d2
-wksp_saved_drive          = &c22f  ; Saved drive number.
+wksp_saved_drive             = &c22f  ; Saved drive number.
 ; &c22f referenced 20 times by &8267, &8309, &8323, &86cc, &86d5, &880e, &881a, &8f03, &8f20, &91b9, &922b, &9238, &9f29, &9f4f, &a250, &a257, &a26d, &a273, &a4c7, &a4cf
-wksp_temp_sector          = &c230  ; Temporary sector store.
+wksp_temp_sector             = &c230  ; Temporary sector store.
 ; &c230 used as index base 4 times by &9a85, &9a95, &9f16, &9f43
-wksp_last_access_drive    = &c233  ; Drive of the most recent disc access.
+wksp_last_access_drive       = &c233  ; Drive of the most recent disc access.
 ; &c233 referenced 4 times by &9900, &992e, &9f1f, &9f4c
-wksp_object_sector        = &c234  ; Sector address of the object (file or directory) being processed, low byte (3 bytes).
+wksp_object_sector           = &c234  ; Sector address of the object (file or directory) being processed, low byte (3 bytes).
 ; &c234 referenced 1 time by &9f5a
-wksp_object_sector_mid    = &c235
+wksp_object_sector_mid       = &c235
 ; &c235 referenced 1 time by &9f60
-wksp_object_sector_hi     = &c236
+wksp_object_sector_hi        = &c236
 ; &c236 referenced 1 time by &9f68
-wksp_alloc_sector         = &c23a  ; Start sector of a newly allocated region.
+wksp_alloc_sector            = &c23a  ; Start sector of a newly allocated region.
 ; &c23a used as index base 2 times by &84f6, &8549
-wksp_saved_count          = &c23b  ; Saved sector / entry count.
+wksp_saved_count             = &c23b  ; Saved sector / entry count.
 ; &c23b used as index base 2 times by &a33c, &a37e
-wksp_alloc_size           = &c23d  ; Size of a newly allocated region, low byte (3 bytes).
+wksp_alloc_size              = &c23d  ; Size of a newly allocated region, low byte (3 bytes).
 ; &c23d used as index base 4 times by &84e5, &8505, &851d, &8537
-wksp_alloc_size_hi        = &c23f
+wksp_alloc_size_hi           = &c23f
 ; &c23f used as index base 1 time by &a3bd
-wksp_osfile_block         = &c240  ; OSFILE control block built and parsed here: filename pointer, load/exec/start/end addresses and attributes.
+wksp_osfile_block            = &c240  ; OSFILE control block built and parsed here: filename pointer, load/exec/start/end addresses and attributes.
 ; &c240 referenced 5 times by &998d, &a03f, &a35c, &a43f, &a445; also used as index base 6 times by &9907, &991d, &9927, &993b, &a44c, &a451
-wksp_osfile_block_1       = &c241
+wksp_osfile_block_1          = &c241
 ; &c241 referenced 4 times by &9993, &a048, &a364, &a459; also used as index base 1 time by &a4b4
-wksp_osfile_load_addr     = &c242  ; OSFILE load address (4 bytes).
+wksp_osfile_load_addr        = &c242  ; OSFILE load address (4 bytes).
 ; &c242 referenced 2 times by &a36c, &a45c
-wksp_osfile_load_addr_1   = &c243
+wksp_osfile_load_addr_1      = &c243
 ; &c243 referenced 2 times by &a374, &a45f
-wksp_access_accum         = &c25d  ; Accumulator for summing free space and sizes, low byte (3 bytes).
+wksp_access_accum            = &c25d  ; Accumulator for summing free space and sizes, low byte (3 bytes).
 ; &c25d referenced 1 time by &84a3; also used as index base 4 times by &84b9, &84bc, &84e2, &98d4
-wksp_access_accum_1       = &c25e
+wksp_access_accum_1          = &c25e
 ; &c25e referenced 1 time by &84a6
-wksp_free_space_total     = &c25f  ; Running total of free space (high byte of the accumulator).
+wksp_free_space_total        = &c25f  ; Running total of free space (high byte of the accumulator).
 ; &c25f referenced 1 time by &84a9
-wksp_object_name          = &c262  ; Name of the object being processed (10 bytes).
+wksp_object_name             = &c262  ; Name of the object being processed (10 bytes).
 ; &c262 referenced 1 time by &875d; also used as index base 3 times by &85be, &85cb, &861d
-wksp_object_name_1        = &c263
+wksp_object_name_1           = &c263
 ; &c263 referenced 1 time by &8762
-wksp_drive_number         = &c26f  ; Working drive number (e.g. for *MOUNT).
+wksp_drive_number            = &c26f  ; Working drive number (e.g. for *MOUNT).
 ; &c26f referenced 8 times by &92b7, &97e5, &97fd, &9813, &9828, &9867, &9894, &98a4
-wksp_osgbpb_end_ptr       = &c295  ; OSGBPB working end pointer.
+wksp_osgbpb_end_ptr          = &c295  ; OSGBPB working end pointer.
 ; &c295 referenced 3 times by &9d39, &9d44, &9dc8; also used as index base 1 time by &a2fb
-wksp_osgbpb_sector_lo     = &c296  ; OSGBPB working sector, low byte (3 bytes).
+wksp_osgbpb_sector_lo        = &c296  ; OSGBPB working sector, low byte (3 bytes).
 ; &c296 referenced 5 times by &9d4f, &9dcb, &9ee2, &a3d7, &a4e6
-wksp_osgbpb_sector_mid    = &c297
+wksp_osgbpb_sector_mid       = &c297
 ; &c297 referenced 5 times by &9d57, &9dd4, &9eeb, &a3df, &a4ef
-wksp_osgbpb_sector_hi     = &c298
+wksp_osgbpb_sector_hi        = &c298
 ; &c298 referenced 6 times by &9d5f, &9ddd, &9de9, &9ef4, &a3e7, &a4f8
-wksp_new_ptr_lo           = &c29a  ; Newly computed file PTR, low byte (multi-byte).
+wksp_new_ptr_lo              = &c29a  ; Newly computed file PTR, low byte (multi-byte).
 ; &c29a referenced 5 times by &a30c, &a38c, &a403, &a4d5, &a503
-wksp_new_ptr_mid          = &c29b
+wksp_new_ptr_mid             = &c29b
 ; &c29b referenced 3 times by &a315, &a398, &a4e3; also used as index base 1 time by &a3f9
-wksp_new_ptr_mid_hi       = &c29c
+wksp_new_ptr_mid_hi          = &c29c
 ; &c29c referenced 3 times by &a31e, &a3a4, &a4ec
-wksp_new_ptr_hi           = &c29d
+wksp_new_ptr_hi              = &c29d
 ; &c29d referenced 3 times by &a327, &a3b0, &a4f5
-wksp_ch_buf_sector        = &c2a0  ; Current sector held in the channel buffer.
+wksp_ch_buf_sector           = &c2a0  ; Current sector held in the channel buffer.
 ; &c2a0 referenced 3 times by &a094, &a156, &a16d
-wksp_ch_buf_sector_1      = &c2a1
+wksp_ch_buf_sector_1         = &c2a1
 ; &c2a1 referenced 1 time by &9d29
-wksp_copy_read_sector     = &c2a2  ; *COPY source (read) sector, byte 0.
+wksp_copy_read_sector        = &c2a2  ; *COPY source (read) sector, byte 0.
 ; &c2a2 referenced 4 times by &874e, &879e, &87cc, &99e2
-wksp_copy_read_sector_1   = &c2a3
+wksp_copy_read_sector_1      = &c2a3
 ; &c2a3 referenced 1 time by &99e7
-wksp_copy_src_sector      = &c2a8  ; *COPY source sector working copy.
+wksp_copy_src_sector         = &c2a8  ; *COPY source sector working copy.
 ; &c2a8 referenced 2 times by &9a23, &9a51
-wksp_copy_src_sector_2    = &c2aa
+wksp_copy_src_sector_2       = &c2aa
 ; &c2aa referenced 1 time by &9a48
-wksp_copy_dest_sector     = &c2ab  ; *COPY destination sector working copy.
+wksp_copy_dest_sector        = &c2ab  ; *COPY destination sector working copy.
 ; &c2ab referenced 1 time by &9a41
-wksp_osgbpb_func          = &c2b4  ; OSGBPB function code (1-8).
+wksp_osgbpb_func             = &c2b4  ; OSGBPB function code (1-8).
 ; &c2b4 referenced 8 times by &a28f, &a2a6, &a2cb, &a2d5, &a302, &a32f, &a69a, &a6b9
-wksp_osgbpb_mode          = &c2b5  ; OSGBPB open mode / extension flag.
+wksp_osgbpb_mode             = &c2b5  ; OSGBPB open mode / extension flag.
 ; &c2b5 referenced 6 times by &a292, &a305, &a351, &a414, &a615, &a648
-wksp_osgbpb_start         = &c2b6  ; OSGBPB transfer start position.
+wksp_osgbpb_start            = &c2b6  ; OSGBPB transfer start position.
 ; &c2b6 referenced 8 times by &a3f1, &a422, &a425, &a442, &a500, &a670, &a6ad, &a6be
-wksp_osgbpb_end           = &c2b7  ; OSGBPB transfer end position.
+wksp_osgbpb_end              = &c2b7  ; OSGBPB transfer end position.
 ; &c2b7 referenced 5 times by &a3f4, &a406, &a506, &a673, &a6e8; also used as index base 1 time by &a29f
-wksp_osgbpb_data_addr     = &c2b8  ; OSGBPB cumulative data transfer address (4 bytes).
+wksp_osgbpb_data_addr        = &c2b8  ; OSGBPB cumulative data transfer address (4 bytes).
 ; &c2b8 referenced 4 times by &a429, &a42c, &a53e, &a6a9; also used as index base 1 time by &a46e
-wksp_osgbpb_data_addr_1   = &c2b9
+wksp_osgbpb_data_addr_1      = &c2b9
 ; &c2b9 referenced 3 times by &a431, &a543, &a6b2; also used as index base 2 times by &a4ba, &a4bd
-wksp_osgbpb_data_addr_2   = &c2ba
+wksp_osgbpb_data_addr_2      = &c2ba
 ; &c2ba referenced 5 times by &a436, &a513, &a51c, &a67d, &a686
-wksp_osgbpb_data_addr_3   = &c2bb
+wksp_osgbpb_data_addr_3      = &c2bb
 ; &c2bb referenced 5 times by &a43b, &a516, &a523, &a680, &a68d
-wksp_search_flag          = &c2c0  ; Directory-search state flag.
+wksp_search_flag             = &c2c0  ; Directory-search state flag.
 ; &c2c0 referenced 4 times by &858b, &876f, &8784, &880a
-wksp_workspace_checksum   = &c2c1  ; Checksum of critical workspace, validated to detect corruption.
+wksp_workspace_checksum      = &c2c1  ; Checksum of critical workspace, validated to detect corruption.
 ; &c2c1 referenced 2 times by &9bca, &9bff
-wksp_drive_change_mask    = &c2c2  ; Bit mask of drives whose media may have changed.
+wksp_drive_change_mask       = &c2c2  ; Bit mask of drives whose media may have changed.
 ; &c2c2 referenced 4 times by &a1f1, &a213, &a229, &a240
-wksp_clock_5              = &c2cd
+wksp_clock_5                 = &c2cd
 ; &c2cd referenced 6 times by &a22f, &a237, &a245, &a24d, &a25a, &a263
-wksp_error_suppress       = &c2ce  ; Flag suppressing error reporting in some code paths.
+wksp_error_suppress          = &c2ce  ; Flag suppressing error reporting in some code paths.
 ; &c2ce referenced 4 times by &83ce, &9b94, &9ba7, &9c02
-wksp_bput_modified        = &c2cf  ; Flag: the current channel buffer was modified by OSBPUT and needs flushing.
+wksp_bput_modified           = &c2cf  ; Flag: the current channel buffer was modified by OSBPUT and needs flushing.
 ; &c2cf referenced 2 times by &9f03, &9fb0
-wksp_err_sector           = &c2d0  ; Sector associated with the last disc error, low byte (3 bytes).
+wksp_err_sector              = &c2d0  ; Sector associated with the last disc error, low byte (3 bytes).
 ; &c2d0 referenced 1 time by &9dd1; also used as index base 3 times by &822a, &838a, &94e2
-wksp_err_sector_mid       = &c2d1
+wksp_err_sector_mid          = &c2d1
 ; &c2d1 referenced 1 time by &9dda
-wksp_err_sector_hi        = &c2d2
+wksp_err_sector_hi           = &c2d2
 ; &c2d2 referenced 5 times by &8239, &823c, &836d, &8381, &9de3
-wksp_err_code             = &c2d3  ; Last disc error code.
+wksp_err_code                = &c2d3  ; Last disc error code.
 ; &c2d3 referenced 1 time by &8242
-wksp_cur_channel          = &c2d5  ; Current open-file channel number.
+wksp_cur_channel             = &c2d5  ; Current open-file channel number.
 ; &c2d5 referenced 8 times by &8399, &83ab, &83ba, &83c3, &8bf8, &9c05, &9e4c, &a051
-wksp_cmd_tail             = &c2d6  ; Pointer to the *command tail, low byte (high at &C2D7).
+wksp_cmd_tail                = &c2d6  ; Pointer to the *command tail, low byte (high at &C2D7).
 ; &c2d6 referenced 1 time by &999d
-wksp_saved_acccon         = &c2d7  ; ACCCON as it was before a transfer to screen memory (&FFFExxxx) changed its X bit; restored and cleared by release_tube. Zero when nothing needs restoring.
+wksp_saved_acccon            = &c2d7  ; ACCCON as it was before a transfer to screen memory (&FFFExxxx) changed its X bit; restored and cleared by release_tube. Zero when nothing needs restoring.
 ; &c2d7 referenced 4 times by &804c, &8054, &805c, &91bc
-wksp_config_flags         = &c2d8  ; Bit 6 of the VFS configuration byte in CMOS RAM (0 or &40), copied at reset; the drive-selection code consults it when the current drive is unset.
+wksp_config_flags            = &c2d8  ; Bit 6 of the VFS configuration byte in CMOS RAM (0 or &40), copied at reset; the drive-selection code consults it when the current drive is unset.
 ; &c2d8 referenced 3 times by &86f0, &9181, &91c2
-lc2d9                     = &c2d9
+lc2d9                        = &c2d9
 ; &c2d9 referenced 2 times by &83b4, &9c08
-wksp_alt_csd_sector       = &c2fe  ; Index base for setting the CSD sector during subdirectory traversal: written as base+Y with Y=&16-&18, landing on wksp_csd_sector at &C314-&C316.
+wksp_alt_csd_sector          = &c2fe  ; Index base for setting the CSD sector during subdirectory traversal: written as base+Y with Y=&16-&18, landing on wksp_csd_sector at &C314-&C316.
 ; &c2fe used as index base 2 times by &87fd, &8e72
-wksp_csd_name             = &c300  ; Name of the current selected directory (CSD), 10 characters.
+wksp_csd_name                = &c300  ; Name of the current selected directory (CSD), 10 characters.
 ; &c300 referenced 1 time by &8868; also used as index base 6 times by &8860, &8efd, &91ff, &9207, &9841, &9ad0
-wksp_lib_name             = &c30a  ; Name of the library directory, 10 characters.
+wksp_lib_name                = &c30a  ; Name of the library directory, 10 characters.
 ; &c30a used as index base 2 times by &92a1, &9a6c
-wksp_csd_sector           = &c313  ; CSD sector marker / validity byte.
+wksp_csd_sector              = &c313  ; CSD sector marker / validity byte.
 ; &c313 used as index base 2 times by &8460, &a49c
-wksp_csd_sector_lo        = &c314  ; Sector of the current selected directory, low byte (3 bytes).
+wksp_csd_sector_lo           = &c314  ; Sector of the current selected directory, low byte (3 bytes).
 ; &c314 referenced 4 times by &8720, &8848, &a0bb, &a136; also used as index base 9 times by &8317, &870e, &87e0, &8e55, &921f, &9a74, &9a82, &9abf, &9f13
-wksp_csd_sector_mid       = &c315
+wksp_csd_sector_mid          = &c315
 ; &c315 referenced 4 times by &8725, &883f, &a0c3, &a13c
-wksp_csd_sector_hi        = &c316
+wksp_csd_sector_hi           = &c316
 ; &c316 referenced 6 times by &8728, &8836, &9832, &987f, &a0cb, &a142
-wksp_current_drive        = &c317  ; Current default drive, held as a drive ID: the drive number shifted left five places, so drives 0-3 are &00, &20, &40 and &60. close_all_drives walks them by subtracting &20 at &A0DE. &FF means no drive has been selected yet. Stored in this form so it can be ORed straight into the top bits of a disc address, where bits 5-6 carry the drive and bits 0-4 are sector-address bits 16-20.
+wksp_current_drive           = &c317  ; Current default drive, held as a drive ID: the drive number shifted left five places, so drives 0-3 are &00, &20, &40 and &60. close_all_drives walks them by subtracting &20 at &A0DE. &FF means no drive has been selected yet. Stored in this form so it can be ORed straight into the top bits of a disc address, where bits 5-6 carry the drive and bits 0-4 are sector-address bits 16-20.
 ; &c317 referenced 40 times by &80e0, &826a, &8320, &86d2, &86de, &86e4, &86f5, &8815, &8949, &8d06, &8e2f, &8f0a, &9253, &9295, &92b1, &94b7, &94bc, &97de, &9825, &982f, &986a, &987c, &9b21, &9c14, &9f1c, &a0b3, &a12a, &a1bb, &a1c3, &a1d8, &a20a, &a24a, &a25d, &a266, &a270, &a277, &a4a5, &a4ca, &a5bf, &a5d7
-wksp_lib_sector           = &c318  ; Library directory sector marker / validity byte.
+wksp_lib_sector              = &c318  ; Library directory sector marker / validity byte.
 ; &c318 referenced 1 time by &925c; also used as index base 3 times by &928e, &9a77, &9a88
-wksp_lib_sector_lo        = &c319  ; Sector of the library directory, low byte (3 bytes).
+wksp_lib_sector_lo           = &c319  ; Sector of the library directory, low byte (3 bytes).
 ; &c319 referenced 1 time by &9263
-wksp_lib_sector_mid       = &c31a
+wksp_lib_sector_mid          = &c31a
 ; &c31a referenced 2 times by &9266, &98ab
-wksp_lib_sector_hi        = &c31b
+wksp_lib_sector_hi           = &c31b
 ; &c31b referenced 5 times by &9269, &9298, &98a1, &98ae, &a601
-wksp_prev_dir_sector      = &c31c  ; Previous directory (^) sector marker / validity byte.
+wksp_prev_dir_sector         = &c31c  ; Previous directory (^) sector marker / validity byte.
 ; &c31c used as index base 3 times by &8f15, &9ab9, &9ac2
-wksp_prev_dir_sector_mid  = &c31e
+wksp_prev_dir_sector_mid     = &c31e
 ; &c31e referenced 1 time by &989b
-wksp_prev_dir_sector_hi   = &c31f
+wksp_prev_dir_sector_hi      = &c31f
 ; &c31f referenced 3 times by &8f0d, &9891, &989e
-wksp_flags_save           = &c320  ; Saved status flags.
+wksp_flags_save              = &c320  ; Saved status flags.
 ; &c320 referenced 2 times by &8858, &920a
-wksp_disc_id_lo           = &c321  ; Cached disc identifier, low byte (high at &C322).
+wksp_disc_id_lo              = &c321  ; Cached disc identifier, low byte (high at &C322).
 ; &c321 used as index base 2 times by &a1cc, &a1e1
-wksp_disc_id_hi           = &c322
+wksp_disc_id_hi              = &c322
 ; &c322 used as index base 2 times by &a1d2, &a1e9
-wksp_scsi_status          = &c331  ; Combined SCSI status from the last hard-disc operation.
+wksp_scsi_status             = &c331  ; Combined SCSI status from the last hard-disc operation.
 ; &c331 referenced 1 time by &9d22
-wksp_exec_handle          = &c332  ; File handle of the current *EXEC file.
+wksp_exec_handle             = &c332  ; File handle of the current *EXEC file.
 ; &c332 referenced 3 times by &9a02, &a05a, &a05f
-wksp_current_drive_hi     = &c333  ; Current drive / LUN combined byte for the hard disc.
+wksp_current_drive_hi        = &c333  ; Current drive / LUN combined byte for the hard disc.
 ; &c333 referenced 6 times by &80e8, &8216, &8230, &8956, &8959, &9ce1
-wksp_ch_ext_h             = &c334  ; Channel table - file EXTENT (length), high byte. One byte per open channel.
+wksp_ch_ext_h                = &c334  ; Channel table - file EXTENT (length), high byte. One byte per open channel.
 ; &c334 used as index base 9 times by &9c85, &9cc6, &9e64, &9fd9, &9ff7, &a031, &a0fd, &a36f, &a3ad
-wksp_ch_ext_mh            = &c33e  ; Channel table - file EXTENT, mid-high byte (per channel).
+wksp_ch_ext_mh               = &c33e  ; Channel table - file EXTENT, mid-high byte (per channel).
 ; &c33e used as index base 9 times by &9c80, &9cc1, &9e6c, &9fd3, &9ff1, &a02b, &a0f7, &a367, &a3a1
-wksp_ch_ext_ml            = &c348  ; Channel table - file EXTENT, mid-low byte (per channel).
+wksp_ch_ext_ml               = &c348  ; Channel table - file EXTENT, mid-low byte (per channel).
 ; &c348 used as index base 9 times by &9c7b, &9cbc, &9e74, &9fcd, &9feb, &a025, &a0f1, &a35f, &a395
-wksp_ch_ext_l             = &c352  ; Channel table - file EXTENT, low byte (per channel).
+wksp_ch_ext_l                = &c352  ; Channel table - file EXTENT, low byte (per channel).
 ; &c352 used as index base 8 times by &9c76, &9cb7, &9e7c, &9fe1, &a01f, &a0eb, &a357, &a389
-wksp_ch_ptr_h             = &c35c  ; Channel table - file PTR (sequential position), high byte (per channel).
+wksp_ch_ptr_h                = &c35c  ; Channel table - file PTR (sequential position), high byte (per channel).
 ; &c35c used as index base 10 times by &9c5a, &9c9d, &9e67, &9ef1, &9fc2, &9fd6, &a02e, &a153, &a32a, &a3b3
-wksp_ch_ptr_mh            = &c366  ; Channel table - file PTR, mid-high byte (per channel).
+wksp_ch_ptr_mh               = &c366  ; Channel table - file PTR, mid-high byte (per channel).
 ; &c366 used as index base 10 times by &9c55, &9c98, &9e6f, &9ee8, &9fbd, &9fd0, &a028, &a150, &a321, &a3a7
-wksp_ch_ptr_ml            = &c370  ; Channel table - file PTR, mid-low byte (per channel).
+wksp_ch_ptr_ml               = &c370  ; Channel table - file PTR, mid-low byte (per channel).
 ; &c370 used as index base 10 times by &9c50, &9c93, &9e77, &9edf, &9fb8, &9fca, &a022, &a14d, &a318, &a39b
-wksp_ch_ptr_l             = &c37a  ; Channel table - file PTR, low byte (per channel).
+wksp_ch_ptr_l                = &c37a  ; Channel table - file PTR, low byte (per channel).
 ; &c37a used as index base 10 times by &9c4b, &9c8e, &9e7f, &9efe, &9fab, &9fde, &a01c, &a14a, &a30f, &a38f
-wksp_ch_alloc_pad         = &c383  ; Channel table - allocated size, padding / first byte (per channel).
+wksp_ch_alloc_pad            = &c383  ; Channel table - allocated size, padding / first byte (per channel).
 ; &c383 used as index base 1 time by &9bf1
-wksp_ch_alloc_h           = &c384  ; Channel table - allocated size, high byte (per channel).
+wksp_ch_alloc_h              = &c384  ; Channel table - allocated size, high byte (per channel).
 ; &c384 used as index base 2 times by &9ffa, &a118
-wksp_ch_alloc_mh          = &c38e  ; Channel table - allocated size, mid-high byte (per channel).
+wksp_ch_alloc_mh             = &c38e  ; Channel table - allocated size, mid-high byte (per channel).
 ; &c38e used as index base 2 times by &9ff4, &a112
-wksp_ch_alloc_ml          = &c398  ; Channel table - allocated size, mid-low byte (per channel).
+wksp_ch_alloc_ml             = &c398  ; Channel table - allocated size, mid-low byte (per channel).
 ; &c398 used as index base 2 times by &9fee, &a10c
-wksp_ch_alloc_l           = &c3a2  ; Channel table - allocated size, low byte (per channel).
+wksp_ch_alloc_l              = &c3a2  ; Channel table - allocated size, low byte (per channel).
 ; &c3a2 used as index base 1 time by &a106
-wksp_ch_flags             = &c3ac  ; Channel table - per-channel flags (open mode, modified, etc.).
+wksp_ch_flags                = &c3ac  ; Channel table - per-channel flags (open mode, modified, etc.).
 ; &c3ac used as index base 17 times by &9809, &9c6c, &9e5c, &9e9f, &9ea4, &9ec7, &9ece, &9f7b, &a00e, &a014, &a072, &a0a9, &a159, &a176, &a19c, &a19f, &a1b1
-wksp_ch_start_sec_h       = &c3b6  ; Channel table - file's start sector, high byte (per channel).
+wksp_ch_start_sec_h          = &c3b6  ; Channel table - file's start sector, high byte (per channel).
 ; &c3b6 used as index base 11 times by &980e, &9eee, &9f24, &9f63, &a0ae, &a12d, &a1b6, &a2c2, &a3e2, &a492, &a4f2
-wksp_ch_start_sec_mh      = &c3c0  ; Channel table - file's start sector, mid-high byte (per channel).
+wksp_ch_start_sec_mh         = &c3c0  ; Channel table - file's start sector, mid-high byte (per channel).
 ; &c3c0 used as index base 6 times by &9ee5, &9f5d, &a124, &a3da, &a48a, &a4e9
-wksp_ch_start_sec_ml      = &c3ca  ; Channel table - file's start sector, mid-low byte (per channel).
+wksp_ch_start_sec_ml         = &c3ca  ; Channel table - file's start sector, mid-low byte (per channel).
 ; &c3ca used as index base 6 times by &9edc, &9f57, &a11e, &a3d2, &a482, &a4e0
-wksp_ch_dir_sec_h         = &c3d4  ; Channel table - parent-directory sector, high byte (per channel).
+wksp_ch_dir_sec_h            = &c3d4  ; Channel table - parent-directory sector, high byte (per channel).
 ; &c3d4 used as index base 3 times by &9f38, &a0c8, &a145
-wksp_ch_dir_sec_mh        = &c3de  ; Channel table - parent-directory sector, mid-high byte (per channel).
+wksp_ch_dir_sec_mh           = &c3de  ; Channel table - parent-directory sector, mid-high byte (per channel).
 ; &c3de used as index base 3 times by &9f32, &a0c0, &a13f
-wksp_ch_dir_sec_ml        = &c3e8  ; Channel table - parent-directory sector, mid-low byte (per channel).
+wksp_ch_dir_sec_ml           = &c3e8  ; Channel table - parent-directory sector, mid-low byte (per channel).
 ; &c3e8 used as index base 3 times by &9f2c, &a0b8, &a139
-wksp_ch_seq_num           = &c3f2  ; Channel table - directory sequence number when the file was opened, for staleness checks (per channel).
+wksp_ch_seq_num              = &c3f2  ; Channel table - directory sequence number when the file was opened, for staleness checks (per channel).
 ; &c3f2 used as index base 3 times by &9f85, &a0d4, &a133
-dir_buffer                = &c400  ; Directory buffer (&C400-&C8FF, five sectors). Holds the currently loaded directory - a header, up to 47 26-byte entries, and a footer. This is the start of the header.
+dir_buffer                   = &c400  ; Directory buffer (&C400-&C8FF, five sectors). Holds the currently loaded directory - a header, up to 47 26-byte entries, and a footer. This is the start of the header.
 ; &c400 used as index base 2 times by &8475, &9b40
-dir_first_entry           = &c405  ; First 26-byte directory entry (offset &05 into the buffer, just past the header).
-dir_last_entry_area       = &c8b1  ; End of the directory entry area; the entry list is searched up to this limit when looking for a free slot.
-dir_name                  = &c8cc  ; Directory's own name, stored in the footer.
+dir_first_entry              = &c405  ; First 26-byte directory entry (offset &05 into the buffer, just past the header).
+dir_last_entry_area          = &c8b1  ; End of the directory entry area; the entry list is searched up to this limit when looking for a free slot.
+dir_name                     = &c8cc  ; Directory's own name, stored in the footer.
 ; &c8cc used as index base 3 times by &8efa, &9a69, &9acd
-dir_parent_sector         = &c8d6  ; Sector address of this directory's parent (3 bytes), stored in the footer.
-dir_title                 = &c8d9  ; Directory title string, stored in the footer.
+dir_parent_sector            = &c8d6  ; Sector address of this directory's parent (3 bytes), stored in the footer.
+dir_title                    = &c8d9  ; Directory title string, stored in the footer.
 ; &c8d9 used as index base 2 times by &a595, &a5a9
-dir_master_sequence       = &c8fa  ; Master sequence number in the footer, bumped on each change to detect concurrent updates.
+dir_master_sequence          = &c8fa  ; Master sequence number in the footer, bumped on each change to detect concurrent updates.
 ; &c8fa referenced 4 times by &8cf5, &94f0, &9b3d, &a618; also used as index base 1 time by &9b45
-dir_identity_string       = &c8fb  ; Footer identity string ('Hugo'); must match the header's copy to validate the directory.
-lce00                     = &ce00
+dir_identity_string          = &c8fb  ; Footer identity string ('Hugo'); must match the header's copy to validate the directory.
+lce00                        = &ce00
 ; &ce00 referenced 11 times by &ab77, &abe7, &ac56, &ad01, &ad19, &ad4b, &ad87, &adfc, &ae04, &ae41, &af23; also used as index base 4 times by &948a, &ac3b, &ac43, &b897
-lce01                     = &ce01
+lce01                        = &ce01
 ; &ce01 referenced 5 times by &ab7c, &abec, &ad20, &ae0b, &ae70; also used as index base 4 times by &ac5b, &acad, &af16, &af27
-lce02                     = &ce02
+lce02                        = &ce02
 ; &ce02 referenced 3 times by &abe2, &ae10, &ae81; also used as index base 2 times by &acb2, &af2c
-lce03                     = &ce03
+lce03                        = &ce03
 ; &ce03 referenced 2 times by &abf1, &ae7b
-lce04                     = &ce04
+lce04                        = &ce04
 ; &ce04 referenced 1 time by &ae86
-lce10                     = &ce10
+lce10                        = &ce10
 ; &ce10 referenced 2 times by &ae2f, &ae47
-lce11                     = &ce11
+lce11                        = &ce11
 ; &ce11 referenced 3 times by &ae8a, &ae90, &ae96
-acccon                    = &fe34
+acccon                       = &fe34
 ; &fe34 referenced 10 times by &8051, &8059, &806a, &806f, &b02a, &b038, &b041, &b065, &b073, &b1df
-user_via_orb_irb          = &fe60
+user_via_orb_irb             = &fe60
 ; &fe60 referenced 6 times by &b537, &b568, &b60a, &b662, &b66b, &b681
-user_via_ddrb             = &fe62
+user_via_ddrb                = &fe62
 ; &fe62 referenced 1 time by &afb2
-user_via_acr              = &fe6b
+user_via_acr                 = &fe6b
 ; &fe6b referenced 2 times by &afa3, &afa8
-user_via_pcr              = &fe6c
+user_via_pcr                 = &fe6c
 ; &fe6c referenced 2 times by &af9b, &afa0
-user_via_ifr              = &fe6d
+user_via_ifr                 = &fe6d
 ; &fe6d referenced 1 time by &b553
-user_via_ier              = &fe6e
+user_via_ier                 = &fe6e
 ; &fe6e referenced 5 times by &af44, &afad, &aff4, &affe, &b550
-scsi_data                 = &fe80  ; AIV SCSI adapter data register (MODEM0). A read returns the SCSI data bus, inverted by the adapter to positive logic. A write drives the data bus without inversion, so VFS inverts each byte itself (EOR #&FF) before writing it, to meet the bus's active-low convention.
+scsi_data                    = &fe80  ; AIV SCSI adapter data register (MODEM0). A read returns the SCSI data bus, inverted by the adapter to positive logic. A write drives the data bus without inversion, so VFS inverts each byte itself (EOR #&FF) before writing it, to meet the bus's active-low convention.
 ; &fe80 referenced 21 times by &8096, &8132, &8137, &814b, &8150, &815e, &816d, &8197, &81a4, &81e8, &81fd, &8227, &8245, &824b, &82fe, &89a8, &8f51, &8f59, &9d19, &9d1f, &9e0a
-scsi_status               = &fe81  ; AIV SCSI adapter status register (MODEM1). Bit 0 MSG, bit 1 BSY, bit 5 REQ, bit 6 I/O and bit 7 C/D, all positive logic; bit 4 is the adapter's interrupt flag, which on this board reads active-low. VFS reads it twice until two reads agree, because the lines can change while the bus is being sampled.
+scsi_status                  = &fe81  ; AIV SCSI adapter status register (MODEM1). Bit 0 MSG, bit 1 BSY, bit 5 REQ, bit 6 I/O and bit 7 C/D, all positive logic; bit 4 is the adapter's interrupt flag, which on this board reads active-low. VFS reads it twice until two reads agree, because the lines can change while the bus is being sampled.
 ; &fe81 referenced 2 times by &8075, &807a
-scsi_select               = &fe82  ; AIV SCSI adapter select register (MODEM2). A write asserts SEL to begin the selection phase.
+scsi_select                  = &fe82  ; AIV SCSI adapter select register (MODEM2). A write asserts SEL to begin the selection phase.
 ; &fe82 referenced 1 time by &8099
-scsi_irq_enable           = &fe83  ; AIV SCSI adapter interrupt-enable register (MODEM3). Bit 0 of the value written enables or disables the adapter's interrupt.
+scsi_irq_enable              = &fe83  ; AIV SCSI adapter interrupt-enable register (MODEM3). Bit 0 of the value written enables or disables the adapter's interrupt.
 ; &fe83 referenced 2 times by &8f56, &9d12
-tube_data_register_3      = &fee5  ; Tube FIFO register 3 data port. When a second processor is attached, ADFS streams file data through Tube R3 rather than moving it through host memory.
+tube_data_register_3         = &fee5  ; Tube FIFO register 3 data port. When a second processor is attached, ADFS streams file data through Tube R3 rather than moving it through host memory.
 ; &fee5 referenced 8 times by &8146, &8153, &81e3, &8200, &89b6, &a54d, &a6dc, &a6e1
-lff4e                     = &ff4e
+mos_ext_vector_irq1v         = &ff06
+mos_ext_vector_bytev         = &ff0f
+lff4e                        = &ff4e
 ; &ff4e referenced 1 time by &b507
-lffb7                     = &ffb7
+mos_default_vector_table_ptr = &ffb7
 ; &ffb7 referenced 1 time by &937e
-lffb8                     = &ffb8
+lffb8                        = &ffb8
 ; &ffb8 referenced 1 time by &9383
-gsinit                    = &ffc2
+gsinit                       = &ffc2
 ; &ffc2 referenced 1 time by &ac2f
-gsread                    = &ffc5
+gsread                       = &ffc5
 ; &ffc5 referenced 1 time by &ac36
-osargs                    = &ffda
+osargs                       = &ffda
 ; &ffda referenced 1 time by &946f
-osasci                    = &ffe3
+osasci                       = &ffe3
 ; &ffe3 referenced 1 time by &9741
-osbyte                    = &fff4
+osbyte                       = &fff4
 ; &fff4 referenced 14 times by &8281, &8487, &8dc4, &907e, &908c, &9164, &91f2, &937b, &939f, &973a, &9748, &a77d, &b6ba, &b6c3
-oscli                     = &fff7
+oscli                        = &fff7
 ; &fff7 referenced 3 times by &8494, &92c7, &9a09
 
 cpu 1
@@ -4273,7 +4275,7 @@ l8f82 = str_boot_exec+11
 ; to *CONFIGURE alone). An unrecognised keyword passes the call on.
 .service_configure
     phx                                                               ; 8fe3: da          .        ; Save ROM number
-    sty l00a8                                                         ; 8fe4: 84 a8       ..       ; Save the text offset
+    sty zp_tmp_ptr                                                    ; 8fe4: 84 a8       ..       ; Save the text offset
     phy                                                               ; 8fe6: 5a          Z        ; Save Y
     lda (os_text_ptr),y                                               ; 8fe7: b1 f2       ..       ; First character of the keyword
     cmp #&0d                                                          ; 8fe9: c9 0d       ..       ; Nothing after *CONFIGURE?
@@ -4348,7 +4350,7 @@ l8f82 = str_boot_exec+11
     ldx #0                                                            ; 9038: a2 00       ..       ; X=0: "VFSDir"
 ; &903a referenced 3 times by &906c, &9070, &9074
 .match_config_from_x
-    ldy l00a8                                                         ; 903a: a4 a8       ..       ; Start of the keyword in the text
+    ldy zp_tmp_ptr                                                    ; 903a: a4 a8       ..       ; Start of the keyword in the text
 ; &903c referenced 1 time by &905f
 .match_config_char_loop
     lda str_config_keywords,x                                         ; 903c: bd 8f 90    ...      ; Keyword character
@@ -4455,7 +4457,7 @@ l8f82 = str_boot_exec+11
 ; &90b8 referenced 1 time by &90b1
 .status_with_keyword
     phx                                                               ; 90b8: da          .        ; Save ROM number
-    sty l00a8                                                         ; 90b9: 84 a8       ..       ; Save the text offset
+    sty zp_tmp_ptr                                                    ; 90b9: 84 a8       ..       ; Save the text offset
     phy                                                               ; 90bb: 5a          Z        ; Save Y
     jsr match_config_keyword                                          ; 90bc: 20 38 90     8.      ; "VFSDir"?
     beq status_show_dir                                               ; 90bf: f0 14       ..       ; Yes: show the directory option
@@ -4954,96 +4956,113 @@ l9342 = l933b+7
     ply                                                               ; 935e: 7a          z        ; Restore Y
     lda #&26 ; '&'                                                    ; 935f: a9 26       .&       ; A=&26: pass the call on
     bra return_with_rom_number                                        ; 9361: 80 d4       ..       ; Return with X=ROM number
+; ***************************************************************************************
+; Service &27: reset
+;
+; Initialise the pointer and videodisc state and take over BYTEV, and IRQ1V if no other
+; ROM has it.
+;
+; BYTEV is pointed at its MOS extended-vector entry (&FF0F) and the extended vector at
+; bytev_handler in this ROM; the previous BYTEV and extended-vector contents are saved.
+; IRQ1V is claimed only if it still holds the MOS default, compared against the default
+; vector table whose address the MOS keeps at &FFB7: then IRQ1V is pointed at a four-byte
+; stub built at &0D99 (JSR &FF06 : RTI), which enters irq1v_handler through the IRQ1V
+; extended vector, and the old IRQ1V is saved for the handler to chain to. If IRQ1V was
+; already changed, irq1v_in_use is left nonzero and *POINTER later refuses with "IRQ
+; already indirected".
+;
+; On that path the PHP at the start is never matched by a PLP, so the final RTS takes the
+; saved flags as part of the return address.
 .service_27
     php                                                               ; 9363: 08          .        ; Save the interrupt state
     sei                                                               ; 9364: 78          x        ; Disable interrupts
-    stz l0d95                                                         ; 9365: 9c 95 0d    ...   
+    stz l0d95                                                         ; 9365: 9c 95 0d    ...      ; Clear pointer driver state
     stz l0d96                                                         ; 9368: 9c 96 0d    ...   
     stz l0d92                                                         ; 936b: 9c 92 0d    ...   
     lda #&ff                                                          ; 936e: a9 ff       ..    
     sta l0d94                                                         ; 9370: 8d 94 0d    ...   
-    jsr sub_cb228                                                     ; 9373: 20 28 b2     (.   
-    lda #osbyte_increment_polling_semaphore                           ; 9376: a9 16       ..    
-    sta l0923                                                         ; 9378: 8d 23 09    .#.   
-    jsr osbyte                                                        ; 937b: 20 f4 ff     ..      ; Electron and Master: Increment polling semaphore
-    lda lffb7                                                         ; 937e: ad b7 ff    ...   
-    sta l00a8                                                         ; 9381: 85 a8       ..    
+    jsr sub_cb228                                                     ; 9373: 20 28 b2     (.      ; Reset the pointer driver
+    lda #osbyte_increment_polling_semaphore                           ; 9376: a9 16       ..       ; OSBYTE &16: increment the polling semaphore
+    sta irq1v_in_use                                                  ; 9378: 8d 23 09    .#.      ; Nonzero: assume IRQ1V is taken
+    jsr osbyte                                                        ; 937b: 20 f4 ff     ..      ; Enable service &15 polling calls  Electron and Master: Increment polling semaphore
+    lda mos_default_vector_table_ptr                                  ; 937e: ad b7 ff    ...      ; Address of the MOS default vector table
+    sta zp_tmp_ptr                                                    ; 9381: 85 a8       ..    
     lda lffb8                                                         ; 9383: ad b8 ff    ...   
     sta l00a9                                                         ; 9386: 85 a9       ..    
-    ldy #5                                                            ; 9388: a0 05       ..    
+    ldy #5                                                            ; 9388: a0 05       ..       ; Y=5: compare the IRQ1V entry (offsets 5,4)
 ; &938a referenced 1 time by &9394
 .loop_c938a
-    lda (l00a8),y                                                     ; 938a: b1 a8       ..    
-    cmp userv,y                                                       ; 938c: d9 00 02    ...   
-    bne c9399                                                         ; 938f: d0 08       ..    
-    dey                                                               ; 9391: 88          .     
-    cpy #3                                                            ; 9392: c0 03       ..    
-    bne loop_c938a                                                    ; 9394: d0 f4       ..    
-    stz l0923                                                         ; 9396: 9c 23 09    .#.   
+    lda (zp_tmp_ptr),y                                                ; 938a: b1 a8       ..       ; Default value
+    cmp userv,y                                                       ; 938c: d9 00 02    ...      ; Current value
+    bne c9399                                                         ; 938f: d0 08       ..       ; Different: IRQ1V already claimed
+    dey                                                               ; 9391: 88          .        ; Next byte
+    cpy #3                                                            ; 9392: c0 03       ..       ; Both bytes?
+    bne loop_c938a                                                    ; 9394: d0 f4       ..       ; No: loop
+    stz irq1v_in_use                                                  ; 9396: 9c 23 09    .#.      ; IRQ1V is free
 ; &9399 referenced 1 time by &938f
 .c9399
-    lda #osbyte_read_rom_ptr_table_low                                ; 9399: a9 a8       ..    
+    lda #osbyte_read_rom_ptr_table_low                                ; 9399: a9 a8       ..       ; OSBYTE &A8: extended vector table address
     ldx #0                                                            ; 939b: a2 00       ..    
     ldy #&ff                                                          ; 939d: a0 ff       ..    
-    jsr osbyte                                                        ; 939f: 20 f4 ff     ..      ; Read low byte of ROM pointer table address
-    stx l00a8                                                         ; 93a2: 86 a8       ..    
+    jsr osbyte                                                        ; 939f: 20 f4 ff     ..      ; Read it  Read low byte of ROM pointer table address
+    stx zp_tmp_ptr                                                    ; 93a2: 86 a8       ..       ; Into (zp_tmp_ptr)
     sty l00a9                                                         ; 93a4: 84 a9       ..    
-    stx l091b                                                         ; 93a6: 8e 1b 09    ...   
+    stx ext_vector_table_ptr                                          ; 93a6: 8e 1b 09    ...      ; and keep it
     sty l091c                                                         ; 93a9: 8c 1c 09    ...   
-    lda bytev                                                         ; 93ac: ad 0a 02    ...   
-    sta l0d97                                                         ; 93af: 8d 97 0d    ...   
+    lda bytev                                                         ; 93ac: ad 0a 02    ...      ; Current BYTEV
+    sta saved_bytev                                                   ; 93af: 8d 97 0d    ...      ; Save it
     lda bytev + 1                                                     ; 93b2: ad 0b 02    ...   
     sta l0d98                                                         ; 93b5: 8d 98 0d    ...   
-    ldy #&0f                                                          ; 93b8: a0 0f       ..    
-    sty bytev                                                         ; 93ba: 8c 0a 02    ...   
-    ldx #&ff                                                          ; 93bd: a2 ff       ..    
+    ldy #<(mos_ext_vector_bytev)                                      ; 93b8: a0 0f       ..       ; Y=&0F: BYTEV's extended-vector offset
+    sty bytev                                                         ; 93ba: 8c 0a 02    ...      ; BYTEV = &FF0F
+    ldx #>(mos_ext_vector_bytev)                                      ; 93bd: a2 ff       ..    
     stx bytev + 1                                                     ; 93bf: 8e 0b 02    ...   
-    lda (l00a8),y                                                     ; 93c2: b1 a8       ..    
-    sta l091d                                                         ; 93c4: 8d 1d 09    ...   
-    lda #&b6                                                          ; 93c7: a9 b6       ..    
-    sta (l00a8),y                                                     ; 93c9: 91 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; 93c2: b1 a8       ..       ; Old extended BYTEV address low
+    sta saved_bytev_ext                                               ; 93c4: 8d 1d 09    ...      ; Save it
+    lda #<(bytev_handler)                                             ; 93c7: a9 b6       ..       ; New: bytev_handler low
+    sta (zp_tmp_ptr),y                                                ; 93c9: 91 a8       ..       ; Install it
     iny                                                               ; 93cb: c8          .     
-    lda (l00a8),y                                                     ; 93cc: b1 a8       ..    
-    sta l091e                                                         ; 93ce: 8d 1e 09    ...   
-    lda #&b4                                                          ; 93d1: a9 b4       ..    
-    sta (l00a8),y                                                     ; 93d3: 91 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; 93cc: b1 a8       ..       ; Old address high
+    sta l091e                                                         ; 93ce: 8d 1e 09    ...      ; Save it
+    lda #>(bytev_handler)                                             ; 93d1: a9 b4       ..       ; bytev_handler high
+    sta (zp_tmp_ptr),y                                                ; 93d3: 91 a8       ..       ; Install it
     iny                                                               ; 93d5: c8          .     
-    lda (l00a8),y                                                     ; 93d6: b1 a8       ..    
-    sta l091f                                                         ; 93d8: 8d 1f 09    ...   
-    lda romsel_copy                                                   ; 93db: a5 f4       ..    
-    sta (l00a8),y                                                     ; 93dd: 91 a8       ..    
-    lda l0923                                                         ; 93df: ad 23 09    .#.   
-    bne c9420                                                         ; 93e2: d0 3c       .<    
-    lda irq1v                                                         ; 93e4: ad 04 02    ...   
-    sta l0d9d                                                         ; 93e7: 8d 9d 0d    ...   
+    lda (zp_tmp_ptr),y                                                ; 93d6: b1 a8       ..       ; Old ROM number
+    sta l091f                                                         ; 93d8: 8d 1f 09    ...      ; Save it
+    lda romsel_copy                                                   ; 93db: a5 f4       ..       ; Our ROM number
+    sta (zp_tmp_ptr),y                                                ; 93dd: 91 a8       ..       ; Install it
+    lda irq1v_in_use                                                  ; 93df: ad 23 09    .#.      ; IRQ1V free?
+    bne c9420                                                         ; 93e2: d0 3c       .<       ; No: leave it alone
+    lda irq1v                                                         ; 93e4: ad 04 02    ...      ; Current IRQ1V
+    sta saved_irq1v                                                   ; 93e7: 8d 9d 0d    ...      ; Save it
     lda irq1v + 1                                                     ; 93ea: ad 05 02    ...   
     sta l0d9e                                                         ; 93ed: 8d 9e 0d    ...   
-    lda #&20 ; ' '                                                    ; 93f0: a9 20       .     
-    sta l0d99                                                         ; 93f2: 8d 99 0d    ...   
-    ldy #6                                                            ; 93f5: a0 06       ..    
+    lda #&20 ; ' '                                                    ; 93f0: a9 20       .        ; Build the stub: JSR
+    sta irq1v_stub                                                    ; 93f2: 8d 99 0d    ...   
+    ldy #6                                                            ; 93f5: a0 06       ..       ; &FF06 (also Y=6: IRQ1V's offset)
     sty l0d9a                                                         ; 93f7: 8c 9a 0d    ...   
     lda #&ff                                                          ; 93fa: a9 ff       ..    
     sta l0d9b                                                         ; 93fc: 8d 9b 0d    ...   
-    lda #&40 ; '@'                                                    ; 93ff: a9 40       .@    
+    lda #&40 ; '@'                                                    ; 93ff: a9 40       .@       ; RTI
     sta l0d9c                                                         ; 9401: 8d 9c 0d    ...   
-    lda #&99                                                          ; 9404: a9 99       ..    
+    lda #<(irq1v_stub)                                                ; 9404: a9 99       ..       ; IRQ1V = irq1v_stub
     sta irq1v                                                         ; 9406: 8d 04 02    ...   
-    lda #&0d                                                          ; 9409: a9 0d       ..    
+    lda #>(irq1v_stub)                                                ; 9409: a9 0d       ..    
     sta irq1v + 1                                                     ; 940b: 8d 05 02    ...   
-    lda #&4f ; 'O'                                                    ; 940e: a9 4f       .O    
-    sta (l00a8),y                                                     ; 9410: 91 a8       ..    
+    lda #<(irq1v_handler)                                             ; 940e: a9 4f       .O       ; Extended IRQ1V: irq1v_handler low
+    sta (zp_tmp_ptr),y                                                ; 9410: 91 a8       ..    
     iny                                                               ; 9412: c8          .     
-    lda #&b5                                                          ; 9413: a9 b5       ..    
-    sta (l00a8),y                                                     ; 9415: 91 a8       ..    
+    lda #>(irq1v_handler)                                             ; 9413: a9 b5       ..       ; High
+    sta (zp_tmp_ptr),y                                                ; 9415: 91 a8       ..    
     iny                                                               ; 9417: c8          .     
-    lda romsel_copy                                                   ; 9418: a5 f4       ..    
-    sta (l00a8),y                                                     ; 941a: 91 a8       ..    
-    jsr sub_cb1e3                                                     ; 941c: 20 e3 b1     ..   
-    plp                                                               ; 941f: 28          (     
+    lda romsel_copy                                                   ; 9418: a5 f4       ..       ; Our ROM number
+    sta (zp_tmp_ptr),y                                                ; 941a: 91 a8       ..    
+    jsr sub_cb1e3                                                     ; 941c: 20 e3 b1     ..      ; Initialise the pointer
+    plp                                                               ; 941f: 28          (        ; Restore the interrupt state
 ; &9420 referenced 1 time by &93e2
 .c9420
-    lda #&27                                                          ; 9420: a9 27       .'    
-    jmp return_with_rom_number                                        ; 9422: 4c 37 93    L7.   
+    lda #&27                                                          ; 9420: a9 27       .'       ; A=&27: pass the call on
+    jmp return_with_rom_number                                        ; 9422: 4c 37 93    L7.      ; Return with X=ROM number
     phy                                                               ; 9425: 5a          Z     
     lda #&ff                                                          ; 9426: a9 ff       ..       ; Push &FF (no prefix flag)
     pha                                                               ; 9428: 48          H        ; Push default prefix flag (&FF)
@@ -8274,17 +8293,17 @@ l9847 = c9846+1
     tya                                                               ; a700: 98          .     
     clc                                                               ; a701: 18          .     
     adc os_text_ptr                                                   ; a702: 65 f2       e.    
-    sta l00a8                                                         ; a704: 85 a8       ..    
+    sta zp_tmp_ptr                                                    ; a704: 85 a8       ..    
     lda l00f3                                                         ; a706: a5 f3       ..    
     adc #0                                                            ; a708: 69 00       i.    
     sta l00a9                                                         ; a70a: 85 a9       ..    
     ldy #0                                                            ; a70c: a0 00       ..    
-    lda (l00a8),y                                                     ; a70e: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; a70e: b1 a8       ..    
     and #&df                                                          ; a710: 29 df       ).    
     cmp #&4c ; 'L'                                                    ; a712: c9 4c       .L    
     bne ca720                                                         ; a714: d0 0a       ..    
     iny                                                               ; a716: c8          .     
-    lda (l00a8),y                                                     ; a717: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; a717: b1 a8       ..    
     and #&df                                                          ; a719: 29 df       ).    
     cmp #&56 ; 'V'                                                    ; a71b: c9 56       .V    
     bne ca747                                                         ; a71d: d0 28       .(    
@@ -8295,11 +8314,11 @@ l9847 = c9846+1
     sty l00aa                                                         ; a722: 84 aa       ..    
 ; &a724 referenced 2 times by &a745, &a74e
 .ca724
-    lda (l00a8),y                                                     ; a724: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; a724: b1 a8       ..    
     and #&df                                                          ; a726: 29 df       ).    
     cmp tbl_pointer_commands,x                                        ; a728: dd 9c a7    ...   
     beq ca74c                                                         ; a72b: f0 1f       ..    
-    lda (l00a8),y                                                     ; a72d: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; a72d: b1 a8       ..    
     cmp #&2e ; '.'                                                    ; a72f: c9 2e       ..    
     beq ca750                                                         ; a731: f0 1d       ..    
     lda tbl_pointer_commands,x                                        ; a733: bd 9c a7    ...   
@@ -8335,7 +8354,7 @@ l9847 = c9846+1
 ; &a753 referenced 1 time by &a736
 .ca753
     dex                                                               ; a753: ca          .     
-    lda (l00a8),y                                                     ; a754: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; a754: b1 a8       ..    
     cmp #&20 ; ' '                                                    ; a756: c9 20       .     
     beq ca75e                                                         ; a758: f0 04       ..    
     cmp #&0d                                                          ; a75a: c9 0d       ..    
@@ -8348,10 +8367,10 @@ l9847 = c9846+1
     jsr cae59                                                         ; a764: 20 59 ae     Y.   
     tya                                                               ; a767: 98          .     
     clc                                                               ; a768: 18          .     
-    adc l00a8                                                         ; a769: 65 a8       e.    
-    sta l00a8                                                         ; a76b: 85 a8       ..    
+    adc zp_tmp_ptr                                                    ; a769: 65 a8       e.    
+    sta zp_tmp_ptr                                                    ; a76b: 85 a8       ..    
     bcc ca771                                                         ; a76d: 90 02       ..    
-    inc l00a8                                                         ; a76f: e6 a8       ..    
+    inc zp_tmp_ptr                                                    ; a76f: e6 a8       ..    
 ; &a771 referenced 1 time by &a76d
 .ca771
     lda tbl_pointer_commands,x                                        ; a771: bd 9c a7    ...   
@@ -8591,7 +8610,7 @@ la7d0 = la7c6+10
     jmp caddd                                                         ; abc4: 4c dd ad    L..   
 .star_vp
     jsr sub_cacba                                                     ; abc7: 20 ba ac     ..   
-    lda (l00a8),y                                                     ; abca: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; abca: b1 a8       ..    
     cmp #&30 ; '0'                                                    ; abcc: c9 30       .0    
     bcc cabdd                                                         ; abce: 90 0d       ..    
     cmp #&3a ; ':'                                                    ; abd0: c9 3a       .:    
@@ -8634,7 +8653,7 @@ la7d0 = la7c6+10
     lda #&35 ; '5'                                                    ; ac20: a9 35       .5    
     bne cabdd                                                         ; ac22: d0 b9       ..    
 .star_fcode
-    ldx l00a8                                                         ; ac24: a6 a8       ..    
+    ldx zp_tmp_ptr                                                    ; ac24: a6 a8       ..    
     stx os_text_ptr                                                   ; ac26: 86 f2       ..    
     ldy l00a9                                                         ; ac28: a4 a9       ..    
     sty l00f3                                                         ; ac2a: 84 f3       ..    
@@ -8665,7 +8684,7 @@ la7d0 = la7c6+10
     sta lce00                                                         ; ac56: 8d 00 ce    ...   
 ; &ac59 referenced 1 time by &ac6b
 .loop_cac59
-    lda (l00a8),y                                                     ; ac59: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ac59: b1 a8       ..    
     sta lce01,y                                                       ; ac5b: 99 01 ce    ...   
     cmp #&0d                                                          ; ac5e: c9 0d       ..    
     beq cac6d                                                         ; ac60: f0 0b       ..    
@@ -8680,7 +8699,7 @@ la7d0 = la7c6+10
     tya                                                               ; ac6d: 98          .     
     tax                                                               ; ac6e: aa          .     
     jsr cae59                                                         ; ac6f: 20 59 ae     Y.   
-    lda (l00a8),y                                                     ; ac72: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ac72: b1 a8       ..    
     cmp #&0d                                                          ; ac74: c9 0d       ..    
     bne cac7c                                                         ; ac76: d0 04       ..    
     lda #&53 ; 'S'                                                    ; ac78: a9 53       .S    
@@ -8688,7 +8707,7 @@ la7d0 = la7c6+10
 ; &ac7c referenced 1 time by &ac76
 .cac7c
     iny                                                               ; ac7c: c8          .     
-    lda (l00a8),y                                                     ; ac7d: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ac7d: b1 a8       ..    
     cmp #&20 ; ' '                                                    ; ac7f: c9 20       .     
     beq cac87                                                         ; ac81: f0 04       ..    
     cmp #&0d                                                          ; ac83: c9 0d       ..    
@@ -8696,7 +8715,7 @@ la7d0 = la7c6+10
 ; &ac87 referenced 1 time by &ac81
 .cac87
     dey                                                               ; ac87: 88          .     
-    lda (l00a8),y                                                     ; ac88: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ac88: b1 a8       ..    
     and #&df                                                          ; ac8a: 29 df       ).    
     cmp #&53 ; 'S'                                                    ; ac8c: c9 53       .S    
     beq cacad                                                         ; ac8e: f0 1d       ..    
@@ -8731,7 +8750,7 @@ la7d0 = la7c6+10
 ; &acc8 referenced 1 time by &acef
 .star_search
     jsr sub_cacba                                                     ; acc8: 20 ba ac     ..   
-    lda (l00a8),y                                                     ; accb: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; accb: b1 a8       ..    
     jsr sub_cadd4                                                     ; accd: 20 d4 ad     ..   
     lda #&52 ; 'R'                                                    ; acd0: a9 52       .R    
     jsr sub_caef7                                                     ; acd2: 20 f7 ae     ..   
@@ -8740,7 +8759,7 @@ la7d0 = la7c6+10
     jmp cab7f                                                         ; acdb: 4c 7f ab    L..   
 .star_still
     jsr sub_cacba                                                     ; acde: 20 ba ac     ..   
-    lda (l00a8),y                                                     ; ace1: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ace1: b1 a8       ..    
     cmp #&0d                                                          ; ace3: c9 0d       ..    
     bne star_frame                                                    ; ace5: d0 03       ..    
     jmp star_step                                                     ; ace7: 4c 67 ad    Lg.   
@@ -8861,7 +8880,7 @@ la7d0 = la7c6+10
     sta l00af                                                         ; ada0: 85 af       ..    
 ; &ada2 referenced 1 time by &adcb
 .cada2
-    lda (l00a8),y                                                     ; ada2: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ada2: b1 a8       ..    
     cmp l00ae                                                         ; ada4: c5 ae       ..    
     beq cadce                                                         ; ada6: f0 26       .&    
     cmp #&20 ; ' '                                                    ; ada8: c9 20       .     
@@ -8962,7 +8981,7 @@ la7d0 = la7c6+10
     jmp cab77                                                         ; ae56: 4c 77 ab    Lw.   
 ; &ae59 referenced 12 times by &a764, &ac6f, &adce, &ae64, &aef4, &aef8, &af6f, &afdd, &b717, &b7a5, &b7d6, &b86a
 .cae59
-    lda (l00a8),y                                                     ; ae59: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ae59: b1 a8       ..    
     cmp #&2c ; ','                                                    ; ae5b: c9 2c       .,    
     beq cae63                                                         ; ae5d: f0 04       ..    
     cmp #&20 ; ' '                                                    ; ae5f: c9 20       .     
@@ -9012,7 +9031,7 @@ la7d0 = la7c6+10
     jmp cacff                                                         ; ae9f: 4c ff ac    L..   
 .star_play
     jsr sub_cacba                                                     ; aea2: 20 ba ac     ..   
-    lda (l00a8),y                                                     ; aea5: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; aea5: b1 a8       ..    
     cmp #&0d                                                          ; aea7: c9 0d       ..    
     beq loop_cae9a                                                    ; aea9: f0 ef       ..    
     jsr sub_caf33                                                     ; aeab: 20 33 af     3.   
@@ -9046,7 +9065,7 @@ la7d0 = la7c6+10
     jmp cab77                                                         ; aee2: 4c 77 ab    Lw.   
 ; &aee5 referenced 3 times by &aeb7, &aed6, &aef2
 .caee5
-    lda (l00a8),y                                                     ; aee5: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; aee5: b1 a8       ..    
     iny                                                               ; aee7: c8          .     
     cmp #&20 ; ' '                                                    ; aee8: c9 20       .     
     beq caef4                                                         ; aeea: f0 08       ..    
@@ -9063,7 +9082,7 @@ la7d0 = la7c6+10
     jsr cae59                                                         ; aef8: 20 59 ae     Y.   
 ; &aefb referenced 1 time by &af00
 .loop_caefb
-    lda (l00a8),y                                                     ; aefb: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; aefb: b1 a8       ..    
     iny                                                               ; aefd: c8          .     
     cmp #&30 ; '0'                                                    ; aefe: c9 30       .0    
     beq loop_caefb                                                    ; af00: f0 f9       ..    
@@ -9071,7 +9090,7 @@ la7d0 = la7c6+10
     ldx #0                                                            ; af03: a2 00       ..    
 ; &af05 referenced 1 time by &af1f
 .loop_caf05
-    lda (l00a8),y                                                     ; af05: b1 a8       ..       ; Read command byte
+    lda (zp_tmp_ptr),y                                                ; af05: b1 a8       ..       ; Read command byte
     cmp #&0d                                                          ; af07: c9 0d       ..       ; Command 8 (read)?
     beq caf21                                                         ; af09: f0 16       ..       ; Yes, valid command
     cmp #&20 ; ' '                                                    ; af0b: c9 20       .        ; Command &0A (write)?
@@ -9126,7 +9145,7 @@ la7d0 = la7c6+10
 .star_trackerball
     jsr sub_cacba                                                     ; af6c: 20 ba ac     ..   
     jsr cae59                                                         ; af6f: 20 59 ae     Y.   
-    lda (l00a8),y                                                     ; af72: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; af72: b1 a8       ..    
     cmp #&0d                                                          ; af74: c9 0d       ..    
     beq caf84                                                         ; af76: f0 0c       ..    
     jsr sub_cb704                                                     ; af78: 20 04 b7     ..   
@@ -9140,7 +9159,7 @@ la7d0 = la7c6+10
 .caf84
     ldx l0d92                                                         ; af84: ae 92 0d    ...   
     bne return_45                                                     ; af87: d0 c4       ..    
-    lda l0923                                                         ; af89: ad 23 09    .#.   
+    lda irq1v_in_use                                                  ; af89: ad 23 09    .#.   
     bne loop_caf4e                                                    ; af8c: d0 c0       ..    
     stx l090d                                                         ; af8e: 8e 0d 09    ...   
     stx l0909                                                         ; af91: 8e 09 09    ...   
@@ -9176,7 +9195,7 @@ la7d0 = la7c6+10
 .star_pointer
     jsr sub_cacba                                                     ; afda: 20 ba ac     ..   
     jsr cae59                                                         ; afdd: 20 59 ae     Y.   
-    lda (l00a8),y                                                     ; afe0: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; afe0: b1 a8       ..    
     cmp #&0d                                                          ; afe2: c9 0d       ..    
     bne cafea                                                         ; afe4: d0 04       ..    
     lda #1                                                            ; afe6: a9 01       ..    
@@ -9945,7 +9964,7 @@ la7d0 = la7c6+10
     cmp #&ff                                                          ; b4be: c9 ff       ..    
     beq cb4c6                                                         ; b4c0: f0 04       ..    
     pla                                                               ; b4c2: 68          h     
-    jmp (l0d97)                                                       ; b4c3: 6c 97 0d    l..   
+    jmp (saved_bytev)                                                 ; b4c3: 6c 97 0d    l..   
 ; &b4c6 referenced 1 time by &b4c0
 .cb4c6
     php                                                               ; b4c6: 08          .     
@@ -9955,7 +9974,7 @@ la7d0 = la7c6+10
     ldx #3                                                            ; b4ca: a2 03       ..    
 ; &b4cc referenced 1 time by &b4d0
 .loop_cb4cc
-    lda l00a8,x                                                       ; b4cc: b5 a8       ..    
+    lda zp_tmp_ptr,x                                                  ; b4cc: b5 a8       ..    
     pha                                                               ; b4ce: 48          H     
     dex                                                               ; b4cf: ca          .     
     bpl loop_cb4cc                                                    ; b4d0: 10 fa       ..    
@@ -9969,7 +9988,7 @@ la7d0 = la7c6+10
     lda (l00aa),y                                                     ; b4e0: b1 aa       ..    
     clc                                                               ; b4e2: 18          .     
     adc #&4e ; 'N'                                                    ; b4e3: 69 4e       iN    
-    sta l00a8                                                         ; b4e5: 85 a8       ..    
+    sta zp_tmp_ptr                                                    ; b4e5: 85 a8       ..    
     iny                                                               ; b4e7: c8          .     
     lda (l00aa),y                                                     ; b4e8: b1 aa       ..    
     sta l00a9                                                         ; b4ea: 85 a9       ..    
@@ -9979,14 +9998,14 @@ la7d0 = la7c6+10
 ; &b4f2 referenced 1 time by &b4f7
 .loop_cb4f2
     lda (l00aa),y                                                     ; b4f2: b1 aa       ..    
-    sta (l00a8),y                                                     ; b4f4: 91 a8       ..    
+    sta (zp_tmp_ptr),y                                                ; b4f4: 91 a8       ..    
     dey                                                               ; b4f6: 88          .     
     bpl loop_cb4f2                                                    ; b4f7: 10 f9       ..    
     ldx #0                                                            ; b4f9: a2 00       ..    
 ; &b4fb referenced 1 time by &b501
 .loop_cb4fb
     pla                                                               ; b4fb: 68          h     
-    sta l00a8,x                                                       ; b4fc: 95 a8       ..    
+    sta zp_tmp_ptr,x                                                  ; b4fc: 95 a8       ..    
     inx                                                               ; b4fe: e8          .     
     cpx #4                                                            ; b4ff: e0 04       ..    
     bne loop_cb4fb                                                    ; b501: d0 f8       ..    
@@ -10055,7 +10074,7 @@ la7d0 = la7c6+10
     pha                                                               ; b55f: 48          H     
     php                                                               ; b560: 08          .     
     lda l00fc                                                         ; b561: a5 fc       ..    
-    jmp (l0d9d)                                                       ; b563: 6c 9d 0d    l..   
+    jmp (saved_irq1v)                                                 ; b563: 6c 9d 0d    l..   
     rts                                                               ; b566: 60          `     
 ; &b567 referenced 1 time by &b558
 .cb567
@@ -10335,7 +10354,7 @@ la7d0 = la7c6+10
     jsr cae59                                                         ; b717: 20 59 ae     Y.   
 ; &b71a referenced 1 time by &b77a
 .loop_cb71a
-    lda (l00a8),y                                                     ; b71a: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; b71a: b1 a8       ..    
     cmp #&20 ; ' '                                                    ; b71c: c9 20       .     
     beq cb77f                                                         ; b71e: f0 5f       ._    
     cmp #&2c ; ','                                                    ; b720: c9 2c       .,    
@@ -10366,7 +10385,7 @@ la7d0 = la7c6+10
     asl l093b                                                         ; b75c: 0e 3b 09    .;.   
     rol l093c                                                         ; b75f: 2e 3c 09    .<.   
     bcs cb77c                                                         ; b762: b0 18       ..    
-    lda (l00a8),y                                                     ; b764: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; b764: b1 a8       ..    
     and #&0f                                                          ; b766: 29 0f       ).    
     clc                                                               ; b768: 18          .     
     adc l093b                                                         ; b769: 6d 3b 09    m;.   
@@ -10476,15 +10495,15 @@ la7d0 = la7c6+10
     jmp cb7b9                                                         ; b807: 4c b9 b7    L..   
 ; &b80a referenced 1 time by &960c
 .sub_cb80a
-    stx l00a8                                                         ; b80a: 86 a8       ..    
+    stx zp_tmp_ptr                                                    ; b80a: 86 a8       ..    
     sty l00a9                                                         ; b80c: 84 a9       ..    
     ldy #0                                                            ; b80e: a0 00       ..    
-    lda (l00a8),y                                                     ; b810: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; b810: b1 a8       ..    
     and #&df                                                          ; b812: 29 df       ).    
     cmp #&4c ; 'L'                                                    ; b814: c9 4c       .L    
     bne cb822                                                         ; b816: d0 0a       ..    
     iny                                                               ; b818: c8          .     
-    lda (l00a8),y                                                     ; b819: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; b819: b1 a8       ..    
     and #&df                                                          ; b81b: 29 df       ).    
     cmp #&56 ; 'V'                                                    ; b81d: c9 56       .V    
     bne return_51                                                     ; b81f: d0 28       .(    
@@ -10495,11 +10514,11 @@ la7d0 = la7c6+10
     sty l00aa                                                         ; b824: 84 aa       ..    
 ; &b826 referenced 2 times by &b847, &b84c
 .cb826
-    lda (l00a8),y                                                     ; b826: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; b826: b1 a8       ..    
     and #&df                                                          ; b828: 29 df       ).    
     cmp tbl_video_commands,x                                          ; b82a: dd a9 b8    ...   
     beq cb84a                                                         ; b82d: f0 1b       ..    
-    lda (l00a8),y                                                     ; b82f: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; b82f: b1 a8       ..    
     cmp #&2e ; '.'                                                    ; b831: c9 2e       ..    
     beq cb84e                                                         ; b833: f0 19       ..    
     lda tbl_video_commands,x                                          ; b835: bd a9 b8    ...   
@@ -10529,7 +10548,7 @@ la7d0 = la7c6+10
 ; &b851 referenced 1 time by &b838
 .cb851
     dex                                                               ; b851: ca          .     
-    lda (l00a8),y                                                     ; b852: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; b852: b1 a8       ..    
     cmp #&20 ; ' '                                                    ; b854: c9 20       .     
     beq cb860                                                         ; b856: f0 08       ..    
     cmp #&22                                                          ; b858: c9 22       ."    
@@ -10548,10 +10567,10 @@ la7d0 = la7c6+10
 .cb86d
     tya                                                               ; b86d: 98          .     
     clc                                                               ; b86e: 18          .     
-    adc l00a8                                                         ; b86f: 65 a8       e.    
-    sta l00a8                                                         ; b871: 85 a8       ..    
+    adc zp_tmp_ptr                                                    ; b86f: 65 a8       e.    
+    sta zp_tmp_ptr                                                    ; b871: 85 a8       ..    
     bcc cb877                                                         ; b873: 90 02       ..    
-    inc l00a8                                                         ; b875: e6 a8       ..    
+    inc zp_tmp_ptr                                                    ; b875: e6 a8       ..    
 ; &b877 referenced 1 time by &b873
 .cb877
     lda tbl_video_commands,x                                          ; b877: bd a9 b8    ...   
@@ -10825,7 +10844,7 @@ save pydis_start, pydis_end
 
 ; Label references by decreasing frequency:
 ;     zp_entry_ptr_lo:                 78
-;     l00a8:                           55
+;     zp_tmp_ptr:                      55
 ;     zp_text_ptr_lo:                  46
 ;     wksp_current_drive:              40
 ;     zp_vfs_flags:                    34
@@ -11014,6 +11033,7 @@ save pydis_start, pydis_end
 ;     fsm_s1_boot_option:               4
 ;     fsm_sector_0 - 3:                 4
 ;     get_wksp_addr_ba:                 4
+;     irq1v_in_use:                     4
 ;     l0000:                            4
 ;     l0001:                            4
 ;     l0002:                            4
@@ -11021,7 +11041,6 @@ save pydis_start, pydis_end
 ;     l090c:                            4
 ;     l090d:                            4
 ;     l090e:                            4
-;     l0923:                            4
 ;     l0932:                            4
 ;     l0939:                            4
 ;     l093a:                            4
@@ -11251,9 +11270,7 @@ save pydis_start, pydis_end
 ;     l0933:                            2
 ;     l0937:                            2
 ;     l0938:                            2
-;     l0d97:                            2
 ;     l0d98:                            2
-;     l0d9d:                            2
 ;     l9342:                            2
 ;     lb6c7:                            2
 ;     lb98a:                            2
@@ -11323,6 +11340,8 @@ save pydis_start, pydis_end
 ;     save_and_flush_after_transfer:    2
 ;     save_byte_count_for_write:        2
 ;     save_workspace_checksum:          2
+;     saved_bytev:                      2
+;     saved_irq1v:                      2
 ;     scsi_irq_enable:                  2
 ;     scsi_status:                      2
 ;     search_dir_for_channel:           2
@@ -11693,6 +11712,7 @@ save pydis_start, pydis_end
 ;     execute_loaded_file:              1
 ;     execute_osword_disc_op:           1
 ;     expect_separator:                 1
+;     ext_vector_table_ptr:             1
 ;     extract_entry_access_loop:        1
 ;     filev:                            1
 ;     find_default_library:             1
@@ -11717,14 +11737,12 @@ save pydis_start, pydis_end
 ;     increment_ptr_mid_bytes:          1
 ;     init_private_workspace:           1
 ;     invalidate_sectors_loop:          1
+;     irq1v_stub:                       1
 ;     l00ad:                            1
-;     l091b:                            1
 ;     l091c:                            1
-;     l091d:                            1
 ;     l091e:                            1
 ;     l091f:                            1
 ;     l0d96:                            1
-;     l0d99:                            1
 ;     l0d9a:                            1
 ;     l0d9b:                            1
 ;     l0d9c:                            1
@@ -11751,7 +11769,6 @@ save pydis_start, pydis_end
 ;     lb9a4:                            1
 ;     lce04:                            1
 ;     lff4e:                            1
-;     lffb7:                            1
 ;     lffb8:                            1
 ;     load_dir_and_list_entries:        1
 ;     load_file_to_memory:              1
@@ -11806,6 +11823,7 @@ save pydis_start, pydis_end
 ;     match_config_char_loop:           1
 ;     match_osword_block_loop:          1
 ;     merge_drive_into_sector:          1
+;     mos_default_vector_table_ptr:     1
 ;     mount_drive:                      1
 ;     mount_set_boot_option:            1
 ;     name_length_ok:                   1
@@ -11944,6 +11962,7 @@ save pydis_start, pydis_end
 ;     save_wksp_byte_loop:              1
 ;     save_wksp_page_loop:              1
 ;     save_workspace_and_return:        1
+;     saved_bytev_ext:                  1
 ;     scan_channel_buffers:             1
 ;     scan_channels_loop:               1
 ;     scan_component_chars_loop:        1
@@ -12326,7 +12345,6 @@ save pydis_start, pydis_end
 ;     l008d
 ;     l008e
 ;     l008f
-;     l00a8
 ;     l00a9
 ;     l00aa
 ;     l00ab
@@ -12361,12 +12379,9 @@ save pydis_start, pydis_end
 ;     l0915
 ;     l0916
 ;     l0917
-;     l091b
 ;     l091c
-;     l091d
 ;     l091e
 ;     l091f
-;     l0923
 ;     l0924
 ;     l0925
 ;     l0926
@@ -12385,13 +12400,10 @@ save pydis_start, pydis_end
 ;     l0d94
 ;     l0d95
 ;     l0d96
-;     l0d97
 ;     l0d98
-;     l0d99
 ;     l0d9a
 ;     l0d9b
 ;     l0d9c
-;     l0d9d
 ;     l0d9e
 ;     l8f79
 ;     l8f82
@@ -12426,7 +12438,6 @@ save pydis_start, pydis_end
 ;     lce10
 ;     lce11
 ;     lff4e
-;     lffb7
 ;     lffb8
 ;     loop_c938a
 ;     loop_c948a
