@@ -9235,7 +9235,7 @@ d.label(0xC000, 'fsm_sector_0', length=1, group='free_space_map', access='rw', d
 d.label(0xC0FB, 'fsm_s0_pre_disc_size', length=1, group='free_space_map', access='r', description="Byte just below the total-disc-size field in FSM sector 0; read by the Y-indexed loop that fetches the size.")
 d.label(0xC0FD, 'fsm_s0_disc_size_mid', length=1, group='free_space_map', access='rw', description="Total number of sectors on the disc, middle byte.")
 d.label(0xC0FF, 'fsm_s0_checksum', length=1, group='free_space_map', access='rw', description="Checksum byte of FSM sector 0 (validates the free-space start-address map).")
-d.label(0xC100, 'fsm_sector_1', length=1, group='free_space_map', access='rw', description="Free space map sector 1 (&C100-&C1FF), the RAM image of on-disc sector 1. Holds the LENGTH in sectors of each free-space fragment, 3 bytes each, paired by index with the start addresses in [sector 0](address:0E00).")
+d.label(0xC100, 'fsm_sector_1', length=1, group='free_space_map', access='rw', description="Free space map sector 1 (&C100-&C1FF), the RAM image of on-disc sector 1. Holds the LENGTH in sectors of each free-space fragment, 3 bytes each, paired by index with the start addresses in [sector 0](label:fsm_sector_0).")
 d.label(0xC1FB, 'fsm_s1_disc_id_lo', length=1, group='free_space_map', access='rw', description="Disc identifier (random 16-bit value assigned at format), low byte, in FSM sector 1.")
 d.label(0xC1FC, 'fsm_s1_disc_id_hi', length=1, group='free_space_map', access='r', description="Disc identifier, high byte.")
 d.label(0xC1FD, 'fsm_s1_boot_option', length=1, group='free_space_map', access='rw', description="Boot option (*OPT 4 value, 0-3) stored in FSM sector 1.")

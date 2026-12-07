@@ -4063,7 +4063,7 @@
         "w",
         "b"
       ],
-      "description": "Free space map sector 1 (&C100-&C1FF), the RAM image of on-disc sector 1. Holds the LENGTH in sectors of each free-space fragment, 3 bytes each, paired by index with the start addresses in [sector 0](address:0E00)."
+      "description": "Free space map sector 1 (&C100-&C1FF), the RAM image of on-disc sector 1. Holds the LENGTH in sectors of each free-space fragment, 3 bytes each, paired by index with the start addresses in [sector 0](label:fsm_sector_0)."
     },
     {
       "addr": 49659,
