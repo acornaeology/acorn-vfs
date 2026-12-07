@@ -72,25 +72,25 @@ l0002                        = &02
 ; &02 used as index base 4 times by &9c58, &9c83, &9c96, &9cc4
 l0003                        = &03
 ; &03 used as index base 4 times by &9c5d, &9c88, &9c9b, &9cc9
-l0084                        = &84
+zp_ptr_src                   = &84  ; Pointer driver: source pointer (the user's value is saved while the driver runs).
 ; &84 referenced 24 times by &b11c, &b15f, &b169, &b1fa, &b20c, &b213, &b219, &b222, &b306, &b324, &b340, &b357, &b38c, &b3b5, &b3d0, &b3e7, &b416, &b428, &b442, &b56d, &b581, &b614, &b6d9, &b6df; also used as index base 2 times by &b1f2, &b22d
 l0085                        = &85
 ; &85 referenced 14 times by &b117, &b15d, &b161, &b1fd, &b208, &b21f, &b302, &b34c, &b365, &b3af, &b3ca, &b570, &b57d, &b611
-l0086                        = &86
+zp_ptr_dst                   = &86  ; Pointer driver: destination pointer, or the saved-background buffer.
 ; &86 referenced 14 times by &b15b, &b24a, &b26f, &b310, &b32c, &b344, &b35b, &b39e, &b3b3, &b3ba, &b3ce, &b3ec, &b426, &b444
 l0087                        = &87
 ; &87 referenced 7 times by &b248, &b30c, &b34e, &b367, &b3b1, &b3be, &b3cc
-l0088                        = &88
+zp_ptr_fill                  = &88  ; Pointer driver: &FF while shifting a mask (shift in ones), 0 for a shape; also a temporary.
 ; &88 referenced 10 times by &b352, &b369, &b37f, &b397, &b3da, &b409, &b41e, &b48d, &b492, &b49c
-l0089                        = &89
+zp_ptr_screen_index          = &89  ; Pointer driver: offset from the screen address of the current byte.
 ; &89 referenced 15 times by &b13f, &b155, &b163, &b16b, &b177, &b179, &b25a, &b271, &b27d, &b27f, &b320, &b326, &b32e, &b338, &b33a
-l008a                        = &8a
+zp_ptr_buffer_index          = &8a  ; Pointer driver: index into the shape, mask and saved-background buffers (16 bytes per column, 4 columns).
 ; &8a referenced 32 times by &b13b, &b159, &b167, &b16f, &b171, &b19e, &b1a0, &b1a5, &b1ac, &b1cb, &b256, &b26d, &b275, &b277, &b2bc, &b2c5, &b2cc, &b2d6, &b2d8, &b31c, &b322, &b32a, &b336, &b386, &b389, &b3a0, &b3e1, &b3e4, &b3ee, &b410, &b413, &b42e
-l008c                        = &8c
+zp_ptr_new_addr              = &8c  ; Pointer driver: screen address at which the pointer is being drawn.
 ; &8c referenced 23 times by &b130, &b136, &b157, &b165, &b16d, &b17c, &b185, &b18d, &b199, &b1c0, &b1c8, &b31a, &b328, &b332, &b44f, &b454, &b457, &b467, &b483, &b498, &b49a, &b4a9, &b4ab
 l008d                        = &8d
 ; &8d referenced 12 times by &b12d, &b133, &b141, &b18f, &b194, &b1c5, &b318, &b330, &b334, &b47e, &b49e, &b4a0
-l008e                        = &8e
+zp_ptr_old_addr              = &8e  ; Pointer driver: screen address of the pointer as drawn; high byte negative if none. Kept in ptr_saved_8e while the user has zero page.
 ; &8e referenced 11 times by &b1d7, &b1e3, &b238, &b251, &b273, &b282, &b28b, &b293, &b2b1, &b2b9, &b2d1
 l008f                        = &8f
 ; &8f referenced 9 times by &b012, &b1da, &b1e8, &b23d, &b24c, &b25c, &b295, &b29a, &b2b6
@@ -234,7 +234,7 @@ ptr_visible                  = &0909  ; Nonzero while the pointer is drawn on th
 ; &0909 referenced 6 times by &af91, &b00b, &b01e, &b022, &b027, &b644
 ptr_device                   = &090a  ; Pointing device wiring: 0 or 7, an index into tbl_device_masks; &FF until it has been detected.
 ; &090a referenced 3 times by &af98, &b65b, &b67a
-l090b                        = &090b
+ptr_shape                    = &090b  ; Pointer shape (0-3) the shape buffers were built for: bit 0 set if ptr_x is at or beyond the X boundary, bit 1 if ptr_y is at or beyond the Y boundary. &FF forces a rebuild.
 ; &090b referenced 5 times by &b09f, &b0a6, &b0c8, &b0e9, &b2ed
 ptr_buttons_sample           = &090c  ; Button bits read at the last 100 Hz poll.
 ; &090c referenced 4 times by &b68c, &b68f, &b69b, &b6aa
@@ -248,15 +248,15 @@ ptr_drawn_y                  = &0910  ; Pointer Y coordinate at which the pointe
 ; &0910 referenced 2 times by &b050, &b079
 l0911                        = &0911
 ; &0911 referenced 2 times by &b060, &b07f
-l0912                        = &0912
+ptr_left                     = &0912  ; X coordinate of the left edge of the pointer being drawn (ptr_x less the hot spot).
 ; &0912 referenced 6 times by &b0f1, &b121, &b1ae, &b1b4, &b48f, &b4ad
 l0913                        = &0913
 ; &0913 referenced 6 times by &b0f9, &b127, &b149, &b1b9, &b461, &b485
-l0914                        = &0914
+ptr_erase_left               = &0914  ; Left edge of the pointer as drawn, for erasing it.
 ; &0914 referenced 3 times by &b124, &b29f, &b2a5
 l0915                        = &0915
 ; &0915 referenced 3 times by &b12a, &b264, &b2aa
-l0916                        = &0916
+ptr_top                      = &0916  ; Y coordinate of the top of the pointer being drawn; reduced to a pixel row by screen_address_for_pointer.
 ; &0916 referenced 7 times by &b103, &b451, &b45a, &b470, &b475, &b478, &b4a2
 l0917                        = &0917
 ; &0917 referenced 2 times by &b10b, &b44c
@@ -9685,7 +9685,7 @@ tbl_unset_name = c9846+1
     bne pointer_return                                                ; b00e: d0 11       ..       ; Yes: return
     lda #&ff                                                          ; b010: a9 ff       ..       ; Draw at the current position
     sta l008f                                                         ; b012: 85 8f       ..    
-    jsr sub_cb2ed                                                     ; b014: 20 ed b2     ..   
+    jsr build_pointer_shape                                           ; b014: 20 ed b2     ..   
     ldy ptr_x                                                         ; b017: ac 04 09    ...      ; Make the drawn X differ
     dey                                                               ; b01a: 88          .     
     sty ptr_drawn_x                                                   ; b01b: 8c 0e 09    ...      ; so that it is redrawn
@@ -9713,7 +9713,7 @@ tbl_unset_name = c9846+1
 ; &b038 referenced 1 time by &b034
 .hide_pointer_set_acccon
     sta acccon                                                        ; b038: 8d 34 fe    .4.      ; CPU now sees the memory the VDU drivers use
-    jsr sub_cb240                                                     ; b03b: 20 40 b2     @.      ; Erase the pointer
+    jsr erase_pointer                                                 ; b03b: 20 40 b2     @.      ; Erase the pointer
     lda ptr_saved_acccon                                              ; b03e: ad 32 09    .2.      ; Restore ACCCON
     sta acccon                                                        ; b041: 8d 34 fe    .4.   
     rts                                                               ; b044: 60          `        ; Return
@@ -9755,205 +9755,205 @@ tbl_unset_name = c9846+1
     sta ptr_drawn_x                                                   ; b085: 8d 0e 09    ...   
     lda l0905                                                         ; b088: ad 05 09    ...   
     sta l090f                                                         ; b08b: 8d 0f 09    ...   
-    cmp l0901                                                         ; b08e: cd 01 09    ...   
-    bcc cb0a6                                                         ; b091: 90 13       ..    
-    beq cb097                                                         ; b093: f0 02       ..    
-    bcs cb09f                                                         ; b095: b0 08       ..    
+    cmp l0901                                                         ; b08e: cd 01 09    ...      ; X beyond the X boundary?
+    bcc shape_within_x                                                ; b091: 90 13       ..       ; Below: within
+    beq cb097                                                         ; b093: f0 02       ..       ; Equal: compare low bytes
+    bcs shape_beyond_x                                                ; b095: b0 08       ..       ; Above: beyond
 ; &b097 referenced 1 time by &b093
 .cb097
-    lda ptr_x                                                         ; b097: ad 04 09    ...   
-    cmp ptr_bounds                                                    ; b09a: cd 00 09    ...   
-    bcc cb0a6                                                         ; b09d: 90 07       ..    
+    lda ptr_x                                                         ; b097: ad 04 09    ...      ; X low
+    cmp ptr_bounds                                                    ; b09a: cd 00 09    ...      ; against the boundary
+    bcc shape_within_x                                                ; b09d: 90 07       ..       ; Below: within
 ; &b09f referenced 1 time by &b095
-.cb09f
-    lda l090b                                                         ; b09f: ad 0b 09    ...   
+.shape_beyond_x
+    lda ptr_shape                                                     ; b09f: ad 0b 09    ...      ; Shape bit 0 set
     ora #1                                                            ; b0a2: 09 01       ..    
-    bne cb0ab                                                         ; b0a4: d0 05       ..    
+    bne shape_check_y                                                 ; b0a4: d0 05       ..    
 ; &b0a6 referenced 2 times by &b091, &b09d
-.cb0a6
-    lda l090b                                                         ; b0a6: ad 0b 09    ...   
+.shape_within_x
+    lda ptr_shape                                                     ; b0a6: ad 0b 09    ...      ; Shape bit 0 clear
     and #2                                                            ; b0a9: 29 02       ).    
 ; &b0ab referenced 1 time by &b0a4
-.cb0ab
-    tay                                                               ; b0ab: a8          .     
-    lda l0907                                                         ; b0ac: ad 07 09    ...   
+.shape_check_y
+    tay                                                               ; b0ab: a8          .        ; Keep it
+    lda l0907                                                         ; b0ac: ad 07 09    ...      ; Y beyond the Y boundary?
     cmp l0903                                                         ; b0af: cd 03 09    ...   
-    bcc cb0c5                                                         ; b0b2: 90 11       ..    
-    beq cb0b8                                                         ; b0b4: f0 02       ..    
-    bcs cb0c0                                                         ; b0b6: b0 08       ..    
+    bcc shape_within_y                                                ; b0b2: 90 11       ..       ; Below: within
+    beq shape_compare_y_low                                           ; b0b4: f0 02       ..       ; Equal: compare low bytes
+    bcs shape_beyond_y                                                ; b0b6: b0 08       ..       ; Above: beyond
 ; &b0b8 referenced 1 time by &b0b4
-.cb0b8
-    lda ptr_y                                                         ; b0b8: ad 06 09    ...   
-    cmp l0902                                                         ; b0bb: cd 02 09    ...   
-    bcc cb0c5                                                         ; b0be: 90 05       ..    
+.shape_compare_y_low
+    lda ptr_y                                                         ; b0b8: ad 06 09    ...      ; Y low
+    cmp l0902                                                         ; b0bb: cd 02 09    ...      ; against the boundary
+    bcc shape_within_y                                                ; b0be: 90 05       ..       ; Below: within
 ; &b0c0 referenced 1 time by &b0b6
-.cb0c0
-    tya                                                               ; b0c0: 98          .     
+.shape_beyond_y
+    tya                                                               ; b0c0: 98          .        ; Shape bit 1 set
     ora #2                                                            ; b0c1: 09 02       ..    
-    bne cb0c8                                                         ; b0c3: d0 03       ..    
+    bne shape_check_changed                                           ; b0c3: d0 03       ..    
 ; &b0c5 referenced 2 times by &b0b2, &b0be
-.cb0c5
-    tya                                                               ; b0c5: 98          .     
+.shape_within_y
+    tya                                                               ; b0c5: 98          .        ; Shape bit 1 clear
     and #1                                                            ; b0c6: 29 01       ).    
 ; &b0c8 referenced 1 time by &b0c3
-.cb0c8
-    cmp l090b                                                         ; b0c8: cd 0b 09    ...   
-    beq cb0d0                                                         ; b0cb: f0 03       ..    
-    jsr sub_cb2ed                                                     ; b0cd: 20 ed b2     ..   
+.shape_check_changed
+    cmp ptr_shape                                                     ; b0c8: cd 0b 09    ...      ; Same shape as before?
+    beq draw_pointer                                                  ; b0cb: f0 03       ..       ; Yes
+    jsr build_pointer_shape                                           ; b0cd: 20 ed b2     ..      ; No: rebuild the shape buffers
 ; &b0d0 referenced 1 time by &b0cb
-.cb0d0
-    ldy ptr_x                                                         ; b0d0: ac 04 09    ...   
-    lda ptr_screen_mode                                               ; b0d3: ad 08 09    ...   
+.draw_pointer
+    ldy ptr_x                                                         ; b0d0: ac 04 09    ...      ; X low
+    lda ptr_screen_mode                                               ; b0d3: ad 08 09    ...      ; MODE 2
     cmp #2                                                            ; b0d6: c9 02       ..    
-    bne cb0e9                                                         ; b0d8: d0 0f       ..    
-    lda l0905                                                         ; b0da: ad 05 09    ...   
+    bne draw_apply_hot_spot                                           ; b0d8: d0 0f       ..    
+    lda l0905                                                         ; b0da: ad 05 09    ...      ; at the right edge (&04F8 or more)?
     cmp #4                                                            ; b0dd: c9 04       ..    
-    bne cb0e9                                                         ; b0df: d0 08       ..    
+    bne draw_apply_hot_spot                                           ; b0df: d0 08       ..    
     cpy #&f8                                                          ; b0e1: c0 f8       ..    
-    bcc cb0e9                                                         ; b0e3: 90 04       ..    
-    dey                                                               ; b0e5: 88          .     
+    bcc draw_apply_hot_spot                                           ; b0e3: 90 04       ..    
+    dey                                                               ; b0e5: 88          .        ; Yes: move it 4 left
     dey                                                               ; b0e6: 88          .     
     dey                                                               ; b0e7: 88          .     
     dey                                                               ; b0e8: 88          .     
 ; &b0e9 referenced 3 times by &b0d8, &b0df, &b0e3
-.cb0e9
-    ldx l090b                                                         ; b0e9: ae 0b 09    ...   
-    tya                                                               ; b0ec: 98          .     
+.draw_apply_hot_spot
+    ldx ptr_shape                                                     ; b0e9: ae 0b 09    ...      ; Shape
+    tya                                                               ; b0ec: 98          .        ; Left edge = X - hot spot X
     sec                                                               ; b0ed: 38          8     
-    sbc lb9a0,x                                                       ; b0ee: fd a0 b9    ...   
-    sta l0912                                                         ; b0f1: 8d 12 09    ...   
+    sbc tbl_hot_spot_x,x                                              ; b0ee: fd a0 b9    ...   
+    sta ptr_left                                                      ; b0f1: 8d 12 09    ...   
     lda l0905                                                         ; b0f4: ad 05 09    ...   
     sbc #0                                                            ; b0f7: e9 00       ..    
     sta l0913                                                         ; b0f9: 8d 13 09    ...   
-    lda lb9a4,x                                                       ; b0fc: bd a4 b9    ...   
+    lda tbl_hot_spot_y,x                                              ; b0fc: bd a4 b9    ...      ; Top = Y + hot spot Y
     clc                                                               ; b0ff: 18          .     
     adc ptr_y                                                         ; b100: 6d 06 09    m..   
-    sta l0916                                                         ; b103: 8d 16 09    ...   
+    sta ptr_top                                                       ; b103: 8d 16 09    ...   
     lda l0907                                                         ; b106: ad 07 09    ...   
     adc #0                                                            ; b109: 69 00       i.    
     sta l0917                                                         ; b10b: 8d 17 09    ...   
-    jsr sub_cb44c                                                     ; b10e: 20 4c b4     L.   
-    ldy romsel_copy                                                   ; b111: a4 f4       ..    
+    jsr screen_address_for_pointer                                    ; b10e: 20 4c b4     L.      ; Find the screen address
+    ldy romsel_copy                                                   ; b111: a4 f4       ..       ; Shifted shape in the first page
     lda rom_wksp_table,y                                              ; b113: b9 f0 0d    ...   
-    inc a                                                             ; b116: 1a          .     
+    inc a                                                             ; b116: 1a          .        ; of private workspace
     sta l0085                                                         ; b117: 85 85       ..    
-    lda lb990,x                                                       ; b119: bd 90 b9    ...   
-    sta l0084                                                         ; b11c: 85 84       ..    
-    jsr sub_cb240                                                     ; b11e: 20 40 b2     @.   
-    lda l0912                                                         ; b121: ad 12 09    ...   
-    sta l0914                                                         ; b124: 8d 14 09    ...   
-    lda l0913                                                         ; b127: ad 13 09    ...   
+    lda tbl_shift_offset,x                                            ; b119: bd 90 b9    ...      ; at the offset for the shift
+    sta zp_ptr_src                                                    ; b11c: 85 84       ..    
+    jsr erase_pointer                                                 ; b11e: 20 40 b2     @.      ; Erase the pointer where it was
+    lda ptr_left                                                      ; b121: ad 12 09    ...      ; Remember the left edge
+    sta ptr_erase_left                                                ; b124: 8d 14 09    ...   
+    lda l0913                                                         ; b127: ad 13 09    ...      ; for erasing next time
     sta l0915                                                         ; b12a: 8d 15 09    ...   
-    lda l008d                                                         ; b12d: a5 8d       ..    
+    lda l008d                                                         ; b12d: a5 8d       ..       ; Push the new address twice:
     pha                                                               ; b12f: 48          H     
-    lda l008c                                                         ; b130: a5 8c       ..    
+    lda zp_ptr_new_addr                                               ; b130: a5 8c       ..       ; one copy is the column start,
     pha                                                               ; b132: 48          H     
-    lda l008d                                                         ; b133: a5 8d       ..    
+    lda l008d                                                         ; b133: a5 8d       ..       ; the other becomes
     pha                                                               ; b135: 48          H     
-    lda l008c                                                         ; b136: a5 8c       ..    
+    lda zp_ptr_new_addr                                               ; b136: a5 8c       ..       ; zp_ptr_old_addr
     pha                                                               ; b138: 48          H     
-    ldx #0                                                            ; b139: a2 00       ..    
-    stx l008a                                                         ; b13b: 86 8a       ..    
+    ldx #0                                                            ; b139: a2 00       ..       ; Buffer index 0
+    stx zp_ptr_buffer_index                                           ; b13b: 86 8a       ..    
 ; &b13d referenced 2 times by &b196, &b1d1
-.cb13d
-    ldy #0                                                            ; b13d: a0 00       ..    
-    sty l0089                                                         ; b13f: 84 89       ..    
-    lda l008d                                                         ; b141: a5 8d       ..    
-    bmi cb1a5                                                         ; b143: 30 60       0`    
-    cmp #&30 ; '0'                                                    ; b145: c9 30       .0    
-    bcc cb199                                                         ; b147: 90 50       .P    
-    lda l0913                                                         ; b149: ad 13 09    ...   
-    bmi cb1a5                                                         ; b14c: 30 57       0W    
-    cmp #5                                                            ; b14e: c9 05       ..    
-    bcc cb155                                                         ; b150: 90 03       ..    
-    jmp cb1d4                                                         ; b152: 4c d4 b1    L..   
+.draw_column_start
+    ldy #0                                                            ; b13d: a0 00       ..       ; Screen offset 0
+    sty zp_ptr_screen_index                                           ; b13f: 84 89       ..    
+    lda l008d                                                         ; b141: a5 8d       ..       ; Address in screen memory?
+    bmi draw_skip_column                                              ; b143: 30 60       0`       ; &8000 or above: skip the column
+    cmp #&30 ; '0'                                                    ; b145: c9 30       .0       ; Below &3000?
+    bcc draw_below_screen                                             ; b147: 90 50       .P       ; Yes: skip down to the screen
+    lda l0913                                                         ; b149: ad 13 09    ...      ; Column off the left edge?
+    bmi draw_skip_column                                              ; b14c: 30 57       0W       ; Yes: skip it
+    cmp #5                                                            ; b14e: c9 05       ..       ; Off the right edge?
+    bcc draw_byte_loop                                                ; b150: 90 03       ..       ; No
+    jmp draw_done                                                     ; b152: 4c d4 b1    L..      ; Yes: stop drawing
 ; &b155 referenced 2 times by &b150, &b180
-.cb155
-    ldy l0089                                                         ; b155: a4 89       ..    
-    lda (l008c),y                                                     ; b157: b1 8c       ..    
-    ldy l008a                                                         ; b159: a4 8a       ..    
-    sta (l0086),y                                                     ; b15b: 91 86       ..    
-    inc l0085                                                         ; b15d: e6 85       ..    
-    lda (l0084),y                                                     ; b15f: b1 84       ..    
+.draw_byte_loop
+    ldy zp_ptr_screen_index                                           ; b155: a4 89       ..       ; Screen byte
+    lda (zp_ptr_new_addr),y                                           ; b157: b1 8c       ..    
+    ldy zp_ptr_buffer_index                                           ; b159: a4 8a       ..       ; Save it in the background buffer
+    sta (zp_ptr_dst),y                                                ; b15b: 91 86       ..    
+    inc l0085                                                         ; b15d: e6 85       ..       ; Mask
+    lda (zp_ptr_src),y                                                ; b15f: b1 84       ..    
     dec l0085                                                         ; b161: c6 85       ..    
-    ldy l0089                                                         ; b163: a4 89       ..    
-    and (l008c),y                                                     ; b165: 31 8c       1.    
-    ldy l008a                                                         ; b167: a4 8a       ..    
-    ora (l0084),y                                                     ; b169: 11 84       ..    
-    ldy l0089                                                         ; b16b: a4 89       ..    
-    sta (l008c),y                                                     ; b16d: 91 8c       ..    
-    inc l008a                                                         ; b16f: e6 8a       ..    
-    lda l008a                                                         ; b171: a5 8a       ..    
+    ldy zp_ptr_screen_index                                           ; b163: a4 89       ..       ; Screen AND mask
+    and (zp_ptr_new_addr),y                                           ; b165: 31 8c       1.    
+    ldy zp_ptr_buffer_index                                           ; b167: a4 8a       ..    
+    ora (zp_ptr_src),y                                                ; b169: 11 84       ..       ; OR shape
+    ldy zp_ptr_screen_index                                           ; b16b: a4 89       ..    
+    sta (zp_ptr_new_addr),y                                           ; b16d: 91 8c       ..       ; Back to the screen
+    inc zp_ptr_buffer_index                                           ; b16f: e6 8a       ..       ; Next buffer byte
+    lda zp_ptr_buffer_index                                           ; b171: a5 8a       ..       ; Column of 16 done?
     and #&0f                                                          ; b173: 29 0f       ).    
-    beq cb1ae                                                         ; b175: f0 37       .7    
-    inc l0089                                                         ; b177: e6 89       ..    
-    lda l0089                                                         ; b179: a5 89       ..    
+    beq draw_next_column                                              ; b175: f0 37       .7       ; Yes: next column
+    inc zp_ptr_screen_index                                           ; b177: e6 89       ..       ; Next screen byte
+    lda zp_ptr_screen_index                                           ; b179: a5 89       ..       ; Still in this character row?
     clc                                                               ; b17b: 18          .     
-    adc l008c                                                         ; b17c: 65 8c       e.    
+    adc zp_ptr_new_addr                                               ; b17c: 65 8c       e.    
     and #7                                                            ; b17e: 29 07       ).    
-    bne cb155                                                         ; b180: d0 d3       ..    
+    bne draw_byte_loop                                                ; b180: d0 d3       ..       ; Yes
 ; &b182 referenced 1 time by &b1a2
-.cb182
-    ldy ptr_screen_mode                                               ; b182: ac 08 09    ...   
-    lda l008c                                                         ; b185: a5 8c       ..    
+.draw_next_char_row
+    ldy ptr_screen_mode                                               ; b182: ac 08 09    ...      ; Next character row down
+    lda zp_ptr_new_addr                                               ; b185: a5 8c       ..       ; Start of the row
     and #&f8                                                          ; b187: 29 f8       ).    
     clc                                                               ; b189: 18          .     
-    adc lb98a,y                                                       ; b18a: 79 8a b9    y..   
-    sta l008c                                                         ; b18d: 85 8c       ..    
+    adc tbl_row_length_lo,y                                           ; b18a: 79 8a b9    y..      ; plus the row length
+    sta zp_ptr_new_addr                                               ; b18d: 85 8c       ..    
     lda l008d                                                         ; b18f: a5 8d       ..    
-    adc lb98d,y                                                       ; b191: 79 8d b9    y..   
+    adc tbl_row_length_hi,y                                           ; b191: 79 8d b9    y..   
     sta l008d                                                         ; b194: 85 8d       ..    
-    jmp cb13d                                                         ; b196: 4c 3d b1    L=.   
+    jmp draw_column_start                                             ; b196: 4c 3d b1    L=.      ; Continue the column
 ; &b199 referenced 1 time by &b147
-.cb199
-    lda l008c                                                         ; b199: a5 8c       ..    
-    and #7                                                            ; b19b: 29 07       ).    
+.draw_below_screen
+    lda zp_ptr_new_addr                                               ; b199: a5 8c       ..       ; Rows above the screen:
+    and #7                                                            ; b19b: 29 07       ).       ; skip as many buffer bytes
     clc                                                               ; b19d: 18          .     
-    adc l008a                                                         ; b19e: 65 8a       e.    
-    sta l008a                                                         ; b1a0: 85 8a       ..    
-    jmp cb182                                                         ; b1a2: 4c 82 b1    L..   
+    adc zp_ptr_buffer_index                                           ; b19e: 65 8a       e.    
+    sta zp_ptr_buffer_index                                           ; b1a0: 85 8a       ..    
+    jmp draw_next_char_row                                            ; b1a2: 4c 82 b1    L..      ; Next character row
 ; &b1a5 referenced 2 times by &b143, &b14c
-.cb1a5
-    lda l008a                                                         ; b1a5: a5 8a       ..    
+.draw_skip_column
+    lda zp_ptr_buffer_index                                           ; b1a5: a5 8a       ..       ; Skip the rest of the column
     and #&f0                                                          ; b1a7: 29 f0       ).    
     clc                                                               ; b1a9: 18          .     
     adc #&10                                                          ; b1aa: 69 10       i.    
-    sta l008a                                                         ; b1ac: 85 8a       ..    
+    sta zp_ptr_buffer_index                                           ; b1ac: 85 8a       ..    
 ; &b1ae referenced 1 time by &b175
-.cb1ae
-    lda l0912                                                         ; b1ae: ad 12 09    ...   
+.draw_next_column
+    lda ptr_left                                                      ; b1ae: ad 12 09    ...      ; Left edge 16 units right
     clc                                                               ; b1b1: 18          .     
     adc #&10                                                          ; b1b2: 69 10       i.    
-    sta l0912                                                         ; b1b4: 8d 12 09    ...   
-    bcc cb1bc                                                         ; b1b7: 90 03       ..    
+    sta ptr_left                                                      ; b1b4: 8d 12 09    ...   
+    bcc draw_next_column_addr                                         ; b1b7: 90 03       ..    
     inc l0913                                                         ; b1b9: ee 13 09    ...   
 ; &b1bc referenced 1 time by &b1b7
-.cb1bc
-    pla                                                               ; b1bc: 68          h     
-    clc                                                               ; b1bd: 18          .     
+.draw_next_column_addr
+    pla                                                               ; b1bc: 68          h        ; Column start
+    clc                                                               ; b1bd: 18          .        ; plus 8: next byte column
     adc #8                                                            ; b1be: 69 08       i.    
-    sta l008c                                                         ; b1c0: 85 8c       ..    
+    sta zp_ptr_new_addr                                               ; b1c0: 85 8c       ..    
     pla                                                               ; b1c2: 68          h     
     adc #0                                                            ; b1c3: 69 00       i.    
     sta l008d                                                         ; b1c5: 85 8d       ..    
-    pha                                                               ; b1c7: 48          H     
-    lda l008c                                                         ; b1c8: a5 8c       ..    
+    pha                                                               ; b1c7: 48          H        ; Push it back
+    lda zp_ptr_new_addr                                               ; b1c8: a5 8c       ..    
     pha                                                               ; b1ca: 48          H     
-    lda l008a                                                         ; b1cb: a5 8a       ..    
+    lda zp_ptr_buffer_index                                           ; b1cb: a5 8a       ..       ; All four columns?
     cmp #&40 ; '@'                                                    ; b1cd: c9 40       .@    
-    beq cb1d4                                                         ; b1cf: f0 03       ..    
-    jmp cb13d                                                         ; b1d1: 4c 3d b1    L=.   
+    beq draw_done                                                     ; b1cf: f0 03       ..       ; Yes
+    jmp draw_column_start                                             ; b1d1: 4c 3d b1    L=.      ; No: next column
 ; &b1d4 referenced 2 times by &b152, &b1cf
-.cb1d4
-    pla                                                               ; b1d4: 68          h     
+.draw_done
+    pla                                                               ; b1d4: 68          h        ; Discard the column start
     pla                                                               ; b1d5: 68          h     
-    pla                                                               ; b1d6: 68          h     
-    sta l008e                                                         ; b1d7: 85 8e       ..    
-    pla                                                               ; b1d9: 68          h     
+    pla                                                               ; b1d6: 68          h        ; New address becomes
+    sta zp_ptr_old_addr                                               ; b1d7: 85 8e       ..    
+    pla                                                               ; b1d9: 68          h        ; zp_ptr_old_addr
     sta l008f                                                         ; b1da: 85 8f       ..    
-    lda ptr_saved_acccon                                              ; b1dc: ad 32 09    .2.   
+    lda ptr_saved_acccon                                              ; b1dc: ad 32 09    .2.      ; Restore ACCCON
     sta acccon                                                        ; b1df: 8d 34 fe    .4.   
-    rts                                                               ; b1e2: 60          `     
+    rts                                                               ; b1e2: 60          `        ; Return
 ; ***************************************************************************************
 ; Leave the pointer driver context
 ;
@@ -9961,7 +9961,7 @@ tbl_unset_name = c9846+1
 ; driver's &0900-&0932 back out to private workspace.
 ; &b1e3 referenced 6 times by &941c, &a78f, &af4e, &b2dd, &b64c, &b7c6
 .pointer_leave
-    lda l008e                                                         ; b1e3: a5 8e       ..       ; Save the driver's &8E
+    lda zp_ptr_old_addr                                               ; b1e3: a5 8e       ..       ; Save the driver's &8E
     sta ptr_saved_8e                                                  ; b1e5: 8d 24 09    .$.   
     lda l008f                                                         ; b1e8: a5 8f       ..       ; and &8F
     sta l0925                                                         ; b1ea: 8d 25 09    .%.   
@@ -9969,7 +9969,7 @@ tbl_unset_name = c9846+1
 ; &b1ef referenced 1 time by &b1f5
 .loop_cb1ef
     lda ptr_saved_user_zp,x                                           ; b1ef: bd 26 09    .&.   
-    sta l0084,x                                                       ; b1f2: 95 84       ..    
+    sta zp_ptr_src,x                                                  ; b1f2: 95 84       ..    
     dex                                                               ; b1f4: ca          .     
     bpl loop_cb1ef                                                    ; b1f5: 10 f8       ..    
 ; ***************************************************************************************
@@ -9982,7 +9982,7 @@ tbl_unset_name = c9846+1
     pha                                                               ; b1f7: 48          H        ; Save A
     phx                                                               ; b1f8: da          .        ; X
     phy                                                               ; b1f9: 5a          Z        ; and Y
-    lda l0084                                                         ; b1fa: a5 84       ..       ; Save &84
+    lda zp_ptr_src                                                    ; b1fa: a5 84       ..       ; Save &84
     pha                                                               ; b1fc: 48          H     
     lda l0085                                                         ; b1fd: a5 85       ..       ; and &85
     pha                                                               ; b1ff: 48          H     
@@ -9992,21 +9992,21 @@ tbl_unset_name = c9846+1
     adc #3                                                            ; b206: 69 03       i.    
     sta l0085                                                         ; b208: 85 85       ..    
     lda #&40 ; '@'                                                    ; b20a: a9 40       .@       ; offset &40
-    sta l0084                                                         ; b20c: 85 84       ..    
+    sta zp_ptr_src                                                    ; b20c: 85 84       ..    
     ldy #&32 ; '2'                                                    ; b20e: a0 32       .2       ; 51 bytes
 ; &b210 referenced 1 time by &b21c
 .swap_pointer_block_loop
     ldx ptr_bounds,y                                                  ; b210: be 00 09    ...      ; Exchange &0900+Y
-    lda (l0084),y                                                     ; b213: b1 84       ..       ; with the private copy
+    lda (zp_ptr_src),y                                                ; b213: b1 84       ..       ; with the private copy
     sta ptr_bounds,y                                                  ; b215: 99 00 09    ...   
     txa                                                               ; b218: 8a          .     
-    sta (l0084),y                                                     ; b219: 91 84       ..    
+    sta (zp_ptr_src),y                                                ; b219: 91 84       ..    
     dey                                                               ; b21b: 88          .        ; Next
     bpl swap_pointer_block_loop                                       ; b21c: 10 f2       ..       ; Loop
     pla                                                               ; b21e: 68          h        ; Restore &85
     sta l0085                                                         ; b21f: 85 85       ..    
     pla                                                               ; b221: 68          h        ; and &84
-    sta l0084                                                         ; b222: 85 84       ..    
+    sta zp_ptr_src                                                    ; b222: 85 84       ..    
     ply                                                               ; b224: 7a          z        ; Restore Y
     plx                                                               ; b225: fa          .        ; X
     pla                                                               ; b226: 68          h        ; A
@@ -10022,423 +10022,479 @@ tbl_unset_name = c9846+1
     ldx #&0c                                                          ; b22b: a2 0c       ..       ; Save the user's zero page &84-&90
 ; &b22d referenced 1 time by &b233
 .save_user_zp_loop
-    lda l0084,x                                                       ; b22d: b5 84       ..    
+    lda zp_ptr_src,x                                                  ; b22d: b5 84       ..    
     sta ptr_saved_user_zp,x                                           ; b22f: 9d 26 09    .&.   
     dex                                                               ; b232: ca          .     
     bpl save_user_zp_loop                                             ; b233: 10 f8       ..    
     lda ptr_saved_8e                                                  ; b235: ad 24 09    .$.      ; Driver's &8E
-    sta l008e                                                         ; b238: 85 8e       ..    
+    sta zp_ptr_old_addr                                               ; b238: 85 8e       ..    
     lda l0925                                                         ; b23a: ad 25 09    .%.      ; and &8F
     sta l008f                                                         ; b23d: 85 8f       ..    
 ; &b23f referenced 1 time by &b24e
 .return_41
     rts                                                               ; b23f: 60          `        ; Return
+; ***************************************************************************************
+; Erase the pointer
+;
+; Copy the saved background (offset 0 of the third page of private workspace) back to the
+; screen at zp_ptr_old_addr, skipping bytes outside screen memory and columns off the
+; left or right edge. Does nothing if the high byte of zp_ptr_old_addr is negative.
 ; &b240 referenced 2 times by &b03b, &b11e
-.sub_cb240
-    ldy romsel_copy                                                   ; b240: a4 f4       ..    
+.erase_pointer
+    ldy romsel_copy                                                   ; b240: a4 f4       ..       ; Our workspace page
     lda rom_wksp_table,y                                              ; b242: b9 f0 0d    ...   
-    clc                                                               ; b245: 18          .     
+    clc                                                               ; b245: 18          .        ; plus 3
     adc #3                                                            ; b246: 69 03       i.    
-    sta l0087                                                         ; b248: 85 87       ..    
-    stz l0086                                                         ; b24a: 64 86       d.    
-    lda l008f                                                         ; b24c: a5 8f       ..    
-    bmi return_41                                                     ; b24e: 30 ef       0.    
-    pha                                                               ; b250: 48          H     
-    lda l008e                                                         ; b251: a5 8e       ..    
+    sta l0087                                                         ; b248: 85 87       ..       ; Saved background
+    stz zp_ptr_dst                                                    ; b24a: 64 86       d.    
+    lda l008f                                                         ; b24c: a5 8f       ..       ; Anything drawn?
+    bmi return_41                                                     ; b24e: 30 ef       0.       ; No: return
+    pha                                                               ; b250: 48          H        ; Push the address
+    lda zp_ptr_old_addr                                               ; b251: a5 8e       ..    
     pha                                                               ; b253: 48          H     
-    ldy #0                                                            ; b254: a0 00       ..    
-    sty l008a                                                         ; b256: 84 8a       ..    
+    ldy #0                                                            ; b254: a0 00       ..       ; Buffer index 0
+    sty zp_ptr_buffer_index                                           ; b256: 84 8a       ..    
 ; &b258 referenced 2 times by &b29c, &b2c0
-.cb258
-    ldy #0                                                            ; b258: a0 00       ..    
-    sty l0089                                                         ; b25a: 84 89       ..    
-    lda l008f                                                         ; b25c: a5 8f       ..    
-    bmi cb2c5                                                         ; b25e: 30 65       0e    
-    cmp #&30 ; '0'                                                    ; b260: c9 30       .0    
-    bcc cb2d1                                                         ; b262: 90 6d       .m    
-    lda l0915                                                         ; b264: ad 15 09    ...   
-    bmi cb2c5                                                         ; b267: 30 5c       0\    
-    cmp #5                                                            ; b269: c9 05       ..    
-    bcs cb2c2                                                         ; b26b: b0 55       .U    
+.erase_column_start
+    ldy #0                                                            ; b258: a0 00       ..       ; Screen offset 0
+    sty zp_ptr_screen_index                                           ; b25a: 84 89       ..    
+    lda l008f                                                         ; b25c: a5 8f       ..       ; Address in screen memory?
+    bmi erase_skip_column                                             ; b25e: 30 65       0e       ; &8000 or above: skip the column
+    cmp #&30 ; '0'                                                    ; b260: c9 30       .0       ; Below &3000?
+    bcc erase_below_screen                                            ; b262: 90 6d       .m       ; Yes: skip down to the screen
+    lda l0915                                                         ; b264: ad 15 09    ...      ; Column off the left edge?
+    bmi erase_skip_column                                             ; b267: 30 5c       0\       ; Yes: skip it
+    cmp #5                                                            ; b269: c9 05       ..       ; Off the right edge?
+    bcs erase_done                                                    ; b26b: b0 55       .U       ; Yes: stop
 ; &b26d referenced 1 time by &b286
-.loop_cb26d
-    ldy l008a                                                         ; b26d: a4 8a       ..    
-    lda (l0086),y                                                     ; b26f: b1 86       ..    
-    ldy l0089                                                         ; b271: a4 89       ..    
-    sta (l008e),y                                                     ; b273: 91 8e       ..    
-    inc l008a                                                         ; b275: e6 8a       ..    
-    lda l008a                                                         ; b277: a5 8a       ..    
+.erase_byte_loop
+    ldy zp_ptr_buffer_index                                           ; b26d: a4 8a       ..       ; Saved byte
+    lda (zp_ptr_dst),y                                                ; b26f: b1 86       ..    
+    ldy zp_ptr_screen_index                                           ; b271: a4 89       ..       ; Back to the screen
+    sta (zp_ptr_old_addr),y                                           ; b273: 91 8e       ..    
+    inc zp_ptr_buffer_index                                           ; b275: e6 8a       ..       ; Next buffer byte
+    lda zp_ptr_buffer_index                                           ; b277: a5 8a       ..       ; Column of 16 done?
     and #&0f                                                          ; b279: 29 0f       ).    
-    beq cb29f                                                         ; b27b: f0 22       ."    
-    inc l0089                                                         ; b27d: e6 89       ..    
-    lda l0089                                                         ; b27f: a5 89       ..    
+    beq erase_next_column                                             ; b27b: f0 22       ."       ; Yes: next column
+    inc zp_ptr_screen_index                                           ; b27d: e6 89       ..       ; Next screen byte
+    lda zp_ptr_screen_index                                           ; b27f: a5 89       ..       ; Still in this character row?
     clc                                                               ; b281: 18          .     
-    adc l008e                                                         ; b282: 65 8e       e.    
+    adc zp_ptr_old_addr                                               ; b282: 65 8e       e.    
     and #7                                                            ; b284: 29 07       ).    
-    bne loop_cb26d                                                    ; b286: d0 e5       ..    
+    bne erase_byte_loop                                               ; b286: d0 e5       ..       ; Yes
 ; &b288 referenced 1 time by &b2da
-.cb288
-    ldy ptr_screen_mode                                               ; b288: ac 08 09    ...   
-    lda l008e                                                         ; b28b: a5 8e       ..    
+.erase_next_char_row
+    ldy ptr_screen_mode                                               ; b288: ac 08 09    ...      ; Next character row down
+    lda zp_ptr_old_addr                                               ; b28b: a5 8e       ..       ; Start of the row
     and #&f8                                                          ; b28d: 29 f8       ).    
     clc                                                               ; b28f: 18          .     
-    adc lb98a,y                                                       ; b290: 79 8a b9    y..   
-    sta l008e                                                         ; b293: 85 8e       ..    
+    adc tbl_row_length_lo,y                                           ; b290: 79 8a b9    y..      ; plus the row length
+    sta zp_ptr_old_addr                                               ; b293: 85 8e       ..    
     lda l008f                                                         ; b295: a5 8f       ..    
-    adc lb98d,y                                                       ; b297: 79 8d b9    y..   
+    adc tbl_row_length_hi,y                                           ; b297: 79 8d b9    y..   
     sta l008f                                                         ; b29a: 85 8f       ..    
-    jmp cb258                                                         ; b29c: 4c 58 b2    LX.   
+    jmp erase_column_start                                            ; b29c: 4c 58 b2    LX.      ; Continue the column
 ; &b29f referenced 2 times by &b27b, &b2ce
-.cb29f
-    lda l0914                                                         ; b29f: ad 14 09    ...   
+.erase_next_column
+    lda ptr_erase_left                                                ; b29f: ad 14 09    ...      ; Left edge 16 units right
     clc                                                               ; b2a2: 18          .     
     adc #&10                                                          ; b2a3: 69 10       i.    
-    sta l0914                                                         ; b2a5: 8d 14 09    ...   
-    bcc cb2ad                                                         ; b2a8: 90 03       ..    
+    sta ptr_erase_left                                                ; b2a5: 8d 14 09    ...   
+    bcc erase_next_column_addr                                        ; b2a8: 90 03       ..    
     inc l0915                                                         ; b2aa: ee 15 09    ...   
 ; &b2ad referenced 1 time by &b2a8
-.cb2ad
-    pla                                                               ; b2ad: 68          h     
-    clc                                                               ; b2ae: 18          .     
+.erase_next_column_addr
+    pla                                                               ; b2ad: 68          h        ; Column start
+    clc                                                               ; b2ae: 18          .        ; plus 8: next byte column
     adc #8                                                            ; b2af: 69 08       i.    
-    sta l008e                                                         ; b2b1: 85 8e       ..    
+    sta zp_ptr_old_addr                                               ; b2b1: 85 8e       ..    
     pla                                                               ; b2b3: 68          h     
     adc #0                                                            ; b2b4: 69 00       i.    
     sta l008f                                                         ; b2b6: 85 8f       ..    
-    pha                                                               ; b2b8: 48          H     
-    lda l008e                                                         ; b2b9: a5 8e       ..    
+    pha                                                               ; b2b8: 48          H        ; Push it back
+    lda zp_ptr_old_addr                                               ; b2b9: a5 8e       ..    
     pha                                                               ; b2bb: 48          H     
-    ldy l008a                                                         ; b2bc: a4 8a       ..    
+    ldy zp_ptr_buffer_index                                           ; b2bc: a4 8a       ..       ; All four columns?
     cpy #&40 ; '@'                                                    ; b2be: c0 40       .@    
-    bne cb258                                                         ; b2c0: d0 96       ..    
+    bne erase_column_start                                            ; b2c0: d0 96       ..       ; No: next column
 ; &b2c2 referenced 1 time by &b26b
-.cb2c2
-    pla                                                               ; b2c2: 68          h     
+.erase_done
+    pla                                                               ; b2c2: 68          h        ; Discard the column start
     pla                                                               ; b2c3: 68          h     
-    rts                                                               ; b2c4: 60          `     
+    rts                                                               ; b2c4: 60          `        ; Return
 ; &b2c5 referenced 2 times by &b25e, &b267
-.cb2c5
-    lda l008a                                                         ; b2c5: a5 8a       ..    
+.erase_skip_column
+    lda zp_ptr_buffer_index                                           ; b2c5: a5 8a       ..       ; Skip the rest of the column
     and #&f0                                                          ; b2c7: 29 f0       ).    
     clc                                                               ; b2c9: 18          .     
     adc #&10                                                          ; b2ca: 69 10       i.    
-    sta l008a                                                         ; b2cc: 85 8a       ..    
-    jmp cb29f                                                         ; b2ce: 4c 9f b2    L..   
+    sta zp_ptr_buffer_index                                           ; b2cc: 85 8a       ..    
+    jmp erase_next_column                                             ; b2ce: 4c 9f b2    L..   
 ; &b2d1 referenced 1 time by &b262
-.cb2d1
-    lda l008e                                                         ; b2d1: a5 8e       ..    
-    and #7                                                            ; b2d3: 29 07       ).    
+.erase_below_screen
+    lda zp_ptr_old_addr                                               ; b2d1: a5 8e       ..       ; Rows above the screen:
+    and #7                                                            ; b2d3: 29 07       ).       ; skip as many buffer bytes
     clc                                                               ; b2d5: 18          .     
-    adc l008a                                                         ; b2d6: 65 8a       e.    
-    sta l008a                                                         ; b2d8: 85 8a       ..    
-    jmp cb288                                                         ; b2da: 4c 88 b2    L..   
+    adc zp_ptr_buffer_index                                           ; b2d6: 65 8a       e.    
+    sta zp_ptr_buffer_index                                           ; b2d8: 85 8a       ..    
+    jmp erase_next_char_row                                           ; b2da: 4c 88 b2    L..      ; Next character row
 ; &b2dd referenced 1 time by &b2fc
-.loop_cb2dd
-    jsr pointer_leave                                                 ; b2dd: 20 e3 b1     ..   
-    jsr reload_fsm_and_dir_then_brk                                   ; b2e0: 20 26 83     &.   
+.bad_mode_error
+    jsr pointer_leave                                                 ; b2dd: 20 e3 b1     ..      ; Restore the user's zero page
+    jsr reload_fsm_and_dir_then_brk                                   ; b2e0: 20 26 83     &.      ; "Bad MODE"
     equb &ad                                                          ; b2e3: ad          .     
     equs "Bad MODE", &00                                              ; b2e4: 42 61 64... Bad...
+; ***************************************************************************************
+; Build the pointer shape buffers
+;
+; Raise "Bad MODE" unless the screen mode is 0, 1 or 2. Copy shape A for the mode from
+; tbl_pointer_shapes to offset 0 of the first page of private workspace and its mask from
+; tbl_pointer_masks to the second page, then make three more copies of each at offsets
+; &40, &80 and &C0, each shifted right by one more step of four graphics units, so that
+; the pointer can be drawn at any such position within a byte. The masks are shifted in
+; with ones.
+;
+; On Entry:
+;     A: shape (0-3)
 ; &b2ed referenced 2 times by &b014, &b0cd
-.sub_cb2ed
-    sta l090b                                                         ; b2ed: 8d 0b 09    ...   
-    asl a                                                             ; b2f0: 0a          .     
+.build_pointer_shape
+    sta ptr_shape                                                     ; b2ed: 8d 0b 09    ...      ; Remember the shape
+    asl a                                                             ; b2f0: 0a          .        ; Times 64
     asl a                                                             ; b2f1: 0a          .     
     asl a                                                             ; b2f2: 0a          .     
     asl a                                                             ; b2f3: 0a          .     
     asl a                                                             ; b2f4: 0a          .     
     asl a                                                             ; b2f5: 0a          .     
     tay                                                               ; b2f6: a8          .     
-    lda ptr_screen_mode                                               ; b2f7: ad 08 09    ...   
+    lda ptr_screen_mode                                               ; b2f7: ad 08 09    ...      ; MODE 0-2?
     cmp #3                                                            ; b2fa: c9 03       ..    
-    bcs loop_cb2dd                                                    ; b2fc: b0 df       ..    
-    pha                                                               ; b2fe: 48          H     
+    bcs bad_mode_error                                                ; b2fc: b0 df       ..       ; No: "Bad MODE"
+    pha                                                               ; b2fe: 48          H        ; Shapes for this MODE
     clc                                                               ; b2ff: 18          .     
-    adc #&b9                                                          ; b300: 69 b9       i.    
+    adc #>(tbl_pointer_shapes)                                        ; b300: 69 b9       i.    
     sta l0085                                                         ; b302: 85 85       ..    
-    lda #&a8                                                          ; b304: a9 a8       ..    
-    sta l0084                                                         ; b306: 85 84       ..    
-    pla                                                               ; b308: 68          h     
+    lda #<(tbl_pointer_shapes)                                        ; b304: a9 a8       ..    
+    sta zp_ptr_src                                                    ; b306: 85 84       ..    
+    pla                                                               ; b308: 68          h        ; Masks for this MODE
     clc                                                               ; b309: 18          .     
-    adc #&bc                                                          ; b30a: 69 bc       i.    
+    adc #>(tbl_pointer_masks)                                         ; b30a: 69 bc       i.    
     sta l0087                                                         ; b30c: 85 87       ..    
-    lda #&a8                                                          ; b30e: a9 a8       ..    
-    sta l0086                                                         ; b310: 85 86       ..    
-    ldx romsel_copy                                                   ; b312: a6 f4       ..    
+    lda #<(tbl_pointer_masks)                                         ; b30e: a9 a8       ..    
+    sta zp_ptr_dst                                                    ; b310: 85 86       ..    
+    ldx romsel_copy                                                   ; b312: a6 f4       ..       ; First page of private workspace
     lda rom_wksp_table,x                                              ; b314: bd f0 0d    ...   
     inc a                                                             ; b317: 1a          .     
     sta l008d                                                         ; b318: 85 8d       ..    
-    stz l008c                                                         ; b31a: 64 8c       d.    
-    sty l008a                                                         ; b31c: 84 8a       ..    
-    ldy #0                                                            ; b31e: a0 00       ..    
-    sty l0089                                                         ; b320: 84 89       ..    
+    stz zp_ptr_new_addr                                               ; b31a: 64 8c       d.    
+    sty zp_ptr_buffer_index                                           ; b31c: 84 8a       ..       ; Source index
+    ldy #0                                                            ; b31e: a0 00       ..       ; Destination index 0
+    sty zp_ptr_screen_index                                           ; b320: 84 89       ..    
 ; &b322 referenced 1 time by &b33e
-.loop_cb322
-    ldy l008a                                                         ; b322: a4 8a       ..    
-    lda (l0084),y                                                     ; b324: b1 84       ..    
-    ldy l0089                                                         ; b326: a4 89       ..    
-    sta (l008c),y                                                     ; b328: 91 8c       ..    
-    ldy l008a                                                         ; b32a: a4 8a       ..    
-    lda (l0086),y                                                     ; b32c: b1 86       ..    
-    ldy l0089                                                         ; b32e: a4 89       ..    
-    inc l008d                                                         ; b330: e6 8d       ..    
-    sta (l008c),y                                                     ; b332: 91 8c       ..    
+.copy_shape_loop
+    ldy zp_ptr_buffer_index                                           ; b322: a4 8a       ..       ; Shape byte
+    lda (zp_ptr_src),y                                                ; b324: b1 84       ..    
+    ldy zp_ptr_screen_index                                           ; b326: a4 89       ..       ; to the first page
+    sta (zp_ptr_new_addr),y                                           ; b328: 91 8c       ..    
+    ldy zp_ptr_buffer_index                                           ; b32a: a4 8a       ..       ; Mask byte
+    lda (zp_ptr_dst),y                                                ; b32c: b1 86       ..    
+    ldy zp_ptr_screen_index                                           ; b32e: a4 89       ..    
+    inc l008d                                                         ; b330: e6 8d       ..       ; to the second page
+    sta (zp_ptr_new_addr),y                                           ; b332: 91 8c       ..    
     dec l008d                                                         ; b334: c6 8d       ..    
-    inc l008a                                                         ; b336: e6 8a       ..    
-    inc l0089                                                         ; b338: e6 89       ..    
-    ldy l0089                                                         ; b33a: a4 89       ..    
-    cpy #&40 ; '@'                                                    ; b33c: c0 40       .@    
-    bne loop_cb322                                                    ; b33e: d0 e2       ..    
-    stz l0084                                                         ; b340: 64 84       d.    
+    inc zp_ptr_buffer_index                                           ; b336: e6 8a       ..       ; Next
+    inc zp_ptr_screen_index                                           ; b338: e6 89       ..    
+    ldy zp_ptr_screen_index                                           ; b33a: a4 89       ..    
+    cpy #&40 ; '@'                                                    ; b33c: c0 40       .@       ; 64 bytes?
+    bne copy_shape_loop                                               ; b33e: d0 e2       ..       ; No: loop
+    stz zp_ptr_src                                                    ; b340: 64 84       d.       ; Shifted shape copies
     lda #&40 ; '@'                                                    ; b342: a9 40       .@    
-    sta l0086                                                         ; b344: 85 86       ..    
-    ldx romsel_copy                                                   ; b346: a6 f4       ..    
+    sta zp_ptr_dst                                                    ; b344: 85 86       ..    
+    ldx romsel_copy                                                   ; b346: a6 f4       ..       ; from offset 0 to &40 of the first page
     lda rom_wksp_table,x                                              ; b348: bd f0 0d    ...   
     inc a                                                             ; b34b: 1a          .     
     sta l0085                                                         ; b34c: 85 85       ..    
     sta l0087                                                         ; b34e: 85 87       ..    
-    lda #0                                                            ; b350: a9 00       ..    
-    sta l0088                                                         ; b352: 85 88       ..    
-    jsr sub_cb36b                                                     ; b354: 20 6b b3     k.   
-    stz l0084                                                         ; b357: 64 84       d.    
+    lda #0                                                            ; b350: a9 00       ..       ; Shifting a shape
+    sta zp_ptr_fill                                                   ; b352: 85 88       ..    
+    jsr shift_shape_copies                                            ; b354: 20 6b b3     k.      ; Make them
+    stz zp_ptr_src                                                    ; b357: 64 84       d.       ; Shifted mask copies
     lda #&40 ; '@'                                                    ; b359: a9 40       .@    
-    sta l0086                                                         ; b35b: 85 86       ..    
-    ldx romsel_copy                                                   ; b35d: a6 f4       ..    
+    sta zp_ptr_dst                                                    ; b35b: 85 86       ..    
+    ldx romsel_copy                                                   ; b35d: a6 f4       ..       ; in the second page
     lda rom_wksp_table,x                                              ; b35f: bd f0 0d    ...   
     clc                                                               ; b362: 18          .     
     adc #2                                                            ; b363: 69 02       i.    
     sta l0085                                                         ; b365: 85 85       ..    
     sta l0087                                                         ; b367: 85 87       ..    
-    dec l0088                                                         ; b369: c6 88       ..    
+    dec zp_ptr_fill                                                   ; b369: c6 88       ..       ; Shifting a mask
+; ***************************************************************************************
+; Make the shifted copies of a shape
+;
+; From the 64 bytes at (zp_ptr_src), build three copies at (zp_ptr_dst), each shifted one
+; step further right than the last. zp_ptr_fill is &FF for a mask, which is shifted in
+; with ones.
 ; &b36b referenced 1 time by &b354
-.sub_cb36b
-    lda ptr_screen_mode                                               ; b36b: ad 08 09    ...   
-    beq cb3c1                                                         ; b36e: f0 51       .Q    
-    cmp #1                                                            ; b370: c9 01       ..    
-    beq cb377                                                         ; b372: f0 03       ..    
-    jmp cb3fe                                                         ; b374: 4c fe b3    L..   
+.shift_shape_copies
+    lda ptr_screen_mode                                               ; b36b: ad 08 09    ...      ; MODE 0?
+    beq shift_mode_0                                                  ; b36e: f0 51       .Q    
+    cmp #1                                                            ; b370: c9 01       ..       ; MODE 1?
+    beq shift_mode_1                                                  ; b372: f0 03       ..    
+    jmp shift_mode_2                                                  ; b374: 4c fe b3    L..      ; MODE 2
 ; &b377 referenced 1 time by &b372
-.cb377
-    jsr sub_cb37d                                                     ; b377: 20 7d b3     }.   
-    jsr sub_cb37d                                                     ; b37a: 20 7d b3     }.   
+.shift_mode_1
+    jsr shift_mode_1_once                                             ; b377: 20 7d b3     }.      ; Three copies, one pixel apart
+    jsr shift_mode_1_once                                             ; b37a: 20 7d b3     }.   
+; ***************************************************************************************
+; Shift a MODE 1 shape one pixel right
+;
+; Each byte holds four two-bit pixels, in bits 7-4 and 3-0. The bit from the byte to the
+; left enters bit 4 and bit 0 enters the next byte's bit 7 (through carry); then advance
+; to the next copy.
 ; &b37d referenced 2 times by &b377, &b37a
-.sub_cb37d
-    ldx #0                                                            ; b37d: a2 00       ..    
+.shift_mode_1_once
+    ldx #0                                                            ; b37d: a2 00       ..       ; Row 0
 ; &b37f referenced 1 time by &b3ad
-.loop_cb37f
-    lda l0088                                                         ; b37f: a5 88       ..    
+.shift1_row_loop
+    lda zp_ptr_fill                                                   ; b37f: a5 88       ..       ; Fill bit: C set for a mask
     cmp #&ff                                                          ; b381: c9 ff       ..    
     lda #0                                                            ; b383: a9 00       ..    
     php                                                               ; b385: 08          .     
 ; &b386 referenced 1 time by &b3a7
-.loop_cb386
-    sta l008a                                                         ; b386: 85 8a       ..    
+.shift1_column_loop
+    sta zp_ptr_buffer_index                                           ; b386: 85 8a       ..       ; Column offset
     txa                                                               ; b388: 8a          .     
-    ora l008a                                                         ; b389: 05 8a       ..    
+    ora zp_ptr_buffer_index                                           ; b389: 05 8a       ..    
     tay                                                               ; b38b: a8          .     
-    lda (l0084),y                                                     ; b38c: b1 84       ..    
-    plp                                                               ; b38e: 28          (     
-    bcs cb395                                                         ; b38f: b0 04       ..    
-    and #&ef                                                          ; b391: 29 ef       ).    
-    bcc cb397                                                         ; b393: 90 02       ..    
+    lda (zp_ptr_src),y                                                ; b38c: b1 84       ..       ; Byte
+    plp                                                               ; b38e: 28          (        ; Bit from the byte to the left
+    bcs shift1_set_bit_4                                              ; b38f: b0 04       ..    
+    and #&ef                                                          ; b391: 29 ef       ).       ; into bit 4
+    bcc shift1_rotate                                                 ; b393: 90 02       ..    
 ; &b395 referenced 1 time by &b38f
-.cb395
+.shift1_set_bit_4
     ora #&10                                                          ; b395: 09 10       ..    
 ; &b397 referenced 1 time by &b393
-.cb397
-    bit l0088                                                         ; b397: 24 88       $.    
-    bmi cb39c                                                         ; b399: 30 01       0.    
-    clc                                                               ; b39b: 18          .     
+.shift1_rotate
+    bit zp_ptr_fill                                                   ; b397: 24 88       $.       ; Mask?
+    bmi shift1_store                                                  ; b399: 30 01       0.    
+    clc                                                               ; b39b: 18          .        ; No: shift in 0
 ; &b39c referenced 1 time by &b399
-.cb39c
-    ror a                                                             ; b39c: 6a          j     
-    php                                                               ; b39d: 08          .     
-    sta (l0086),y                                                     ; b39e: 91 86       ..    
-    lda l008a                                                         ; b3a0: a5 8a       ..    
+.shift1_store
+    ror a                                                             ; b39c: 6a          j        ; Shift right
+    php                                                               ; b39d: 08          .        ; Keep bit 0 for the next byte
+    sta (zp_ptr_dst),y                                                ; b39e: 91 86       ..       ; Store
+    lda zp_ptr_buffer_index                                           ; b3a0: a5 8a       ..       ; Next column
     clc                                                               ; b3a2: 18          .     
     adc #&10                                                          ; b3a3: 69 10       i.    
-    cmp #&40 ; '@'                                                    ; b3a5: c9 40       .@    
-    bne loop_cb386                                                    ; b3a7: d0 dd       ..    
-    plp                                                               ; b3a9: 28          (     
-    inx                                                               ; b3aa: e8          .     
-    cpx #&10                                                          ; b3ab: e0 10       ..    
-    bne loop_cb37f                                                    ; b3ad: d0 d0       ..    
+    cmp #&40 ; '@'                                                    ; b3a5: c9 40       .@       ; Four columns?
+    bne shift1_column_loop                                            ; b3a7: d0 dd       ..       ; No
+    plp                                                               ; b3a9: 28          (        ; Drop the last bit
+    inx                                                               ; b3aa: e8          .        ; Next row
+    cpx #&10                                                          ; b3ab: e0 10       ..       ; 16 rows?
+    bne shift1_row_loop                                               ; b3ad: d0 d0       ..       ; No
 ; &b3af referenced 3 times by &b3d5, &b43d, &b449
-.cb3af
-    lda l0085                                                         ; b3af: a5 85       ..    
-    sta l0087                                                         ; b3b1: 85 87       ..    
-    lda l0086                                                         ; b3b3: a5 86       ..    
-    sta l0084                                                         ; b3b5: 85 84       ..    
+.shift_next_copy
+    lda l0085                                                         ; b3af: a5 85       ..       ; Next copy:
+    sta l0087                                                         ; b3b1: 85 87       ..       ; the destination
+    lda zp_ptr_dst                                                    ; b3b3: a5 86       ..    
+    sta zp_ptr_src                                                    ; b3b5: 85 84       ..       ; becomes the source
     clc                                                               ; b3b7: 18          .     
-    adc #&40 ; '@'                                                    ; b3b8: 69 40       i@    
-    sta l0086                                                         ; b3ba: 85 86       ..    
-    bcc return_42                                                     ; b3bc: 90 02       ..    
+    adc #&40 ; '@'                                                    ; b3b8: 69 40       i@       ; and the next 64 bytes the destination
+    sta zp_ptr_dst                                                    ; b3ba: 85 86       ..    
+    bcc shift_return                                                  ; b3bc: 90 02       ..    
     inc l0087                                                         ; b3be: e6 87       ..    
 ; &b3c0 referenced 1 time by &b3bc
-.return_42
-    rts                                                               ; b3c0: 60          `     
+.shift_return
+    rts                                                               ; b3c0: 60          `        ; Return
 ; &b3c1 referenced 1 time by &b36e
-.cb3c1
-    jsr sub_cb3c7                                                     ; b3c1: 20 c7 b3     ..   
-    jsr sub_cb3c7                                                     ; b3c4: 20 c7 b3     ..   
+.shift_mode_0
+    jsr shift_mode_0_once                                             ; b3c1: 20 c7 b3     ..      ; Three copies, two pixels apart
+    jsr shift_mode_0_once                                             ; b3c4: 20 c7 b3     ..   
+; ***************************************************************************************
+; Shift a MODE 0 shape two pixels right
+;
+; Rotate the 64-byte shape right by one bit twice, carrying across the four columns of
+; each row, then advance to the next copy.
 ; &b3c7 referenced 2 times by &b3c1, &b3c4
-.sub_cb3c7
-    jsr sub_cb3d8                                                     ; b3c7: 20 d8 b3     ..   
-    lda l0085                                                         ; b3ca: a5 85       ..    
+.shift_mode_0_once
+    jsr rotate_shape_right                                            ; b3c7: 20 d8 b3     ..      ; Rotate once
+    lda l0085                                                         ; b3ca: a5 85       ..       ; into the destination,
     sta l0087                                                         ; b3cc: 85 87       ..    
-    lda l0086                                                         ; b3ce: a5 86       ..    
-    sta l0084                                                         ; b3d0: 85 84       ..    
-    jsr sub_cb3d8                                                     ; b3d2: 20 d8 b3     ..   
-    jmp cb3af                                                         ; b3d5: 4c af b3    L..   
+    lda zp_ptr_dst                                                    ; b3ce: a5 86       ..    
+    sta zp_ptr_src                                                    ; b3d0: 85 84       ..    
+    jsr rotate_shape_right                                            ; b3d2: 20 d8 b3     ..      ; then again in place
+    jmp shift_next_copy                                               ; b3d5: 4c af b3    L..      ; Next copy
+; ***************************************************************************************
+; Rotate a shape right one bit
+;
+; For each of the 16 rows, rotate the four column bytes right as one 32-bit value,
+; shifting in a one for a mask, from (zp_ptr_src) to (zp_ptr_dst).
 ; &b3d8 referenced 2 times by &b3c7, &b3d2
-.sub_cb3d8
-    ldx #0                                                            ; b3d8: a2 00       ..    
+.rotate_shape_right
+    ldx #0                                                            ; b3d8: a2 00       ..       ; Row 0
 ; &b3da referenced 1 time by &b3fb
-.loop_cb3da
-    lda l0088                                                         ; b3da: a5 88       ..    
+.rotate_row_loop
+    lda zp_ptr_fill                                                   ; b3da: a5 88       ..       ; Fill bit: C set for a mask
     cmp #&ff                                                          ; b3dc: c9 ff       ..    
     lda #0                                                            ; b3de: a9 00       ..    
     php                                                               ; b3e0: 08          .     
 ; &b3e1 referenced 1 time by &b3f5
-.loop_cb3e1
-    sta l008a                                                         ; b3e1: 85 8a       ..    
+.rotate_column_loop
+    sta zp_ptr_buffer_index                                           ; b3e1: 85 8a       ..       ; Column offset
     txa                                                               ; b3e3: 8a          .     
-    ora l008a                                                         ; b3e4: 05 8a       ..    
+    ora zp_ptr_buffer_index                                           ; b3e4: 05 8a       ..    
     tay                                                               ; b3e6: a8          .     
-    lda (l0084),y                                                     ; b3e7: b1 84       ..    
-    plp                                                               ; b3e9: 28          (     
-    ror a                                                             ; b3ea: 6a          j     
-    php                                                               ; b3eb: 08          .     
-    sta (l0086),y                                                     ; b3ec: 91 86       ..    
-    lda l008a                                                         ; b3ee: a5 8a       ..    
+    lda (zp_ptr_src),y                                                ; b3e7: b1 84       ..       ; Byte
+    plp                                                               ; b3e9: 28          (        ; Carry in
+    ror a                                                             ; b3ea: 6a          j        ; Rotate right
+    php                                                               ; b3eb: 08          .        ; Carry out
+    sta (zp_ptr_dst),y                                                ; b3ec: 91 86       ..       ; Store
+    lda zp_ptr_buffer_index                                           ; b3ee: a5 8a       ..       ; Next column
     clc                                                               ; b3f0: 18          .     
     adc #&10                                                          ; b3f1: 69 10       i.    
-    cmp #&40 ; '@'                                                    ; b3f3: c9 40       .@    
-    bne loop_cb3e1                                                    ; b3f5: d0 ea       ..    
-    plp                                                               ; b3f7: 28          (     
-    inx                                                               ; b3f8: e8          .     
-    cpx #&10                                                          ; b3f9: e0 10       ..    
-    bne loop_cb3da                                                    ; b3fb: d0 dd       ..    
-    rts                                                               ; b3fd: 60          `     
+    cmp #&40 ; '@'                                                    ; b3f3: c9 40       .@       ; Four columns?
+    bne rotate_column_loop                                            ; b3f5: d0 ea       ..       ; No
+    plp                                                               ; b3f7: 28          (        ; Drop the last bit
+    inx                                                               ; b3f8: e8          .        ; Next row
+    cpx #&10                                                          ; b3f9: e0 10       ..       ; 16 rows?
+    bne rotate_row_loop                                               ; b3fb: d0 dd       ..       ; No
+    rts                                                               ; b3fd: 60          `        ; Return
 ; &b3fe referenced 1 time by &b374
-.cb3fe
-    jsr cb440                                                         ; b3fe: 20 40 b4     @.   
-    jsr sub_cb407                                                     ; b401: 20 07 b4     ..   
-    jmp cb440                                                         ; b404: 4c 40 b4    L@.   
+.shift_mode_2
+    jsr copy_shape_unshifted                                          ; b3fe: 20 40 b4     @.      ; First copy unshifted
+    jsr shift_mode_2_once                                             ; b401: 20 07 b4     ..      ; Second shifted one pixel
+    jmp copy_shape_unshifted                                          ; b404: 4c 40 b4    L@.      ; Third the same
+; ***************************************************************************************
+; Shift a MODE 2 shape one pixel right
+;
+; Each byte holds two four-bit pixels in alternate bits (left pixel in bits 7,5,3,1,
+; right in 6,4,2,0). Move each left pixel into the right position and the previous byte's
+; right pixel into the left position.
 ; &b407 referenced 1 time by &b401
-.sub_cb407
-    ldx #0                                                            ; b407: a2 00       ..    
+.shift_mode_2_once
+    ldx #0                                                            ; b407: a2 00       ..       ; Row 0
 ; &b409 referenced 1 time by &b43b
-.loop_cb409
-    lda l0088                                                         ; b409: a5 88       ..    
+.shift2_row_loop
+    lda zp_ptr_fill                                                   ; b409: a5 88       ..       ; Fill: C set for a mask
     cmp #&ff                                                          ; b40b: c9 ff       ..    
     lda #0                                                            ; b40d: a9 00       ..    
     php                                                               ; b40f: 08          .     
 ; &b410 referenced 1 time by &b435
-.loop_cb410
-    sta l008a                                                         ; b410: 85 8a       ..    
+.shift2_column_loop
+    sta zp_ptr_buffer_index                                           ; b410: 85 8a       ..       ; Column offset
     txa                                                               ; b412: 8a          .     
-    ora l008a                                                         ; b413: 05 8a       ..    
+    ora zp_ptr_buffer_index                                           ; b413: 05 8a       ..    
     tay                                                               ; b415: a8          .     
-    lda (l0084),y                                                     ; b416: b1 84       ..    
-    and #&aa                                                          ; b418: 29 aa       ).    
-    lsr a                                                             ; b41a: 4a          J     
-    plp                                                               ; b41b: 28          (     
-    bcc cb426                                                         ; b41c: 90 08       ..    
-    bit l0088                                                         ; b41e: 24 88       $.    
-    bpl cb424                                                         ; b420: 10 02       ..    
-    ora #&aa                                                          ; b422: 09 aa       ..    
+    lda (zp_ptr_src),y                                                ; b416: b1 84       ..       ; Byte
+    and #&aa                                                          ; b418: 29 aa       ).       ; Left pixel
+    lsr a                                                             ; b41a: 4a          J        ; into the right position
+    plp                                                               ; b41b: 28          (        ; Right pixel from the byte to the left?
+    bcc shift2_store                                                  ; b41c: 90 08       ..       ; No
+    bit zp_ptr_fill                                                   ; b41e: 24 88       $.       ; Mask?
+    bpl shift2_fill                                                   ; b420: 10 02       ..       ; No
+    ora #&aa                                                          ; b422: 09 aa       ..       ; Fill with ones
 ; &b424 referenced 1 time by &b420
-.cb424
-    ora #2                                                            ; b424: 09 02       ..    
+.shift2_fill
+    ora #2                                                            ; b424: 09 02       ..       ; Set its low bit
 ; &b426 referenced 1 time by &b41c
-.cb426
-    sta (l0086),y                                                     ; b426: 91 86       ..    
-    lda (l0084),y                                                     ; b428: b1 84       ..    
-    and #&55 ; 'U'                                                    ; b42a: 29 55       )U    
+.shift2_store
+    sta (zp_ptr_dst),y                                                ; b426: 91 86       ..       ; Store
+    lda (zp_ptr_src),y                                                ; b428: b1 84       ..       ; Right pixel
+    and #&55 ; 'U'                                                    ; b42a: 29 55       )U       ; for the next byte
     lsr a                                                             ; b42c: 4a          J     
-    php                                                               ; b42d: 08          .     
-    lda l008a                                                         ; b42e: a5 8a       ..    
+    php                                                               ; b42d: 08          .        ; Carry it
+    lda zp_ptr_buffer_index                                           ; b42e: a5 8a       ..       ; Next column
     clc                                                               ; b430: 18          .     
     adc #&10                                                          ; b431: 69 10       i.    
-    cmp #&40 ; '@'                                                    ; b433: c9 40       .@    
-    bne loop_cb410                                                    ; b435: d0 d9       ..    
-    plp                                                               ; b437: 28          (     
-    inx                                                               ; b438: e8          .     
-    cpx #&10                                                          ; b439: e0 10       ..    
-    bne loop_cb409                                                    ; b43b: d0 cc       ..    
-    jmp cb3af                                                         ; b43d: 4c af b3    L..   
+    cmp #&40 ; '@'                                                    ; b433: c9 40       .@       ; Four columns?
+    bne shift2_column_loop                                            ; b435: d0 d9       ..       ; No
+    plp                                                               ; b437: 28          (        ; Drop it
+    inx                                                               ; b438: e8          .        ; Next row
+    cpx #&10                                                          ; b439: e0 10       ..       ; 16 rows?
+    bne shift2_row_loop                                               ; b43b: d0 cc       ..       ; No
+    jmp shift_next_copy                                               ; b43d: 4c af b3    L..      ; Next copy
 ; &b440 referenced 2 times by &b3fe, &b404
-.cb440
-    ldy #&3f ; '?'                                                    ; b440: a0 3f       .?    
+.copy_shape_unshifted
+    ldy #&3f ; '?'                                                    ; b440: a0 3f       .?       ; 64 bytes
 ; &b442 referenced 1 time by &b447
-.loop_cb442
-    lda (l0084),y                                                     ; b442: b1 84       ..    
-    sta (l0086),y                                                     ; b444: 91 86       ..    
+.copy_shape_unshifted_loop
+    lda (zp_ptr_src),y                                                ; b442: b1 84       ..       ; Copy unchanged
+    sta (zp_ptr_dst),y                                                ; b444: 91 86       ..    
     dey                                                               ; b446: 88          .     
-    bpl loop_cb442                                                    ; b447: 10 f9       ..    
-    jmp cb3af                                                         ; b449: 4c af b3    L..   
+    bpl copy_shape_unshifted_loop                                     ; b447: 10 f9       ..    
+    jmp shift_next_copy                                               ; b449: 4c af b3    L..      ; Next copy
+; ***************************************************************************************
+; Find the screen address for the pointer
+;
+; From ptr_left and ptr_top, set zp_ptr_new_addr to the screen byte at the top left of
+; the pointer and return in X which shifted copy of the shape to use. Rows above the top
+; of the screen map to addresses below &3000 and a negative left edge to the character
+; row above; the drawing routines skip both.
+;
+; On Exit:
+;     X: shifted copy (0-3)
 ; &b44c referenced 1 time by &b10e
-.sub_cb44c
-    lda l0917                                                         ; b44c: ad 17 09    ...   
-    sta l008c                                                         ; b44f: 85 8c       ..    
-    lda l0916                                                         ; b451: ad 16 09    ...   
-    lsr l008c                                                         ; b454: 46 8c       F.    
+.screen_address_for_pointer
+    lda l0917                                                         ; b44c: ad 17 09    ...      ; Top / 4
+    sta zp_ptr_new_addr                                               ; b44f: 85 8c       ..    
+    lda ptr_top                                                       ; b451: ad 16 09    ...   
+    lsr zp_ptr_new_addr                                               ; b454: 46 8c       F.    
     ror a                                                             ; b456: 6a          j     
-    lsr l008c                                                         ; b457: 46 8c       F.    
+    lsr zp_ptr_new_addr                                               ; b457: 46 8c       F.    
     ror a                                                             ; b459: 6a          j     
-    sta l0916                                                         ; b45a: 8d 16 09    ...   
-    lsr a                                                             ; b45d: 4a          J     
+    sta ptr_top                                                       ; b45a: 8d 16 09    ...   
+    lsr a                                                             ; b45d: 4a          J        ; Character row from the bottom
     lsr a                                                             ; b45e: 4a          J     
     lsr a                                                             ; b45f: 4a          J     
     tax                                                               ; b460: aa          .     
-    lda l0913                                                         ; b461: ad 13 09    ...   
-    bpl cb467                                                         ; b464: 10 01       ..    
-    inx                                                               ; b466: e8          .     
+    lda l0913                                                         ; b461: ad 13 09    ...      ; Left edge negative?
+    bpl screen_addr_check_top                                         ; b464: 10 01       ..       ; No
+    inx                                                               ; b466: e8          .        ; Yes: one row up
 ; &b467 referenced 1 time by &b464
-.cb467
-    lda l008c                                                         ; b467: a5 8c       ..    
-    beq cb47b                                                         ; b469: f0 10       ..    
-    txa                                                               ; b46b: 8a          .     
+.screen_addr_check_top
+    lda zp_ptr_new_addr                                               ; b467: a5 8c       ..       ; Above the screen?
+    beq screen_addr_row                                               ; b469: f0 10       ..       ; No
+    txa                                                               ; b46b: 8a          .        ; Rows 32 and 33
     clc                                                               ; b46c: 18          .     
     adc #&20 ; ' '                                                    ; b46d: 69 20       i     
     tax                                                               ; b46f: aa          .     
-    lda l0916                                                         ; b470: ad 16 09    ...   
+    lda ptr_top                                                       ; b470: ad 16 09    ...      ; Count pixel rows from the other end
     eor #7                                                            ; b473: 49 07       I.    
-    sta l0916                                                         ; b475: 8d 16 09    ...   
-    dec l0916                                                         ; b478: ce 16 09    ...   
+    sta ptr_top                                                       ; b475: 8d 16 09    ...   
+    dec ptr_top                                                       ; b478: ce 16 09    ...   
 ; &b47b referenced 1 time by &b469
-.cb47b
-    lda lb965,x                                                       ; b47b: bd 65 b9    .e.   
+.screen_addr_row
+    lda tbl_row_addr_hi,x                                             ; b47b: bd 65 b9    .e.      ; Row start address
     sta l008d                                                         ; b47e: 85 8d       ..    
-    lda lb943,x                                                       ; b480: bd 43 b9    .C.   
-    sta l008c                                                         ; b483: 85 8c       ..    
-    lda l0913                                                         ; b485: ad 13 09    ...   
-    bpl cb48d                                                         ; b488: 10 03       ..    
-    clc                                                               ; b48a: 18          .     
+    lda tbl_row_addr_lo,x                                             ; b480: bd 43 b9    .C.   
+    sta zp_ptr_new_addr                                               ; b483: 85 8c       ..    
+    lda l0913                                                         ; b485: ad 13 09    ...      ; Left edge high
+    bpl screen_addr_column                                            ; b488: 10 03       ..       ; Not negative
+    clc                                                               ; b48a: 18          .        ; Negative: wrap
     adc #5                                                            ; b48b: 69 05       i.    
 ; &b48d referenced 1 time by &b488
-.cb48d
-    sta l0088                                                         ; b48d: 85 88       ..    
-    lda l0912                                                         ; b48f: ad 12 09    ...   
-    lsr l0088                                                         ; b492: 46 88       F.    
+.screen_addr_column
+    sta zp_ptr_fill                                                   ; b48d: 85 88       ..    
+    lda ptr_left                                                      ; b48f: ad 12 09    ...      ; Left edge / 2
+    lsr zp_ptr_fill                                                   ; b492: 46 88       F.    
     ror a                                                             ; b494: 6a          j     
-    and #&f8                                                          ; b495: 29 f8       ).    
-    clc                                                               ; b497: 18          .     
-    adc l008c                                                         ; b498: 65 8c       e.    
-    sta l008c                                                         ; b49a: 85 8c       ..    
-    lda l0088                                                         ; b49c: a5 88       ..    
+    and #&f8                                                          ; b495: 29 f8       ).       ; Byte column
+    clc                                                               ; b497: 18          .        ; Add to the row address
+    adc zp_ptr_new_addr                                               ; b498: 65 8c       e.    
+    sta zp_ptr_new_addr                                               ; b49a: 85 8c       ..    
+    lda zp_ptr_fill                                                   ; b49c: a5 88       ..    
     adc l008d                                                         ; b49e: 65 8d       e.    
     sta l008d                                                         ; b4a0: 85 8d       ..    
-    lda l0916                                                         ; b4a2: ad 16 09    ...   
-    and #7                                                            ; b4a5: 29 07       ).    
+    lda ptr_top                                                       ; b4a2: ad 16 09    ...      ; Pixel row within the character
+    and #7                                                            ; b4a5: 29 07       ).       ; from the top
     eor #7                                                            ; b4a7: 49 07       I.    
-    ora l008c                                                         ; b4a9: 05 8c       ..    
-    sta l008c                                                         ; b4ab: 85 8c       ..    
-    lda l0912                                                         ; b4ad: ad 12 09    ...   
+    ora zp_ptr_new_addr                                               ; b4a9: 05 8c       ..       ; Add it
+    sta zp_ptr_new_addr                                               ; b4ab: 85 8c       ..    
+    lda ptr_left                                                      ; b4ad: ad 12 09    ...      ; Left edge / 4
     lsr a                                                             ; b4b0: 4a          J     
     lsr a                                                             ; b4b1: 4a          J     
-    and #3                                                            ; b4b2: 29 03       ).    
-    tax                                                               ; b4b4: aa          .     
+    and #3                                                            ; b4b2: 29 03       ).       ; Shift within the byte
+    tax                                                               ; b4b4: aa          .        ; Return it in X
     rts                                                               ; b4b5: 60          `     
 .bytev_handler
     cmp #&80                                                          ; b4b6: c9 80       ..       ; OSBYTE &80 (ADVAL)?
@@ -10568,7 +10624,7 @@ tbl_unset_name = c9846+1
     ldx user_via_orb_irb                                              ; b568: ae 60 fe    .`.      ; Port B: direction bits
     phy                                                               ; b56b: 5a          Z        ; Save Y
     tay                                                               ; b56c: a8          .        ; Y = interrupt bits
-    lda l0084                                                         ; b56d: a5 84       ..       ; Save &84 and &85
+    lda zp_ptr_src                                                    ; b56d: a5 84       ..       ; Save &84 and &85
     pha                                                               ; b56f: 48          H     
     lda l0085                                                         ; b570: a5 85       ..    
     pha                                                               ; b572: 48          H     
@@ -10580,7 +10636,7 @@ tbl_unset_name = c9846+1
     adc #3                                                            ; b57b: 69 03       i.    
     sta l0085                                                         ; b57d: 85 85       ..    
     lda #&44 ; 'D'                                                    ; b57f: a9 44       .D       ; offset &44
-    sta l0084                                                         ; b581: 85 84       ..    
+    sta zp_ptr_src                                                    ; b581: 85 84       ..    
     jsr swap_pointer_position                                         ; b583: 20 d4 b6     ..      ; Swap in the position
     ply                                                               ; b586: 7a          z        ; Interrupt bits
     jsr detect_pointer_device                                         ; b587: 20 5b b6     [.      ; Device type
@@ -10662,7 +10718,7 @@ tbl_unset_name = c9846+1
     pla                                                               ; b610: 68          h        ; Restore &85
     sta l0085                                                         ; b611: 85 85       ..    
     pla                                                               ; b613: 68          h        ; and &84
-    sta l0084                                                         ; b614: 85 84       ..    
+    sta zp_ptr_src                                                    ; b614: 85 84       ..    
     ply                                                               ; b616: 7a          z        ; Restore Y
     plx                                                               ; b617: fa          .        ; X
     lda l00fc                                                         ; b618: a5 fc       ..       ; A as on entry
@@ -10837,10 +10893,10 @@ tbl_unset_name = c9846+1
 ; &b6d6 referenced 1 time by &b6e2
 .swap_pointer_position_loop
     ldx ptr_x,y                                                       ; b6d6: be 04 09    ...      ; Exchange &0904+Y
-    lda (l0084),y                                                     ; b6d9: b1 84       ..       ; with the private copy
+    lda (zp_ptr_src),y                                                ; b6d9: b1 84       ..       ; with the private copy
     sta ptr_x,y                                                       ; b6db: 99 04 09    ...   
     txa                                                               ; b6de: 8a          .     
-    sta (l0084),y                                                     ; b6df: 91 84       ..    
+    sta (zp_ptr_src),y                                                ; b6df: 91 84       ..    
     dey                                                               ; b6e1: 88          .        ; Next
     bpl swap_pointer_position_loop                                    ; b6e2: 10 f2       ..       ; Loop
     rts                                                               ; b6e4: 60          `        ; Return
@@ -11241,175 +11297,211 @@ tbl_unset_name = c9846+1
     equb >(star_reset)                                                ; b93d: ac          .        ; star_reset, high byte
     equb <(star_reset)                                                ; b93e: 49          I        ; star_reset, low byte
     equb &ff                                                          ; b93f: ff          .        ; End of table
+; ***************************************************************************************
+; Unused bytes
+;
+; Nothing reads these three bytes.
     equb &10, &10, &10                                                ; b940: 10 10 10    ...   
-; &b943 used as index base 1 time by &b480
-.lb943
+; ***************************************************************************************
+; Screen row addresses
+;
+; Low and high bytes of the start of each character row of a 20K screen (MODEs 0-2), from
+; the bottom row (&7D80) upwards in steps of &280, with two extra rows (&2D80, &2B00)
+; below the screen start for a pointer partly off the top.
+.tbl_row_addr_lo
     equb &80, &00, &80, &00, &80, &00, &80, &00, &80, &00, &80, &00   ; b943: 80 00 80... ......
     equb &80, &00, &80, &00, &80, &00, &80, &00, &80, &00, &80, &00   ; b94f: 80 00 80... ......
     equb &80, &00, &80, &00, &80, &00, &80, &00, &80, &00             ; b95b: 80 00 80... ......
-; &b965 used as index base 1 time by &b47b
-.lb965
-    equs "}{xvsqnligdb_]ZXUSPNKIFDA?<:7520-+"                         ; b965: 7d 7b 78... }{x...
+.tbl_row_addr_hi
+    equb &7d, &7b, &78, &76, &73, &71, &6e, &6c, &69, &67, &64, &62   ; b965: 7d 7b 78... }{x...
+    equb &5f, &5d, &5a, &58, &55, &53, &50, &4e, &4b, &49, &46, &44   ; b971: 5f 5d 5a... _]Z...
+    equb &41, &3f, &3c, &3a, &37, &35, &32, &30, &2d, &2b             ; b97d: 41 3f 3c... A?<...
+; ***************************************************************************************
+; Unused bytes
+;
+; Nothing reads these three bytes.
     equb &01, &02, &04                                                ; b987: 01 02 04    ...   
-; &b98a used as index base 2 times by &b18a, &b290
-.lb98a
+; ***************************************************************************************
+; Character row length by MODE
+;
+; &0280 bytes for MODEs 0, 1 and 2: low bytes, then high bytes.
+.tbl_row_length_lo
     equb &80, &80, &80                                                ; b98a: 80 80 80    ...   
-; &b98d used as index base 2 times by &b191, &b297
-.lb98d
+.tbl_row_length_hi
     equb &02, &02, &02                                                ; b98d: 02 02 02    ...   
-; &b990 used as index base 1 time by &b119
-.lb990
-    equb &00, &40, &80, &c0, &00, &40, &80, &c0, &00, &00, &00, &00   ; b990: 00 40 80... .@....
-    equb &01, &01, &01, &01                                           ; b99c: 01 01 01... ......
-; &b9a0 used as index base 1 time by &b0ee
-.lb9a0
+; ***************************************************************************************
+; Shifted shape offsets
+;
+; Offset of each of the four shifted copies of the shape in its workspace page. Only the
+; first four bytes are used.
+.tbl_shift_offset
+    equb &00, &40, &80, &c0                                           ; b990: 00 40 80... .@....
+    equb &00, &40, &80, &c0, &00, &00, &00, &00, &01, &01, &01, &01   ; b994: 00 40 80... .@....
+; ***************************************************************************************
+; Pointer hot spots
+;
+; For each of the four shapes, the X offset of the hot spot from the left edge and the Y
+; offset from the top, in graphics units.
+.tbl_hot_spot_x
     equb &14, &18, &04, &28                                           ; b9a0: 14 18 04... ......
-; &b9a4 used as index base 1 time by &b0fc
-.lb9a4
-    equb &1c, &14, &04, &04, &00, &00, &00, &00, &00, &00             ; b9a4: 1c 14 04... ......
-    equs "???"                                                        ; b9ae: 3f 3f 3f    ???   
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &fc, &fc, &fc, &fc   ; b9b1: 00 00 00... ......
-    equb &fc, &ff, &ff, &ff, &fc, &fc, &fc, &fc, &fc, &00, &00, &00   ; b9bd: fc ff ff... ......
-    equb &00, &00, &00, &00, &00, &f0, &f0, &f0, &00, &00, &00, &00   ; b9c9: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; b9d5: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &03, &03, &0f   ; b9e1: 00 00 00... ......
-    equb &0f, &0f, &03, &03, &00, &00, &00, &00, &00, &00, &00, &00   ; b9ed: 0f 0f 03... ......
-    equb &3f, &ff, &c0, &00, &00, &00, &c0, &ff, &3f, &03, &00, &00   ; b9f9: 3f ff c0... ?.....
-    equb &00, &00, &00, &00, &00, &f0, &f0                            ; ba05: 00 00 00... ......
-    equs "<<<"                                                        ; ba0c: 3c 3c 3c    <<<   
-    equb &f0, &f0, &c0, &c0, &f0, &f0, &3c, &3c, &00, &00, &00, &00   ; ba0f: f0 f0 c0... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba1b: 00 00 00... ......
-    equb &00, &00                                                     ; ba27: 00 00       ..    
-    equs "0<?????3"                                                   ; ba29: 30 3c 3f... 0<?...
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &c0   ; ba31: 00 00 00... ......
-    equb &f0, &fc, &c0, &c0, &f0, &f0, &3c, &3c, &0f, &0f, &00, &00   ; ba3d: f0 fc c0... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba49: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba55: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba61: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba6d: 00 00 00... ......
-    equb &00, &00, &00, &03, &0f, &3f, &03, &03, &0f, &0f, &3c, &3c   ; ba79: 00 00 00... ......
-    equb &f0, &f0, &00, &00, &0c, &3c, &fc, &fc, &fc, &fc, &fc, &cc   ; ba85: f0 f0 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba91: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba9d: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &07, &07, &07, &00, &00, &00, &00   ; baa9: 00 00 00... ......
-    equb &00, &00, &00, &00, &0e, &0e, &0e, &0e, &0e, &0f, &0f, &0f   ; bab5: 00 00 00... ......
-    equb &0e, &0e, &0e, &0e, &0e, &00, &00, &00, &00, &00, &00, &00   ; bac1: 0e 0e 0e... ......
-    equb &00, &0c, &0c, &0c, &00, &00, &00, &00, &00, &00, &00, &00   ; bacd: 00 0c 0c... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bad9: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &01, &01, &03, &03, &03, &01, &01   ; bae5: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &07, &0f, &08, &00   ; baf1: 00 00 00... ......
-    equb &00, &00, &08, &0f, &07, &01, &00, &00, &00, &00, &00, &00   ; bafd: 00 00 08... ......
-    equb &00, &0c, &0c, &06, &06, &06, &0c, &0c, &08, &08, &0c, &0c   ; bb09: 00 0c 0c... ......
-    equb &06, &06, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb15: 06 06 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &04, &06, &07, &07   ; bb21: 00 00 00... ......
-    equb &07, &07, &07, &05, &00, &00, &00, &00, &00, &00, &00, &00   ; bb2d: 07 07 07... ......
-    equb &00, &00, &00, &08, &0c, &0e, &08, &08, &0c, &0c, &06, &06   ; bb39: 00 00 00... ......
-    equb &03, &03, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb45: 03 03 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb51: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb5d: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb69: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &01, &03, &07, &01, &01   ; bb75: 00 00 00... ......
-    equb &03, &03, &06, &06, &0c, &0c, &00, &00, &02, &06, &0e, &0e   ; bb81: 03 03 06... ......
-    equb &0e, &0e, &0e, &0a, &00, &00, &00, &00, &00, &00, &00, &00   ; bb8d: 0e 0e 0e... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb99: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bba5: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &01, &01, &01, &01   ; bbb1: 00 00 00... ......
-    equb &01, &03, &03, &03, &01, &01, &01, &01, &01, &00, &00, &00   ; bbbd: 01 03 03... ......
-    equb &00, &00, &00, &00, &00, &02, &02, &02, &00, &00, &00, &00   ; bbc9: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bbd5: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &01, &01   ; bbe1: 00 00 00... ......
-    equb &01, &01, &01, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bbed: 01 01 01... ......
-    equb &03, &03, &00, &00, &00, &00, &00, &03, &03, &01, &00, &00   ; bbf9: 03 03 00... ......
-    equb &00, &00, &00, &00, &00, &00, &02, &02, &02, &02, &02, &00   ; bc05: 00 00 00... ......
-    equb &00, &00, &02, &02, &02, &02, &00, &00, &00, &00, &00, &00   ; bc11: 00 00 02... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc1d: 00 00 00... ......
-    equb &01, &01, &01, &01, &01, &01, &01, &01, &00, &00, &00, &00   ; bc29: 01 01 01... ......
-    equb &00, &00, &00, &00, &00, &00, &02, &02, &03, &03, &02, &02   ; bc35: 00 00 00... ......
-    equb &01, &01, &01, &01, &00, &00, &00, &00, &00, &00, &00, &00   ; bc41: 01 01 01... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &02, &02, &00, &00   ; bc4d: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc59: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc65: 00 00 00... ......
-    equb &00, &00, &00, &00, &01, &01, &00, &00, &00, &00, &01, &01   ; bc71: 00 00 00... ......
-    equb &03, &03, &01, &01, &02, &02, &02, &02, &00, &00, &00, &00   ; bc7d: 03 03 01... ......
-    equb &02, &02, &02, &02, &02, &02, &02, &02, &00, &00, &00, &00   ; bc89: 02 02 02... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc95: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &fc, &fc, &fc, &fc, &fc   ; bca1: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &fc, &fc, &fc, &fc, &fc, &ff, &00   ; bcad: 00 00 00... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bcb9: 00 00 00... ......
-    equb &00, &00, &ff, &ff, &ff, &ff, &ff, &ff, &03, &03, &03, &03   ; bcc5: 00 00 ff... ......
-    equb &03, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bcd1: 03 ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bcdd: ff ff ff... ......
-    equb &fc, &f0, &f0, &c0, &c0, &c0, &f0, &f0, &fc, &ff, &ff, &ff   ; bce9: fc f0 f0... ......
-    equb &ff, &ff, &ff, &c0, &00, &00, &00                            ; bcf5: ff ff ff... ......
-    equs "???"                                                        ; bcfc: 3f 3f 3f    ???   
-    equb &00, &00, &00, &c0, &fc, &fc, &ff, &ff, &ff, &ff, &0f, &03   ; bcff: 00 00 00... ......
-    equb &03, &00, &00, &00, &03, &03, &0f, &0f, &03, &03, &00, &00   ; bd0b: 03 00 00... ......
-    equb &c3, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd17: c3 ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &0f, &03, &00, &00, &00, &00, &00   ; bd23: ff ff ff... ......
-    equb &00, &00, &00, &fc, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd2f: 00 00 00... ......
-    equb &3f, &0f, &03, &00, &03, &0f, &03, &03, &00, &00, &c0, &c0   ; bd3b: 3f 0f 03... ?.....
-    equb &f0, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd47: f0 ff ff... ......
-    equb &ff, &ff, &3f, &3f, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd53: ff ff 3f... ..?...
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd5f: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &fc, &fc   ; bd6b: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &fc, &f0, &c0, &00, &c0, &f0, &c0, &c0   ; bd77: ff ff ff... ......
-    equb &00, &00, &03, &03, &0f, &f0, &c0, &00, &00, &00, &00, &00   ; bd83: 00 00 03... ......
-    equb &00, &00, &00, &3f, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd8f: 00 00 00... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd9b: ff ff ff... ......
-    equb &ff, &ee, &ee, &ee, &ee, &ee, &00, &00, &00, &00, &00, &ee   ; bda7: ff ee ee... ......
-    equb &ee, &ee, &ee, &ee, &ff, &00, &00, &00, &00, &00, &00, &00   ; bdb3: ee ee ee... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &ff, &ff, &ff, &ff   ; bdbf: 00 00 00... ......
-    equb &ff, &ff, &11, &11, &11, &11, &11, &ff, &ff, &ff, &ff, &ff   ; bdcb: ff ff 11... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bdd7: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ee, &cc, &cc, &88, &88, &88   ; bde3: ff ff ff... ......
-    equb &cc, &cc, &ee, &ff, &ff, &ff, &ff, &ff, &ff, &88, &00, &00   ; bdef: cc cc ee... ......
-    equb &00                                                          ; bdfb: 00          .     
-    equs "www"                                                        ; bdfc: 77 77 77    www   
-    equb &00, &00, &00, &88, &ee, &ee, &ff, &ff, &ff, &ff, &33, &11   ; bdff: 00 00 00... ......
-    equb &11, &00, &00, &00, &11, &11, &33, &33, &11, &11, &00, &00   ; be0b: 11 00 00... ......
-    equb &99, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be17: 99 ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &33, &11, &00, &00, &00, &00, &00   ; be23: ff ff ff... ......
-    equb &00, &00, &00, &ee, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be2f: 00 00 00... ......
-    equb &77, &33, &11, &00, &11, &33, &11, &11, &00, &00, &88, &88   ; be3b: 77 33 11... w3....
-    equb &cc, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be47: cc ff ff... ......
-    equb &ff, &ff, &77, &77, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be53: ff ff 77... ..w...
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be5f: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ee, &ee   ; be6b: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ee, &cc, &88, &00, &88, &cc, &88, &88   ; be77: ff ff ff... ......
-    equb &00, &00, &11, &11, &33, &cc, &88, &00, &00, &00, &00, &00   ; be83: 00 00 11... ......
-    equb &00, &00, &00, &77, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be8f: 00 00 00... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be9b: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &aa, &aa, &aa, &ff, &ff   ; bea7: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &00, &00, &00, &00, &00, &00, &00   ; beb3: ff ff ff... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &ff                  ; bebf: 00 00 00... ......
-    equs "UUUUUU"                                                     ; bec8: 55 55 55... UUU...
-    equb &00, &00, &00                                                ; bece: 00 00 00    ...   
-    equs "UUUUUU"                                                     ; bed1: 55 55 55... UUU...
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bed7: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &aa, &aa, &00, &00, &00, &00   ; bee3: ff ff ff... ......
-    equb &00, &aa, &aa, &ff, &ff, &ff, &ff, &ff, &ff, &00, &00, &00   ; beef: 00 aa aa... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &00, &aa, &aa, &aa, &aa   ; befb: 00 00 00... ......
-    equb &ff, &ff, &55, &55, &00, &00, &00, &00, &00                  ; bf07: ff ff 55... ..U...
-    equs "UUU"                                                        ; bf10: 55 55 55    UUU   
-    equb &00, &00, &00, &00, &55, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf13: 00 00 00... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &00, &00, &00   ; bf1f: ff ff ff... ......
-    equb &00, &00, &00, &00, &00, &00, &00, &ff, &ff, &ff, &ff, &ff   ; bf2b: 00 00 00... ......
-    equb &ff, &ff, &55, &55, &00, &00, &00, &00, &00, &00, &00, &00   ; bf37: ff ff 55... ..U...
-    equb &00, &00, &aa, &aa, &ff, &ff, &ff, &ff, &ff, &ff, &55, &55   ; bf43: 00 00 aa... ......
-    equb &ff, &ff                                                     ; bf4f: ff ff       ..    
-    equs "UUUU"                                                       ; bf51: 55 55 55... UUU...
-    equb &00, &00, &55, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf55: 00 00 55... ..U...
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf61: ff ff ff... ......
-    equb &aa, &aa, &ff, &ff, &aa, &aa, &aa, &aa, &00, &00, &aa, &ff   ; bf6d: aa aa ff... ......
-    equb &aa, &aa, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bf79: aa aa 00... ......
-    equb &55, &55, &ff, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bf85: 55 55 ff... UU....
-    equb &00, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf91: 00 ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf9d: ff ff ff... ......
-    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bfa9: ff ff ff... ......
-    equb &ff, &ff                                                     ; bfb5: ff ff       ..    
-    equs "Many thanks to :-  Jonathan Griffiths, Tony Engeham, Chris Turner & Huge"  ; bfb7: 4d 61 6e... Man...
+.tbl_hot_spot_y
+    equb &1c, &14, &04, &04                                           ; b9a4: 1c 14 04... ......
+; ***************************************************************************************
+; Pointer shapes
+;
+; Four shapes for each of MODEs 0, 1 and 2, 256 bytes per MODE. Each shape is 64 bytes:
+; four byte columns of 16 rows, left column first, top row first. Which shape is used
+; depends on which side of the *TMAX boundaries the pointer is: shape 2, used with the
+; boundaries as *MOUSE sets them, is an arrow pointing up and to the left.
+.tbl_pointer_shapes
+    equb &00, &00, &00, &00, &00, &00, &3f, &3f, &3f, &00, &00, &00   ; b9a8: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &fc, &fc, &fc, &fc, &fc, &ff, &ff   ; b9b4: 00 00 00... ......
+    equb &ff, &fc, &fc, &fc, &fc, &fc, &00, &00, &00, &00, &00, &00   ; b9c0: ff fc fc... ......
+    equb &00, &00, &f0, &f0, &f0, &00, &00, &00, &00, &00, &00, &00   ; b9cc: 00 00 f0... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; b9d8: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &03, &03, &0f, &0f, &0f, &03   ; b9e4: 00 00 00... ......
+    equb &03, &00, &00, &00, &00, &00, &00, &00, &00, &3f, &ff, &c0   ; b9f0: 03 00 00... ......
+    equb &00, &00, &00, &c0, &ff, &3f, &03, &00, &00, &00, &00, &00   ; b9fc: 00 00 00... ......
+    equb &00, &00, &f0, &f0, &3c, &3c, &3c, &f0, &f0, &c0, &c0, &f0   ; ba08: 00 00 f0... ......
+    equb &f0, &3c, &3c, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba14: f0 3c 3c... .<<...
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &30, &3c, &3f   ; ba20: 00 00 00... ......
+    equb &3f, &3f, &3f, &3f, &33, &00, &00, &00, &00, &00, &00, &00   ; ba2c: 3f 3f 3f... ???...
+    equb &00, &00, &00, &00, &c0, &f0, &fc, &c0, &c0, &f0, &f0, &3c   ; ba38: 00 00 00... ......
+    equb &3c, &0f, &0f, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba44: 3c 0f 0f... <.....
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba50: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba5c: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba68: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &03, &0f, &3f, &03   ; ba74: 00 00 00... ......
+    equb &03, &0f, &0f, &3c, &3c, &f0, &f0, &00, &00, &0c, &3c, &fc   ; ba80: 03 0f 0f... ......
+    equb &fc, &fc, &fc, &fc, &cc, &00, &00, &00, &00, &00, &00, &00   ; ba8c: fc fc fc... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; ba98: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &07, &07   ; baa4: 00 00 00... ......
+    equb &07, &00, &00, &00, &00, &00, &00, &00, &00, &0e, &0e, &0e   ; bab0: 07 00 00... ......
+    equb &0e, &0e, &0f, &0f, &0f, &0e, &0e, &0e, &0e, &0e, &00, &00   ; babc: 0e 0e 0f... ......
+    equb &00, &00, &00, &00, &00, &00, &0c, &0c, &0c, &00, &00, &00   ; bac8: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bad4: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &01, &01   ; bae0: 00 00 00... ......
+    equb &03, &03, &03, &01, &01, &00, &00, &00, &00, &00, &00, &00   ; baec: 03 03 03... ......
+    equb &00, &07, &0f, &08, &00, &00, &00, &08, &0f, &07, &01, &00   ; baf8: 00 07 0f... ......
+    equb &00, &00, &00, &00, &00, &00, &0c, &0c, &06, &06, &06, &0c   ; bb04: 00 00 00... ......
+    equb &0c, &08, &08, &0c, &0c, &06, &06, &00, &00, &00, &00, &00   ; bb10: 0c 08 08... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb1c: 00 00 00... ......
+    equb &00, &04, &06, &07, &07, &07, &07, &07, &05, &00, &00, &00   ; bb28: 00 04 06... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &08, &0c, &0e, &08   ; bb34: 00 00 00... ......
+    equb &08, &0c, &0c, &06, &06, &03, &03, &00, &00, &00, &00, &00   ; bb40: 08 0c 0c... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb4c: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb58: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb64: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb70: 00 00 00... ......
+    equb &01, &03, &07, &01, &01, &03, &03, &06, &06, &0c, &0c, &00   ; bb7c: 01 03 07... ......
+    equb &00, &02, &06, &0e, &0e, &0e, &0e, &0e, &0a, &00, &00, &00   ; bb88: 00 02 06... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bb94: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bba0: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bbac: 00 00 00... ......
+    equb &00, &01, &01, &01, &01, &01, &03, &03, &03, &01, &01, &01   ; bbb8: 00 01 01... ......
+    equb &01, &01, &00, &00, &00, &00, &00, &00, &00, &00, &02, &02   ; bbc4: 01 01 00... ......
+    equb &02, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bbd0: 02 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bbdc: 00 00 00... ......
+    equb &00, &00, &00, &01, &01, &01, &01, &01, &00, &00, &00, &00   ; bbe8: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &03, &03, &00, &00, &00, &00, &00   ; bbf4: 00 00 00... ......
+    equb &03, &03, &01, &00, &00, &00, &00, &00, &00, &00, &00, &02   ; bc00: 03 03 01... ......
+    equb &02, &02, &02, &02, &00, &00, &00, &02, &02, &02, &02, &00   ; bc0c: 02 02 02... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc18: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &01, &01, &01, &01, &01, &01, &01   ; bc24: 00 00 00... ......
+    equb &01, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &02   ; bc30: 01 00 00... ......
+    equb &02, &03, &03, &02, &02, &01, &01, &01, &01, &00, &00, &00   ; bc3c: 02 03 03... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc48: 00 00 00... ......
+    equb &00, &02, &02, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc54: 00 02 02... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc60: 00 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &01, &01, &00   ; bc6c: 00 00 00... ......
+    equb &00, &00, &00, &01, &01, &03, &03, &01, &01, &02, &02, &02   ; bc78: 00 00 00... ......
+    equb &02, &00, &00, &00, &00, &02, &02, &02, &02, &02, &02, &02   ; bc84: 02 00 00... ......
+    equb &02, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc90: 02 00 00... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bc9c: 00 00 00... ......
+; ***************************************************************************************
+; Pointer masks
+;
+; Masks for the shapes in tbl_pointer_shapes, in the same layout. A screen byte becomes
+; (screen AND mask) OR shape.
+.tbl_pointer_masks
+    equb &fc, &fc, &fc, &fc, &fc, &00, &00, &00, &00, &00, &fc, &fc   ; bca8: fc fc fc... ......
+    equb &fc, &fc, &fc, &ff, &00, &00, &00, &00, &00, &00, &00, &00   ; bcb4: fc fc fc... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &ff, &ff, &ff, &ff, &ff   ; bcc0: 00 00 00... ......
+    equb &ff, &03, &03, &03, &03, &03, &ff, &ff, &ff, &ff, &ff, &ff   ; bccc: ff 03 03... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bcd8: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &fc, &f0, &f0, &c0, &c0, &c0, &f0   ; bce4: ff ff ff... ......
+    equb &f0, &fc, &ff, &ff, &ff, &ff, &ff, &ff, &c0, &00, &00, &00   ; bcf0: f0 fc ff... ......
+    equb &3f, &3f, &3f, &00, &00, &00, &c0, &fc, &fc, &ff, &ff, &ff   ; bcfc: 3f 3f 3f... ???...
+    equb &ff, &0f, &03, &03, &00, &00, &00, &03, &03, &0f, &0f, &03   ; bd08: ff 0f 03... ......
+    equb &03, &00, &00, &c3, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd14: 03 00 00... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &0f, &03, &00, &00   ; bd20: ff ff ff... ......
+    equb &00, &00, &00, &00, &00, &00, &fc, &ff, &ff, &ff, &ff, &ff   ; bd2c: 00 00 00... ......
+    equb &ff, &ff, &ff, &3f, &0f, &03, &00, &03, &0f, &03, &03, &00   ; bd38: ff ff ff... ......
+    equb &00, &c0, &c0, &f0, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd44: 00 c0 c0... ......
+    equb &ff, &ff, &ff, &ff, &ff, &3f, &3f, &ff, &ff, &ff, &ff, &ff   ; bd50: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd5c: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd68: ff ff ff... ......
+    equb &ff, &fc, &fc, &ff, &ff, &ff, &ff, &fc, &f0, &c0, &00, &c0   ; bd74: ff fc fc... ......
+    equb &f0, &c0, &c0, &00, &00, &03, &03, &0f, &f0, &c0, &00, &00   ; bd80: f0 c0 c0... ......
+    equb &00, &00, &00, &00, &00, &00, &3f, &ff, &ff, &ff, &ff, &ff   ; bd8c: 00 00 00... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bd98: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ee, &ee, &ee, &ee, &ee, &00, &00, &00   ; bda4: ff ff ff... ......
+    equb &00, &00, &ee, &ee, &ee, &ee, &ee, &ff, &00, &00, &00, &00   ; bdb0: 00 00 ee... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &ff   ; bdbc: 00 00 00... ......
+    equb &ff, &ff, &ff, &ff, &ff, &11, &11, &11, &11, &11, &ff, &ff   ; bdc8: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bdd4: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ee, &cc, &cc   ; bde0: ff ff ff... ......
+    equb &88, &88, &88, &cc, &cc, &ee, &ff, &ff, &ff, &ff, &ff, &ff   ; bdec: 88 88 88... ......
+    equb &88, &00, &00, &00, &77, &77, &77, &00, &00, &00, &88, &ee   ; bdf8: 88 00 00... ......
+    equb &ee, &ff, &ff, &ff, &ff, &33, &11, &11, &00, &00, &00, &11   ; be04: ee ff ff... ......
+    equb &11, &33, &33, &11, &11, &00, &00, &99, &ff, &ff, &ff, &ff   ; be10: 11 33 33... .33...
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be1c: ff ff ff... ......
+    equb &33, &11, &00, &00, &00, &00, &00, &00, &00, &00, &ee, &ff   ; be28: 33 11 00... 3.....
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &77, &33, &11, &00, &11   ; be34: ff ff ff... ......
+    equb &33, &11, &11, &00, &00, &88, &88, &cc, &ff, &ff, &ff, &ff   ; be40: 33 11 11... 3.....
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &77, &77, &ff   ; be4c: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be58: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be64: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ee, &ee, &ff, &ff, &ff, &ff, &ee   ; be70: ff ff ff... ......
+    equb &cc, &88, &00, &88, &cc, &88, &88, &00, &00, &11, &11, &33   ; be7c: cc 88 00... ......
+    equb &cc, &88, &00, &00, &00, &00, &00, &00, &00, &00, &77, &ff   ; be88: cc 88 00... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; be94: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bea0: ff ff ff... ......
+    equb &ff, &ff, &aa, &aa, &aa, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; beac: ff ff aa... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; beb8: 00 00 00... ......
+    equb &00, &00, &00, &ff, &55, &55, &55, &55, &55, &55, &00, &00   ; bec4: 00 00 00... ......
+    equb &00, &55, &55, &55, &55, &55, &55, &ff, &ff, &ff, &ff, &ff   ; bed0: 00 55 55... .UU...
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bedc: ff ff ff... ......
+    equb &ff, &aa, &aa, &00, &00, &00, &00, &00, &aa, &aa, &ff, &ff   ; bee8: ff aa aa... ......
+    equb &ff, &ff, &ff, &ff, &00, &00, &00, &00, &00, &00, &00, &00   ; bef4: ff ff ff... ......
+    equb &00, &00, &00, &aa, &aa, &aa, &aa, &ff, &ff, &55, &55, &00   ; bf00: 00 00 00... ......
+    equb &00, &00, &00, &00, &55, &55, &55, &00, &00, &00, &00, &55   ; bf0c: 00 00 00... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf18: ff ff ff... ......
+    equb &ff, &ff, &ff, &ff, &00, &00, &00, &00, &00, &00, &00, &00   ; bf24: ff ff ff... ......
+    equb &00, &00, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &55, &55, &00   ; bf30: 00 00 ff... ......
+    equb &00, &00, &00, &00, &00, &00, &00, &00, &00, &aa, &aa, &ff   ; bf3c: 00 00 00... ......
+    equb &ff, &ff, &ff, &ff, &ff, &55, &55, &ff, &ff, &55, &55, &55   ; bf48: ff ff ff... ......
+    equb &55, &00, &00, &55, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf54: 55 00 00... U.....
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf60: ff ff ff... ......
+    equb &ff, &aa, &aa, &ff, &ff, &aa, &aa, &aa, &aa, &00, &00, &aa   ; bf6c: ff aa aa... ......
+    equb &ff, &aa, &aa, &00, &00, &00, &00, &00, &00, &00, &00, &00   ; bf78: ff aa aa... ......
+    equb &00, &55, &55, &ff, &00, &00, &00, &00, &00, &00, &00, &00   ; bf84: 00 55 55... .UU...
+    equb &00, &00, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf90: 00 00 ff... ......
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bf9c: ff ff ff... ......
+; ***************************************************************************************
+; Padding
+;
+; &FF bytes before the credits.
+    equb &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff, &ff   ; bfa8: ff ff ff... ......
+    equb &ff, &ff, &ff                                                ; bfb4: ff ff ff    ...   
+; ***************************************************************************************
+; Credits
+;
+; A message at the end of the ROM, not printed by any code.
+.str_credits
+; &bffd used as index base 4 times by &8502, &8508, &8559, &8baf
 ; &bfff used as index base 2 times by &8b90, &8be0
-    equb &0d                                                          ; bfff: 0d          .     
+    equs "Many thanks to :-  Jonathan Griffiths, Tony Engeham, Chris Turner & Huge", &0d  ; bfb7: 4d 61 6e... Man...
 .pydis_end
 
 save pydis_start, pydis_end
@@ -11420,13 +11512,13 @@ save pydis_start, pydis_end
 ;     zp_text_ptr_lo:                  48
 ;     wksp_current_drive:              40
 ;     zp_vfs_flags:                    34
-;     l008a:                           32
+;     zp_ptr_buffer_index:             32
 ;     zp_gspb_ptr_lo:                  28
-;     l0084:                           26
+;     zp_ptr_src:                      26
 ;     zp_channel_offset:               25
 ;     romsel_copy:                     24
 ;     zp_text_ptr_hi:                  24
-;     l008c:                           23
+;     zp_ptr_new_addr:                 23
 ;     zp_entry_ptr_hi:                 22
 ;     reload_fsm_and_dir_then_brk:     21
 ;     scsi_data:                       21
@@ -11447,13 +11539,13 @@ save pydis_start, pydis_end
 ;     wksp_disc_op_result:             16
 ;     bad_number_error:                15
 ;     fcode_buffer:                    15
-;     l0089:                           15
 ;     start_arguments:                 15
+;     zp_ptr_screen_index:             15
 ;     l0085:                           14
-;     l0086:                           14
 ;     osbyte:                          14
 ;     print_char:                      14
 ;     ptr_x:                           14
+;     zp_ptr_dst:                      14
 ;     wksp_csd_drive_sector:           13
 ;     wksp_csd_sector_lo:              13
 ;     wksp_csd_sector_temp:            13
@@ -11461,13 +11553,12 @@ save pydis_start, pydis_end
 ;     skip_separators:                 12
 ;     zp_cmd_handler:                  12
 ;     brk_error_block:                 11
-;     l008e:                           11
 ;     wksp_ch_start_sec_h:             11
 ;     wksp_osfile_block:               11
 ;     zp_number_value:                 11
+;     zp_ptr_old_addr:                 11
 ;     zp_save_x:                       11
 ;     acccon:                          10
-;     l0088:                           10
 ;     l0905:                           10
 ;     l093c:                           10
 ;     output_byte_to_buffer:           10
@@ -11478,6 +11569,7 @@ save pydis_start, pydis_end
 ;     wksp_ch_ptr_l:                   10
 ;     wksp_ch_ptr_mh:                  10
 ;     wksp_ch_ptr_ml:                  10
+;     zp_ptr_fill:                     10
 ;     fsm_s1_end_of_list_ptr:           9
 ;     l008f:                            9
 ;     l0907:                            9
@@ -11507,10 +11599,10 @@ save pydis_start, pydis_end
 ;     fs_call_enter:                    7
 ;     generate_error:                   7
 ;     l0087:                            7
-;     l0916:                            7
 ;     parse16_error:                    7
 ;     parse_number16:                   7
 ;     pointer_enabled:                  7
+;     ptr_top:                          7
 ;     scsi_send_byte_a:                 7
 ;     send_vp_fcode:                    7
 ;     skip_spaces:                      7
@@ -11527,12 +11619,12 @@ save pydis_start, pydis_end
 ;     fsm_sector_0:                     6
 ;     irq_done:                         6
 ;     l00a9:                            6
-;     l0912:                            6
 ;     l0913:                            6
 ;     l0d94:                            6
 ;     next_conflict_check:              6
 ;     pointer_leave:                    6
 ;     print_padded_name:                6
+;     ptr_left:                         6
 ;     ptr_screen_mode:                  6
 ;     ptr_visible:                      6
 ;     pydis_end:                        6
@@ -11559,11 +11651,11 @@ save pydis_start, pydis_end
 ;     find_first_matching_entry:        5
 ;     fsm_sector_1:                     5
 ;     invalidate_fsm_and_dir:           5
-;     l090b:                            5
 ;     lce02:                            5
 ;     osbyte_y_ff_x_00:                 5
 ;     parse_decimal:                    5
 ;     print_newline:                    5
+;     ptr_shape:                        5
 ;     release_tube_and_return:          5
 ;     scsi_get_status:                  5
 ;     service_claim_and_return:         5
@@ -11658,8 +11750,6 @@ save pydis_start, pydis_end
 ;     begin_star_match:                 3
 ;     calc_total_free_space:            3
 ;     cb065:                            3
-;     cb0e9:                            3
-;     cb3af:                            3
 ;     channel_error:                    3
 ;     chapter_check_letter:             3
 ;     check_digit:                      3
@@ -11669,6 +11759,7 @@ save pydis_start, pydis_end
 ;     detect_pointer_device:            3
 ;     dir_name:                         3
 ;     disc_op_tpl_read_dir:             3
+;     draw_apply_hot_spot:              3
 ;     exec_disc_op_from_wksp:           3
 ;     find_buffer_for_sector:           3
 ;     frame_bad_number:                 3
@@ -11680,7 +11771,6 @@ save pydis_start, pydis_end
 ;     help_skip_word:                   3
 ;     hex_digit:                        3
 ;     l00ab:                            3
-;     l0914:                            3
 ;     l0915:                            3
 ;     l093d:                            3
 ;     l093e:                            3
@@ -11695,6 +11785,7 @@ save pydis_start, pydis_end
 ;     prev_buffer_slot:                 3
 ;     print_entry_info:                 3
 ;     ptr_device:                       3
+;     ptr_erase_left:                   3
 ;     read_config_nodir:                3
 ;     return_13:                        3
 ;     return_14:                        3
@@ -11707,6 +11798,7 @@ save pydis_start, pydis_end
 ;     send_video_on:                    3
 ;     service_8_decline:                3
 ;     set_acccon_done:                  3
+;     shift_next_copy:                  3
 ;     skip_argument:                    3
 ;     store_pointer_pair:               3
 ;     switch_to_library:                3
@@ -11748,6 +11840,7 @@ save pydis_start, pydis_end
 ;     boot_vfs:                         2
 ;     broken_directory_error:           2
 ;     build_frame_fcode:                2
+;     build_pointer_shape:              2
 ;     buttons_insert_key:               2
 ;     buttons_return:                   2
 ;     bytev:                            2
@@ -11763,16 +11856,6 @@ save pydis_start, pydis_end
 ;     calc_partial_start_sector:        2
 ;     calc_wksp_checksum:               2
 ;     call_cmd_handler:                 2
-;     cb0a6:                            2
-;     cb0c5:                            2
-;     cb13d:                            2
-;     cb155:                            2
-;     cb1a5:                            2
-;     cb1d4:                            2
-;     cb258:                            2
-;     cb29f:                            2
-;     cb2c5:                            2
-;     cb440:                            2
 ;     check_256_byte_transfer:          2
 ;     check_both_exhausted:             2
 ;     check_disc_command_type:          2
@@ -11788,6 +11871,7 @@ save pydis_start, pydis_end
 ;     compare_filename:                 2
 ;     continue_scanning:                2
 ;     copy_sector_to_transfer:          2
+;     copy_shape_unshifted:             2
 ;     detect_scsi_adapter:              2
 ;     device_return:                    2
 ;     dir_buffer:                       2
@@ -11795,9 +11879,17 @@ save pydis_start, pydis_end
 ;     discard_comparison_bytes:         2
 ;     divide_a_by_x:                    2
 ;     divide_loop:                      2
+;     draw_byte_loop:                   2
+;     draw_column_start:                2
+;     draw_done:                        2
+;     draw_skip_column:                 2
 ;     drive_to_ascii_digit:             2
 ;     end_of_spaces:                    2
 ;     eof_error:                        2
+;     erase_column_start:               2
+;     erase_next_column:                2
+;     erase_pointer:                    2
+;     erase_skip_column:                2
 ;     error_append_dec:                 2
 ;     error_append_hex:                 2
 ;     format_three_digits:              2
@@ -11833,8 +11925,6 @@ save pydis_start, pydis_end
 ;     l0917:                            2
 ;     l0925:                            2
 ;     l0938:                            2
-;     lb98a:                            2
-;     lb98d:                            2
 ;     lce03:                            2
 ;     lce10:                            2
 ;     load_tube_workspace_ptr:          2
@@ -11903,6 +11993,7 @@ save pydis_start, pydis_end
 ;     return_4:                         2
 ;     return_after_flag_update:         2
 ;     return_with_rom_number:           2
+;     rotate_shape_right:               2
 ;     run_check_tube:                   2
 ;     save_and_flush_after_transfer:    2
 ;     save_byte_count_for_write:        2
@@ -11924,6 +12015,10 @@ save pydis_start, pydis_end
 ;     service_return:                   2
 ;     set_drive_from_channel:           2
 ;     set_terminator_flag:              2
+;     shape_within_x:                   2
+;     shape_within_y:                   2
+;     shift_mode_0_once:                2
+;     shift_mode_1_once:                2
 ;     single_sector_read:               2
 ;     skip_filename:                    2
 ;     skip_spaces_after_vfs:            2
@@ -11932,11 +12027,6 @@ save pydis_start, pydis_end
 ;     status_show_dir:                  2
 ;     store_channel_flags:              2
 ;     store_wksp_checksum_ba_y:         2
-;     sub_cb240:                        2
-;     sub_cb2ed:                        2
-;     sub_cb37d:                        2
-;     sub_cb3c7:                        2
-;     sub_cb3d8:                        2
 ;     sum_free_space:                   2
 ;     swap_pointer_position:            2
 ;     tbl_device_masks:                 2
@@ -11999,6 +12089,7 @@ save pydis_start, pydis_end
 ;     append_drive_sector_suffix:       1
 ;     append_sector_bytes_loop:         1
 ;     append_sector_hex:                1
+;     bad_mode_error:                   1
 ;     bad_number_no_swap:               1
 ;     bad_opt_error:                    1
 ;     bad_parameter_error:              1
@@ -12040,31 +12131,6 @@ save pydis_start, pydis_end
 ;     calc_used_space_loop:             1
 ;     cb073:                            1
 ;     cb097:                            1
-;     cb09f:                            1
-;     cb0ab:                            1
-;     cb0b8:                            1
-;     cb0c0:                            1
-;     cb0c8:                            1
-;     cb0d0:                            1
-;     cb182:                            1
-;     cb199:                            1
-;     cb1ae:                            1
-;     cb1bc:                            1
-;     cb288:                            1
-;     cb2ad:                            1
-;     cb2c2:                            1
-;     cb2d1:                            1
-;     cb377:                            1
-;     cb395:                            1
-;     cb397:                            1
-;     cb39c:                            1
-;     cb3c1:                            1
-;     cb3fe:                            1
-;     cb424:                            1
-;     cb426:                            1
-;     cb467:                            1
-;     cb47b:                            1
-;     cb48d:                            1
 ;     chapter_copy_loop:                1
 ;     chapter_letter_given:             1
 ;     chapter_test_letter:              1
@@ -12177,6 +12243,8 @@ save pydis_start, pydis_end
 ;     copy_osword_62_block_loop:        1
 ;     copy_prev_dir_name_loop:          1
 ;     copy_result_loop:                 1
+;     copy_shape_loop:                  1
+;     copy_shape_unshifted_loop:        1
 ;     copy_start_sector_loop:           1
 ;     copy_subdir_sector_loop:          1
 ;     copy_subdir_template_loop:        1
@@ -12196,12 +12264,22 @@ save pydis_start, pydis_end
 ;     dispatch_service_21_to_29:        1
 ;     divide_a_by_x_loop:               1
 ;     door_open_error:                  1
+;     draw_below_screen:                1
+;     draw_next_char_row:               1
+;     draw_next_column:                 1
+;     draw_next_column_addr:            1
+;     draw_pointer:                     1
 ;     drive_argument_bad:               1
 ;     eject_disc:                       1
 ;     end_of_component:                 1
 ;     end_of_dir_entries:               1
 ;     end_of_table_name:                1
 ;     enter_quoted_string:              1
+;     erase_below_screen:               1
+;     erase_byte_loop:                  1
+;     erase_done:                       1
+;     erase_next_char_row:              1
+;     erase_next_column_addr:           1
 ;     escape_error:                     1
 ;     evict_check_dirty:                1
 ;     evict_oldest_buffer:              1
@@ -12278,11 +12356,6 @@ save pydis_start, pydis_end
 ;     l96b5:                            1
 ;     l96b6:                            1
 ;     last_char_reached:                1
-;     lb943:                            1
-;     lb965:                            1
-;     lb990:                            1
-;     lb9a0:                            1
-;     lb9a4:                            1
 ;     lce04:                            1
 ;     load_dir_and_list_entries:        1
 ;     load_file_to_memory:              1
@@ -12292,16 +12365,6 @@ save pydis_start, pydis_end
 ;     loop_c938a:                       1
 ;     loop_c9e07:                       1
 ;     loop_cb1ef:                       1
-;     loop_cb26d:                       1
-;     loop_cb2dd:                       1
-;     loop_cb322:                       1
-;     loop_cb37f:                       1
-;     loop_cb386:                       1
-;     loop_cb3da:                       1
-;     loop_cb3e1:                       1
-;     loop_cb409:                       1
-;     loop_cb410:                       1
-;     loop_cb442:                       1
 ;     make_room_on_stack_loop:          1
 ;     map_entry_loop:                   1
 ;     match_config_char_loop:           1
@@ -12464,7 +12527,6 @@ save pydis_start, pydis_end
 ;     return_38:                        1
 ;     return_40:                        1
 ;     return_41:                        1
-;     return_42:                        1
 ;     return_5:                         1
 ;     return_6:                         1
 ;     return_7:                         1
@@ -12474,6 +12536,8 @@ save pydis_start, pydis_end
 ;     return_found:                     1
 ;     return_object_type:               1
 ;     return_scsi_result:               1
+;     rotate_column_loop:               1
+;     rotate_row_loop:                  1
 ;     run_access_ok:                    1
 ;     run_boot_command:                 1
 ;     run_boot_option:                  1
@@ -12503,6 +12567,10 @@ save pydis_start, pydis_end
 ;     scan_leaf_for_wildcards_loop:     1
 ;     scan_spaces_loop:                 1
 ;     scan_title_length_loop:           1
+;     screen_addr_check_top:            1
+;     screen_addr_column:               1
+;     screen_addr_row:                  1
+;     screen_address_for_pointer:       1
 ;     scsi_clear_params_loop:           1
 ;     scsi_command_ce00:                1
 ;     scsi_command_or_error:            1
@@ -12547,8 +12615,28 @@ save pydis_start, pydis_end
 ;     setup_disc_op_block:              1
 ;     setup_disc_transfer:              1
 ;     setup_tube_write_256:             1
+;     shape_beyond_x:                   1
+;     shape_beyond_y:                   1
+;     shape_check_changed:              1
+;     shape_check_y:                    1
+;     shape_compare_y_low:              1
+;     shift1_column_loop:               1
+;     shift1_rotate:                    1
+;     shift1_row_loop:                  1
+;     shift1_set_bit_4:                 1
+;     shift1_store:                     1
+;     shift2_column_loop:               1
+;     shift2_fill:                      1
+;     shift2_row_loop:                  1
+;     shift2_store:                     1
 ;     shift_binary_bit:                 1
 ;     shift_drive_mask_loop:            1
+;     shift_mode_0:                     1
+;     shift_mode_1:                     1
+;     shift_mode_2:                     1
+;     shift_mode_2_once:                1
+;     shift_return:                     1
+;     shift_shape_copies:               1
 ;     show_and_copy_cat_info:           1
 ;     shrink_list_after_exact:          1
 ;     skip_argument_separators:         1
@@ -12592,9 +12680,6 @@ save pydis_start, pydis_end
 ;     str_at:                           1
 ;     str_hugo:                         1
 ;     str_on_channel:                   1
-;     sub_cb36b:                        1
-;     sub_cb407:                        1
-;     sub_cb44c:                        1
 ;     subtract_from_length_loop:        1
 ;     sum_channel_table_loop:           1
 ;     sum_entry_bytes_loop:             1
@@ -12718,57 +12803,13 @@ save pydis_start, pydis_end
 ;     cb065
 ;     cb073
 ;     cb097
-;     cb09f
-;     cb0a6
-;     cb0ab
-;     cb0b8
-;     cb0c0
-;     cb0c5
-;     cb0c8
-;     cb0d0
-;     cb0e9
-;     cb13d
-;     cb155
-;     cb182
-;     cb199
-;     cb1a5
-;     cb1ae
-;     cb1bc
-;     cb1d4
-;     cb258
-;     cb288
-;     cb29f
-;     cb2ad
-;     cb2c2
-;     cb2c5
-;     cb2d1
-;     cb377
-;     cb395
-;     cb397
-;     cb39c
-;     cb3af
-;     cb3c1
-;     cb3fe
-;     cb424
-;     cb426
-;     cb440
-;     cb467
-;     cb47b
-;     cb48d
 ;     l0000
 ;     l0001
 ;     l0002
 ;     l0003
-;     l0084
 ;     l0085
-;     l0086
 ;     l0087
-;     l0088
-;     l0089
-;     l008a
-;     l008c
 ;     l008d
-;     l008e
 ;     l008f
 ;     l00a9
 ;     l00ab
@@ -12781,14 +12822,10 @@ save pydis_start, pydis_end
 ;     l0903
 ;     l0905
 ;     l0907
-;     l090b
 ;     l090f
 ;     l0911
-;     l0912
 ;     l0913
-;     l0914
 ;     l0915
-;     l0916
 ;     l0917
 ;     l0925
 ;     l0938
@@ -12800,13 +12837,6 @@ save pydis_start, pydis_end
 ;     l8f82
 ;     l96b5
 ;     l96b6
-;     lb943
-;     lb965
-;     lb98a
-;     lb98d
-;     lb990
-;     lb9a0
-;     lb9a4
 ;     lce01
 ;     lce02
 ;     lce03
@@ -12816,16 +12846,6 @@ save pydis_start, pydis_end
 ;     loop_c938a
 ;     loop_c9e07
 ;     loop_cb1ef
-;     loop_cb26d
-;     loop_cb2dd
-;     loop_cb322
-;     loop_cb37f
-;     loop_cb386
-;     loop_cb3da
-;     loop_cb3e1
-;     loop_cb409
-;     loop_cb410
-;     loop_cb442
 ;     return_1
 ;     return_10
 ;     return_11
@@ -12862,20 +12882,11 @@ save pydis_start, pydis_end
 ;     return_4
 ;     return_40
 ;     return_41
-;     return_42
 ;     return_5
 ;     return_6
 ;     return_7
 ;     return_8
 ;     return_9
-;     sub_cb240
-;     sub_cb2ed
-;     sub_cb36b
-;     sub_cb37d
-;     sub_cb3c7
-;     sub_cb3d8
-;     sub_cb407
-;     sub_cb44c
 
 ; Stats:
 ;     Total size (Code + Data) = 16384 bytes
@@ -12883,7 +12894,7 @@ save pydis_start, pydis_end
 ;     Data                     = 3786 bytes (23%)
 ;
 ;     Number of instructions   = 6019
-;     Number of data bytes     = 1939 bytes
+;     Number of data bytes     = 2011 bytes
 ;     Number of data words     = 0 bytes
-;     Number of string bytes   = 1847 bytes
-;     Number of strings        = 126
+;     Number of string bytes   = 1775 bytes
+;     Number of strings        = 116

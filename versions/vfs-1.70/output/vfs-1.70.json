@@ -2071,6 +2071,64 @@
       "description": "Swap the driver's &0900-&0932 in from private workspace, save the\nuser's zero page &84-&90 and put the driver's &8E and &8F in place.\npointer_leave undoes this."
     },
     {
+      "addr": 45632,
+      "name": "erase_pointer",
+      "title": "Erase the pointer",
+      "description": "Copy the saved background (offset 0 of the third page of private\nworkspace) back to the screen at zp_ptr_old_addr, skipping bytes\noutside screen memory and columns off the left or right edge. Does\nnothing if the high byte of zp_ptr_old_addr is negative.",
+      "fall_through": true
+    },
+    {
+      "addr": 45805,
+      "name": "build_pointer_shape",
+      "title": "Build the pointer shape buffers",
+      "description": "Raise \"Bad MODE\" unless the screen mode is 0, 1 or 2. Copy shape A\nfor the mode from tbl_pointer_shapes to offset 0 of the first page of\nprivate workspace and its mask from tbl_pointer_masks to the second\npage, then make three more copies of each at offsets &40, &80 and\n&C0, each shifted right by one more step of four graphics units, so\nthat the pointer can be drawn at any such position within a byte.\nThe masks are shifted in with ones.",
+      "on_entry": {
+        "a": "shape (0-3)"
+      },
+      "fall_through": true
+    },
+    {
+      "addr": 45931,
+      "name": "shift_shape_copies",
+      "title": "Make the shifted copies of a shape",
+      "description": "From the 64 bytes at (zp_ptr_src), build three copies at\n(zp_ptr_dst), each shifted one step further right than the last.\nzp_ptr_fill is &FF for a mask, which is shifted in with ones.",
+      "fall_through": true
+    },
+    {
+      "addr": 45949,
+      "name": "shift_mode_1_once",
+      "title": "Shift a MODE 1 shape one pixel right",
+      "description": "Each byte holds four two-bit pixels, in bits 7-4 and 3-0. The bit\nfrom the byte to the left enters bit 4 and bit 0 enters the next\nbyte's bit 7 (through carry); then advance to the next copy.",
+      "fall_through": true
+    },
+    {
+      "addr": 46023,
+      "name": "shift_mode_0_once",
+      "title": "Shift a MODE 0 shape two pixels right",
+      "description": "Rotate the 64-byte shape right by one bit twice, carrying across\nthe four columns of each row, then advance to the next copy."
+    },
+    {
+      "addr": 46040,
+      "name": "rotate_shape_right",
+      "title": "Rotate a shape right one bit",
+      "description": "For each of the 16 rows, rotate the four column bytes right as one\n32-bit value, shifting in a one for a mask, from (zp_ptr_src) to\n(zp_ptr_dst)."
+    },
+    {
+      "addr": 46087,
+      "name": "shift_mode_2_once",
+      "title": "Shift a MODE 2 shape one pixel right",
+      "description": "Each byte holds two four-bit pixels in alternate bits (left pixel in\nbits 7,5,3,1, right in 6,4,2,0). Move each left pixel into the right\nposition and the previous byte's right pixel into the left\nposition."
+    },
+    {
+      "addr": 46156,
+      "name": "screen_address_for_pointer",
+      "title": "Find the screen address for the pointer",
+      "description": "From ptr_left and ptr_top, set zp_ptr_new_addr to the screen byte at\nthe top left of the pointer and return in X which shifted copy of the\nshape to use. Rows above the top of the screen map to addresses below\n&3000 and a negative left edge to the character row above; the\ndrawing routines skip both.",
+      "on_exit": {
+        "x": "shifted copy (0-3)"
+      }
+    },
+    {
       "addr": 46619,
       "name": "pointer_poll_tick",
       "title": "Service &15: 100 Hz poll",
@@ -2557,6 +2615,73 @@
       "title": "Videodisc player command table",
       "description": "The *commands that control the LaserVision player. These are\nrecognised whatever the current filing system, optionally with an\n\"LV\" prefix. Each entry is the command name followed by the\nhandler address, high byte first. The dispatcher jumps through\nthe address with JMP (&00AA), so it is not biased by one. The\nhigh byte has bit 7 set and so ends the name. There is no\nparameter-syntax byte. &FF ends the table.",
       "align": "before_label"
+    },
+    {
+      "addr": 47424,
+      "title": "Unused bytes",
+      "description": "Nothing reads these three bytes.",
+      "align": "before_label"
+    },
+    {
+      "addr": 47427,
+      "name": "tbl_row_addr_lo",
+      "title": "Screen row addresses",
+      "description": "Low and high bytes of the start of each character row of a 20K\nscreen (MODEs 0-2), from the bottom row (&7D80) upwards in steps of\n&280, with two extra rows (&2D80, &2B00) below the screen start for a\npointer partly off the top.",
+      "align": "before_label"
+    },
+    {
+      "addr": 47495,
+      "title": "Unused bytes",
+      "description": "Nothing reads these three bytes.",
+      "align": "before_label"
+    },
+    {
+      "addr": 47498,
+      "name": "tbl_row_length_lo",
+      "title": "Character row length by MODE",
+      "description": "&0280 bytes for MODEs 0, 1 and 2: low bytes, then high bytes.",
+      "align": "before_label"
+    },
+    {
+      "addr": 47504,
+      "name": "tbl_shift_offset",
+      "title": "Shifted shape offsets",
+      "description": "Offset of each of the four shifted copies of the shape in its\nworkspace page. Only the first four bytes are used.",
+      "align": "before_label"
+    },
+    {
+      "addr": 47520,
+      "name": "tbl_hot_spot_x",
+      "title": "Pointer hot spots",
+      "description": "For each of the four shapes, the X offset of the hot spot from the\nleft edge and the Y offset from the top, in graphics units.",
+      "align": "before_label"
+    },
+    {
+      "addr": 47528,
+      "name": "tbl_pointer_shapes",
+      "title": "Pointer shapes",
+      "description": "Four shapes for each of MODEs 0, 1 and 2, 256 bytes per MODE. Each\nshape is 64 bytes: four byte columns of 16 rows, left column first,\ntop row first. Which shape is used depends on which side of the\n*TMAX boundaries the pointer is: shape 2, used with the boundaries\nas *MOUSE sets them, is an arrow pointing up and to the left.",
+      "align": "before_label"
+    },
+    {
+      "addr": 48296,
+      "name": "tbl_pointer_masks",
+      "title": "Pointer masks",
+      "description": "Masks for the shapes in tbl_pointer_shapes, in the same layout. A\nscreen byte becomes (screen AND mask) OR shape.",
+      "align": "before_label"
+    },
+    {
+      "addr": 49064,
+      "title": "Padding",
+      "description": "&FF bytes before the credits.",
+      "align": "before_label"
+    },
+    {
+      "addr": 49079,
+      "name": "str_credits",
+      "title": "Credits",
+      "description": "A message at the end of the ROM, not printed by any code.",
+      "align": "before_label"
     }
   ],
   "external_labels": {
@@ -2564,16 +2689,16 @@
     "l0001": 1,
     "l0002": 2,
     "l0003": 3,
-    "l0084": 132,
+    "zp_ptr_src": 132,
     "l0085": 133,
-    "l0086": 134,
+    "zp_ptr_dst": 134,
     "l0087": 135,
-    "l0088": 136,
-    "l0089": 137,
-    "l008a": 138,
-    "l008c": 140,
+    "zp_ptr_fill": 136,
+    "zp_ptr_screen_index": 137,
+    "zp_ptr_buffer_index": 138,
+    "zp_ptr_new_addr": 140,
     "l008d": 141,
-    "l008e": 142,
+    "zp_ptr_old_addr": 142,
     "l008f": 143,
     "zp_tmp_ptr": 168,
     "l00a9": 169,
@@ -2668,18 +2793,18 @@
     "ptr_screen_mode": 2312,
     "ptr_visible": 2313,
     "ptr_device": 2314,
-    "l090b": 2315,
+    "ptr_shape": 2315,
     "ptr_buttons_sample": 2316,
     "ptr_buttons_changed": 2317,
     "ptr_drawn_x": 2318,
     "l090f": 2319,
     "ptr_drawn_y": 2320,
     "l0911": 2321,
-    "l0912": 2322,
+    "ptr_left": 2322,
     "l0913": 2323,
-    "l0914": 2324,
+    "ptr_erase_left": 2324,
     "l0915": 2325,
-    "l0916": 2326,
+    "ptr_top": 2326,
     "l0917": 2327,
     "ext_vector_table_ptr": 2331,
     "saved_bytev_ext": 2333,
@@ -2962,6 +3087,84 @@
     "oscli": 65527
   },
   "memory_map": [
+    {
+      "addr": 132,
+      "name": "zp_ptr_src",
+      "length": 2,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w",
+        "b"
+      ],
+      "description": "Pointer driver: source pointer (the user's value is saved while the driver runs)."
+    },
+    {
+      "addr": 134,
+      "name": "zp_ptr_dst",
+      "length": 2,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer driver: destination pointer, or the saved-background buffer."
+    },
+    {
+      "addr": 136,
+      "name": "zp_ptr_fill",
+      "length": 1,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer driver: &FF while shifting a mask (shift in ones), 0 for a shape; also a temporary."
+    },
+    {
+      "addr": 137,
+      "name": "zp_ptr_screen_index",
+      "length": 1,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer driver: offset from the screen address of the current byte."
+    },
+    {
+      "addr": 138,
+      "name": "zp_ptr_buffer_index",
+      "length": 1,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer driver: index into the shape, mask and saved-background buffers (16 bytes per column, 4 columns)."
+    },
+    {
+      "addr": 140,
+      "name": "zp_ptr_new_addr",
+      "length": 2,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer driver: screen address at which the pointer is being drawn."
+    },
+    {
+      "addr": 142,
+      "name": "zp_ptr_old_addr",
+      "length": 2,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer driver: screen address of the pointer as drawn; high byte negative if none. Kept in ptr_saved_8e while the user has zero page."
+    },
     {
       "addr": 168,
       "name": "zp_tmp_ptr",
@@ -3511,6 +3714,17 @@
       "description": "Pointing device wiring: 0 or 7, an index into tbl_device_masks; &FF until it has been detected."
     },
     {
+      "addr": 2315,
+      "name": "ptr_shape",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer shape (0-3) the shape buffers were built for: bit 0 set if ptr_x is at or beyond the X boundary, bit 1 if ptr_y is at or beyond the Y boundary. &FF forces a rebuild."
+    },
+    {
       "addr": 2316,
       "name": "ptr_buttons_sample",
       "length": 1,
@@ -3553,6 +3767,39 @@
         "w"
       ],
       "description": "Pointer Y coordinate at which the pointer was last drawn."
+    },
+    {
+      "addr": 2322,
+      "name": "ptr_left",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "X coordinate of the left edge of the pointer being drawn (ptr_x less the hot spot)."
+    },
+    {
+      "addr": 2324,
+      "name": "ptr_erase_left",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Left edge of the pointer as drawn, for erasing it."
+    },
+    {
+      "addr": 2326,
+      "name": "ptr_top",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Y coordinate of the top of the pointer being drawn; reduced to a pixel row by screen_address_for_pointer."
     },
     {
       "addr": 2331,
@@ -85459,9 +85706,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb2ed",
+      "operand": "build_pointer_shape",
       "target": 45805,
-      "target_label": "sub_cb2ed"
+      "target_label": "build_pointer_shape"
     },
     {
       "addr": 45079,
@@ -85712,9 +85959,9 @@
       "comment_inline": "Erase the pointer",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb240",
+      "operand": "erase_pointer",
       "target": 45632,
-      "target_label": "sub_cb240"
+      "target_label": "erase_pointer"
     },
     {
       "addr": 45118,
@@ -86151,6 +86398,7 @@
         1,
         9
       ],
+      "comment_inline": "X beyond the X boundary?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "l0901",
@@ -86163,11 +86411,12 @@
         144,
         19
       ],
+      "comment_inline": "Below: within",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb0a6",
+      "operand": "shape_within_x",
       "target": 45222,
-      "target_label": "cb0a6"
+      "target_label": "shape_within_x"
     },
     {
       "addr": 45203,
@@ -86175,6 +86424,7 @@
         240,
         2
       ],
+      "comment_inline": "Equal: compare low bytes",
       "type": "code",
       "mnemonic": "beq",
       "operand": "cb097",
@@ -86187,11 +86437,12 @@
         176,
         8
       ],
+      "comment_inline": "Above: beyond",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb09f",
+      "operand": "shape_beyond_x",
       "target": 45215,
-      "target_label": "cb09f"
+      "target_label": "shape_beyond_x"
     },
     {
       "addr": 45207,
@@ -86203,6 +86454,7 @@
       "labels": [
         "cb097"
       ],
+      "comment_inline": "X low",
       "xref_summaries": [
         "&b097 referenced 1 time by &b093"
       ],
@@ -86225,6 +86477,7 @@
         0,
         9
       ],
+      "comment_inline": "against the boundary",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "ptr_bounds",
@@ -86237,11 +86490,12 @@
         144,
         7
       ],
+      "comment_inline": "Below: within",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb0a6",
+      "operand": "shape_within_x",
       "target": 45222,
-      "target_label": "cb0a6"
+      "target_label": "shape_within_x"
     },
     {
       "addr": 45215,
@@ -86251,8 +86505,9 @@
         9
       ],
       "labels": [
-        "cb09f"
+        "shape_beyond_x"
       ],
+      "comment_inline": "Shape bit 0 set",
       "xref_summaries": [
         "&b09f referenced 1 time by &b095"
       ],
@@ -86264,9 +86519,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l090b",
+      "operand": "ptr_shape",
       "target": 2315,
-      "target_label": "l090b"
+      "target_label": "ptr_shape"
     },
     {
       "addr": 45218,
@@ -86286,9 +86541,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb0ab",
+      "operand": "shape_check_y",
       "target": 45227,
-      "target_label": "cb0ab"
+      "target_label": "shape_check_y"
     },
     {
       "addr": 45222,
@@ -86298,8 +86553,9 @@
         9
       ],
       "labels": [
-        "cb0a6"
+        "shape_within_x"
       ],
+      "comment_inline": "Shape bit 0 clear",
       "xref_summaries": [
         "&b0a6 referenced 2 times by &b091, &b09d"
       ],
@@ -86315,9 +86571,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l090b",
+      "operand": "ptr_shape",
       "target": 2315,
-      "target_label": "l090b"
+      "target_label": "ptr_shape"
     },
     {
       "addr": 45225,
@@ -86335,8 +86591,9 @@
         168
       ],
       "labels": [
-        "cb0ab"
+        "shape_check_y"
       ],
+      "comment_inline": "Keep it",
       "xref_summaries": [
         "&b0ab referenced 1 time by &b0a4"
       ],
@@ -86356,6 +86613,7 @@
         7,
         9
       ],
+      "comment_inline": "Y beyond the Y boundary?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0907",
@@ -86381,11 +86639,12 @@
         144,
         17
       ],
+      "comment_inline": "Below: within",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb0c5",
+      "operand": "shape_within_y",
       "target": 45253,
-      "target_label": "cb0c5"
+      "target_label": "shape_within_y"
     },
     {
       "addr": 45236,
@@ -86393,11 +86652,12 @@
         240,
         2
       ],
+      "comment_inline": "Equal: compare low bytes",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb0b8",
+      "operand": "shape_compare_y_low",
       "target": 45240,
-      "target_label": "cb0b8"
+      "target_label": "shape_compare_y_low"
     },
     {
       "addr": 45238,
@@ -86405,11 +86665,12 @@
         176,
         8
       ],
+      "comment_inline": "Above: beyond",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb0c0",
+      "operand": "shape_beyond_y",
       "target": 45248,
-      "target_label": "cb0c0"
+      "target_label": "shape_beyond_y"
     },
     {
       "addr": 45240,
@@ -86419,8 +86680,9 @@
         9
       ],
       "labels": [
-        "cb0b8"
+        "shape_compare_y_low"
       ],
+      "comment_inline": "Y low",
       "xref_summaries": [
         "&b0b8 referenced 1 time by &b0b4"
       ],
@@ -86443,6 +86705,7 @@
         2,
         9
       ],
+      "comment_inline": "against the boundary",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "l0902",
@@ -86455,11 +86718,12 @@
         144,
         5
       ],
+      "comment_inline": "Below: within",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb0c5",
+      "operand": "shape_within_y",
       "target": 45253,
-      "target_label": "cb0c5"
+      "target_label": "shape_within_y"
     },
     {
       "addr": 45248,
@@ -86467,8 +86731,9 @@
         152
       ],
       "labels": [
-        "cb0c0"
+        "shape_beyond_y"
       ],
+      "comment_inline": "Shape bit 1 set",
       "xref_summaries": [
         "&b0c0 referenced 1 time by &b0b6"
       ],
@@ -86499,9 +86764,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb0c8",
+      "operand": "shape_check_changed",
       "target": 45256,
-      "target_label": "cb0c8"
+      "target_label": "shape_check_changed"
     },
     {
       "addr": 45253,
@@ -86509,8 +86774,9 @@
         152
       ],
       "labels": [
-        "cb0c5"
+        "shape_within_y"
       ],
+      "comment_inline": "Shape bit 1 clear",
       "xref_summaries": [
         "&b0c5 referenced 2 times by &b0b2, &b0be"
       ],
@@ -86545,8 +86811,9 @@
         9
       ],
       "labels": [
-        "cb0c8"
+        "shape_check_changed"
       ],
+      "comment_inline": "Same shape as before?",
       "xref_summaries": [
         "&b0c8 referenced 1 time by &b0c3"
       ],
@@ -86558,9 +86825,9 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l090b",
+      "operand": "ptr_shape",
       "target": 2315,
-      "target_label": "l090b"
+      "target_label": "ptr_shape"
     },
     {
       "addr": 45259,
@@ -86568,11 +86835,12 @@
         240,
         3
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb0d0",
+      "operand": "draw_pointer",
       "target": 45264,
-      "target_label": "cb0d0"
+      "target_label": "draw_pointer"
     },
     {
       "addr": 45261,
@@ -86581,11 +86849,12 @@
         237,
         178
       ],
+      "comment_inline": "No: rebuild the shape buffers",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb2ed",
+      "operand": "build_pointer_shape",
       "target": 45805,
-      "target_label": "sub_cb2ed"
+      "target_label": "build_pointer_shape"
     },
     {
       "addr": 45264,
@@ -86595,8 +86864,9 @@
         9
       ],
       "labels": [
-        "cb0d0"
+        "draw_pointer"
       ],
+      "comment_inline": "X low",
       "xref_summaries": [
         "&b0d0 referenced 1 time by &b0cb"
       ],
@@ -86619,6 +86889,7 @@
         8,
         9
       ],
+      "comment_inline": "MODE 2",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_screen_mode",
@@ -86643,9 +86914,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb0e9",
+      "operand": "draw_apply_hot_spot",
       "target": 45289,
-      "target_label": "cb0e9"
+      "target_label": "draw_apply_hot_spot"
     },
     {
       "addr": 45274,
@@ -86654,6 +86925,7 @@
         5,
         9
       ],
+      "comment_inline": "at the right edge (&04F8 or more)?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0905",
@@ -86678,9 +86950,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb0e9",
+      "operand": "draw_apply_hot_spot",
       "target": 45289,
-      "target_label": "cb0e9"
+      "target_label": "draw_apply_hot_spot"
     },
     {
       "addr": 45281,
@@ -86700,15 +86972,16 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb0e9",
+      "operand": "draw_apply_hot_spot",
       "target": 45289,
-      "target_label": "cb0e9"
+      "target_label": "draw_apply_hot_spot"
     },
     {
       "addr": 45285,
       "bytes": [
         136
       ],
+      "comment_inline": "Yes: move it 4 left",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -86744,8 +87017,9 @@
         9
       ],
       "labels": [
-        "cb0e9"
+        "draw_apply_hot_spot"
       ],
+      "comment_inline": "Shape",
       "xref_summaries": [
         "&b0e9 referenced 3 times by &b0d8, &b0df, &b0e3"
       ],
@@ -86765,15 +87039,16 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "l090b",
+      "operand": "ptr_shape",
       "target": 2315,
-      "target_label": "l090b"
+      "target_label": "ptr_shape"
     },
     {
       "addr": 45292,
       "bytes": [
         152
       ],
+      "comment_inline": "Left edge = X - hot spot X",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -86794,9 +87069,15 @@
       ],
       "type": "code",
       "mnemonic": "sbc",
-      "operand": "lb9a0,x",
+      "operand": "tbl_hot_spot_x,x",
+      "expr": {
+        "text": "tbl_hot_spot_x",
+        "tree": {
+          "sym": "tbl_hot_spot_x"
+        }
+      },
       "target": 47520,
-      "target_label": "lb9a0"
+      "target_label": "tbl_hot_spot_x"
     },
     {
       "addr": 45297,
@@ -86807,9 +87088,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0912",
+      "operand": "ptr_left",
       "target": 2322,
-      "target_label": "l0912"
+      "target_label": "ptr_left"
     },
     {
       "addr": 45300,
@@ -86854,11 +87135,18 @@
         164,
         185
       ],
+      "comment_inline": "Top = Y + hot spot Y",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lb9a4,x",
+      "operand": "tbl_hot_spot_y,x",
+      "expr": {
+        "text": "tbl_hot_spot_y",
+        "tree": {
+          "sym": "tbl_hot_spot_y"
+        }
+      },
       "target": 47524,
-      "target_label": "lb9a4"
+      "target_label": "tbl_hot_spot_y"
     },
     {
       "addr": 45311,
@@ -86890,9 +87178,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0916",
+      "operand": "ptr_top",
       "target": 2326,
-      "target_label": "l0916"
+      "target_label": "ptr_top"
     },
     {
       "addr": 45318,
@@ -86937,11 +87225,12 @@
         76,
         180
       ],
+      "comment_inline": "Find the screen address",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb44c",
+      "operand": "screen_address_for_pointer",
       "target": 46156,
-      "target_label": "sub_cb44c"
+      "target_label": "screen_address_for_pointer"
     },
     {
       "addr": 45329,
@@ -86949,6 +87238,7 @@
         164,
         244
       ],
+      "comment_inline": "Shifted shape in the first page",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "romsel_copy",
@@ -86973,6 +87263,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "of private workspace",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -86995,11 +87286,18 @@
         144,
         185
       ],
+      "comment_inline": "at the offset for the shift",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lb990,x",
+      "operand": "tbl_shift_offset,x",
+      "expr": {
+        "text": "tbl_shift_offset",
+        "tree": {
+          "sym": "tbl_shift_offset"
+        }
+      },
       "target": 47504,
-      "target_label": "lb990"
+      "target_label": "tbl_shift_offset"
     },
     {
       "addr": 45340,
@@ -87009,9 +87307,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45342,
@@ -87020,11 +87318,12 @@
         64,
         178
       ],
+      "comment_inline": "Erase the pointer where it was",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb240",
+      "operand": "erase_pointer",
       "target": 45632,
-      "target_label": "sub_cb240"
+      "target_label": "erase_pointer"
     },
     {
       "addr": 45345,
@@ -87033,11 +87332,12 @@
         18,
         9
       ],
+      "comment_inline": "Remember the left edge",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0912",
+      "operand": "ptr_left",
       "target": 2322,
-      "target_label": "l0912"
+      "target_label": "ptr_left"
     },
     {
       "addr": 45348,
@@ -87048,9 +87348,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0914",
+      "operand": "ptr_erase_left",
       "target": 2324,
-      "target_label": "l0914"
+      "target_label": "ptr_erase_left"
     },
     {
       "addr": 45351,
@@ -87059,6 +87359,7 @@
         19,
         9
       ],
+      "comment_inline": "for erasing next time",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0913",
@@ -87084,6 +87385,7 @@
         165,
         141
       ],
+      "comment_inline": "Push the new address twice:",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l008d",
@@ -87104,11 +87406,12 @@
         165,
         140
       ],
+      "comment_inline": "one copy is the column start,",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45362,
@@ -87124,6 +87427,7 @@
         165,
         141
       ],
+      "comment_inline": "the other becomes",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l008d",
@@ -87144,11 +87448,12 @@
         165,
         140
       ],
+      "comment_inline": "zp_ptr_old_addr",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45368,
@@ -87164,6 +87469,7 @@
         162,
         0
       ],
+      "comment_inline": "Buffer index 0",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -87176,9 +87482,9 @@
       ],
       "type": "code",
       "mnemonic": "stx",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45373,
@@ -87187,8 +87493,9 @@
         0
       ],
       "labels": [
-        "cb13d"
+        "draw_column_start"
       ],
+      "comment_inline": "Screen offset 0",
       "xref_summaries": [
         "&b13d referenced 2 times by &b196, &b1d1"
       ],
@@ -87214,9 +87521,9 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45377,
@@ -87224,6 +87531,7 @@
         165,
         141
       ],
+      "comment_inline": "Address in screen memory?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l008d",
@@ -87236,11 +87544,12 @@
         48,
         96
       ],
+      "comment_inline": "&8000 or above: skip the column",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cb1a5",
+      "operand": "draw_skip_column",
       "target": 45477,
-      "target_label": "cb1a5"
+      "target_label": "draw_skip_column"
     },
     {
       "addr": 45381,
@@ -87248,6 +87557,7 @@
         201,
         48
       ],
+      "comment_inline": "Below &3000?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&30"
@@ -87258,11 +87568,12 @@
         144,
         80
       ],
+      "comment_inline": "Yes: skip down to the screen",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb199",
+      "operand": "draw_below_screen",
       "target": 45465,
-      "target_label": "cb199"
+      "target_label": "draw_below_screen"
     },
     {
       "addr": 45385,
@@ -87271,6 +87582,7 @@
         19,
         9
       ],
+      "comment_inline": "Column off the left edge?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0913",
@@ -87283,11 +87595,12 @@
         48,
         87
       ],
+      "comment_inline": "Yes: skip it",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cb1a5",
+      "operand": "draw_skip_column",
       "target": 45477,
-      "target_label": "cb1a5"
+      "target_label": "draw_skip_column"
     },
     {
       "addr": 45390,
@@ -87295,6 +87608,7 @@
         201,
         5
       ],
+      "comment_inline": "Off the right edge?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#5"
@@ -87305,11 +87619,12 @@
         144,
         3
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb155",
+      "operand": "draw_byte_loop",
       "target": 45397,
-      "target_label": "cb155"
+      "target_label": "draw_byte_loop"
     },
     {
       "addr": 45394,
@@ -87318,11 +87633,12 @@
         212,
         177
       ],
+      "comment_inline": "Yes: stop drawing",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb1d4",
+      "operand": "draw_done",
       "target": 45524,
-      "target_label": "cb1d4"
+      "target_label": "draw_done"
     },
     {
       "addr": 45397,
@@ -87331,8 +87647,9 @@
         137
       ],
       "labels": [
-        "cb155"
+        "draw_byte_loop"
       ],
+      "comment_inline": "Screen byte",
       "xref_summaries": [
         "&b155 referenced 2 times by &b150, &b180"
       ],
@@ -87348,9 +87665,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45399,
@@ -87360,9 +87677,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l008c),y",
+      "operand": "(zp_ptr_new_addr),y",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45401,
@@ -87370,11 +87687,12 @@
         164,
         138
       ],
+      "comment_inline": "Save it in the background buffer",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45403,
@@ -87384,9 +87702,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l0086),y",
+      "operand": "(zp_ptr_dst),y",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 45405,
@@ -87394,6 +87712,7 @@
         230,
         133
       ],
+      "comment_inline": "Mask",
       "type": "code",
       "mnemonic": "inc",
       "operand": "l0085",
@@ -87408,9 +87727,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45409,
@@ -87430,11 +87749,12 @@
         164,
         137
       ],
+      "comment_inline": "Screen AND mask",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45413,
@@ -87444,9 +87764,9 @@
       ],
       "type": "code",
       "mnemonic": "and",
-      "operand": "(l008c),y",
+      "operand": "(zp_ptr_new_addr),y",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45415,
@@ -87456,9 +87776,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45417,
@@ -87466,11 +87786,12 @@
         17,
         132
       ],
+      "comment_inline": "OR shape",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45419,
@@ -87480,9 +87801,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45421,
@@ -87490,11 +87811,12 @@
         145,
         140
       ],
+      "comment_inline": "Back to the screen",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l008c),y",
+      "operand": "(zp_ptr_new_addr),y",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45423,
@@ -87502,11 +87824,12 @@
         230,
         138
       ],
+      "comment_inline": "Next buffer byte",
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45425,
@@ -87514,11 +87837,12 @@
         165,
         138
       ],
+      "comment_inline": "Column of 16 done?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45427,
@@ -87536,11 +87860,12 @@
         240,
         55
       ],
+      "comment_inline": "Yes: next column",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb1ae",
+      "operand": "draw_next_column",
       "target": 45486,
-      "target_label": "cb1ae"
+      "target_label": "draw_next_column"
     },
     {
       "addr": 45431,
@@ -87548,11 +87873,12 @@
         230,
         137
       ],
+      "comment_inline": "Next screen byte",
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45433,
@@ -87560,11 +87886,12 @@
         165,
         137
       ],
+      "comment_inline": "Still in this character row?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45435,
@@ -87582,9 +87909,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45438,
@@ -87602,11 +87929,12 @@
         208,
         211
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb155",
+      "operand": "draw_byte_loop",
       "target": 45397,
-      "target_label": "cb155"
+      "target_label": "draw_byte_loop"
     },
     {
       "addr": 45442,
@@ -87616,8 +87944,9 @@
         9
       ],
       "labels": [
-        "cb182"
+        "draw_next_char_row"
       ],
+      "comment_inline": "Next character row down",
       "xref_summaries": [
         "&b182 referenced 1 time by &b1a2"
       ],
@@ -87639,11 +87968,12 @@
         165,
         140
       ],
+      "comment_inline": "Start of the row",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45447,
@@ -87670,11 +88000,18 @@
         138,
         185
       ],
+      "comment_inline": "plus the row length",
       "type": "code",
       "mnemonic": "adc",
-      "operand": "lb98a,y",
+      "operand": "tbl_row_length_lo,y",
+      "expr": {
+        "text": "tbl_row_length_lo",
+        "tree": {
+          "sym": "tbl_row_length_lo"
+        }
+      },
       "target": 47498,
-      "target_label": "lb98a"
+      "target_label": "tbl_row_length_lo"
     },
     {
       "addr": 45453,
@@ -87684,9 +88021,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45455,
@@ -87709,9 +88046,15 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "lb98d,y",
+      "operand": "tbl_row_length_hi,y",
+      "expr": {
+        "text": "tbl_row_length_hi",
+        "tree": {
+          "sym": "tbl_row_length_hi"
+        }
+      },
       "target": 47501,
-      "target_label": "lb98d"
+      "target_label": "tbl_row_length_hi"
     },
     {
       "addr": 45460,
@@ -87732,11 +88075,12 @@
         61,
         177
       ],
+      "comment_inline": "Continue the column",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb13d",
+      "operand": "draw_column_start",
       "target": 45373,
-      "target_label": "cb13d"
+      "target_label": "draw_column_start"
     },
     {
       "addr": 45465,
@@ -87745,8 +88089,9 @@
         140
       ],
       "labels": [
-        "cb199"
+        "draw_below_screen"
       ],
+      "comment_inline": "Rows above the screen:",
       "xref_summaries": [
         "&b199 referenced 1 time by &b147"
       ],
@@ -87758,9 +88103,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45467,
@@ -87768,6 +88113,7 @@
         41,
         7
       ],
+      "comment_inline": "skip as many buffer bytes",
       "type": "code",
       "mnemonic": "and",
       "operand": "#7"
@@ -87788,9 +88134,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45472,
@@ -87800,9 +88146,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45474,
@@ -87811,11 +88157,12 @@
         130,
         177
       ],
+      "comment_inline": "Next character row",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb182",
+      "operand": "draw_next_char_row",
       "target": 45442,
-      "target_label": "cb182"
+      "target_label": "draw_next_char_row"
     },
     {
       "addr": 45477,
@@ -87824,8 +88171,9 @@
         138
       ],
       "labels": [
-        "cb1a5"
+        "draw_skip_column"
       ],
+      "comment_inline": "Skip the rest of the column",
       "xref_summaries": [
         "&b1a5 referenced 2 times by &b143, &b14c"
       ],
@@ -87841,9 +88189,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45479,
@@ -87881,9 +88229,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45486,
@@ -87893,8 +88241,9 @@
         9
       ],
       "labels": [
-        "cb1ae"
+        "draw_next_column"
       ],
+      "comment_inline": "Left edge 16 units right",
       "xref_summaries": [
         "&b1ae referenced 1 time by &b175"
       ],
@@ -87906,9 +88255,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0912",
+      "operand": "ptr_left",
       "target": 2322,
-      "target_label": "l0912"
+      "target_label": "ptr_left"
     },
     {
       "addr": 45489,
@@ -87937,9 +88286,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0912",
+      "operand": "ptr_left",
       "target": 2322,
-      "target_label": "l0912"
+      "target_label": "ptr_left"
     },
     {
       "addr": 45495,
@@ -87949,9 +88298,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb1bc",
+      "operand": "draw_next_column_addr",
       "target": 45500,
-      "target_label": "cb1bc"
+      "target_label": "draw_next_column_addr"
     },
     {
       "addr": 45497,
@@ -87972,8 +88321,9 @@
         104
       ],
       "labels": [
-        "cb1bc"
+        "draw_next_column_addr"
       ],
+      "comment_inline": "Column start",
       "xref_summaries": [
         "&b1bc referenced 1 time by &b1b7"
       ],
@@ -87991,6 +88341,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "plus 8: next byte column",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -88012,9 +88363,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45506,
@@ -88051,6 +88402,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Push it back",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -88062,9 +88414,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45514,
@@ -88080,11 +88432,12 @@
         165,
         138
       ],
+      "comment_inline": "All four columns?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45517,
@@ -88102,11 +88455,12 @@
         240,
         3
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb1d4",
+      "operand": "draw_done",
       "target": 45524,
-      "target_label": "cb1d4"
+      "target_label": "draw_done"
     },
     {
       "addr": 45521,
@@ -88115,11 +88469,12 @@
         61,
         177
       ],
+      "comment_inline": "No: next column",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb13d",
+      "operand": "draw_column_start",
       "target": 45373,
-      "target_label": "cb13d"
+      "target_label": "draw_column_start"
     },
     {
       "addr": 45524,
@@ -88127,8 +88482,9 @@
         104
       ],
       "labels": [
-        "cb1d4"
+        "draw_done"
       ],
+      "comment_inline": "Discard the column start",
       "xref_summaries": [
         "&b1d4 referenced 2 times by &b152, &b1cf"
       ],
@@ -88158,6 +88514,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "New address becomes",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -88169,15 +88526,16 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45529,
       "bytes": [
         104
       ],
+      "comment_inline": "zp_ptr_old_addr",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -88200,6 +88558,7 @@
         50,
         9
       ],
+      "comment_inline": "Restore ACCCON",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_saved_acccon",
@@ -88224,6 +88583,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -88268,9 +88628,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45541,
@@ -88355,9 +88715,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084,x",
+      "operand": "zp_ptr_src,x",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45556,
@@ -88443,9 +88803,9 @@
       "comment_inline": "Save &84",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45564,
@@ -88552,9 +88912,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45582,
@@ -88602,9 +88962,9 @@
       "comment_inline": "with the private copy",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45589,
@@ -88635,9 +88995,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45595,
@@ -88699,9 +89059,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45604,
@@ -88804,9 +89164,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0084,x",
+      "operand": "zp_ptr_src,x",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45615,
@@ -88863,9 +89223,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45626,
@@ -88921,8 +89281,9 @@
         244
       ],
       "labels": [
-        "sub_cb240"
+        "erase_pointer"
       ],
+      "comment_inline": "Our workspace page",
       "xref_summaries": [
         "&b240 referenced 2 times by &b03b, &b11e"
       ],
@@ -88960,6 +89321,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "plus 3",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -88979,6 +89341,7 @@
         133,
         135
       ],
+      "comment_inline": "Saved background",
       "type": "code",
       "mnemonic": "sta",
       "operand": "l0087",
@@ -88993,9 +89356,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0086",
+      "operand": "zp_ptr_dst",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 45644,
@@ -89003,6 +89366,7 @@
         165,
         143
       ],
+      "comment_inline": "Anything drawn?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l008f",
@@ -89015,6 +89379,7 @@
         48,
         239
       ],
+      "comment_inline": "No: return",
       "type": "code",
       "mnemonic": "bmi",
       "operand": "return_41",
@@ -89026,6 +89391,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Push the address",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -89037,9 +89403,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45651,
@@ -89055,6 +89421,7 @@
         160,
         0
       ],
+      "comment_inline": "Buffer index 0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -89067,9 +89434,9 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45656,
@@ -89078,8 +89445,9 @@
         0
       ],
       "labels": [
-        "cb258"
+        "erase_column_start"
       ],
+      "comment_inline": "Screen offset 0",
       "xref_summaries": [
         "&b258 referenced 2 times by &b29c, &b2c0"
       ],
@@ -89105,9 +89473,9 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45660,
@@ -89115,6 +89483,7 @@
         165,
         143
       ],
+      "comment_inline": "Address in screen memory?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l008f",
@@ -89127,11 +89496,12 @@
         48,
         101
       ],
+      "comment_inline": "&8000 or above: skip the column",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cb2c5",
+      "operand": "erase_skip_column",
       "target": 45765,
-      "target_label": "cb2c5"
+      "target_label": "erase_skip_column"
     },
     {
       "addr": 45664,
@@ -89139,6 +89509,7 @@
         201,
         48
       ],
+      "comment_inline": "Below &3000?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&30"
@@ -89149,11 +89520,12 @@
         144,
         109
       ],
+      "comment_inline": "Yes: skip down to the screen",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb2d1",
+      "operand": "erase_below_screen",
       "target": 45777,
-      "target_label": "cb2d1"
+      "target_label": "erase_below_screen"
     },
     {
       "addr": 45668,
@@ -89162,6 +89534,7 @@
         21,
         9
       ],
+      "comment_inline": "Column off the left edge?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0915",
@@ -89174,11 +89547,12 @@
         48,
         92
       ],
+      "comment_inline": "Yes: skip it",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cb2c5",
+      "operand": "erase_skip_column",
       "target": 45765,
-      "target_label": "cb2c5"
+      "target_label": "erase_skip_column"
     },
     {
       "addr": 45673,
@@ -89186,6 +89560,7 @@
         201,
         5
       ],
+      "comment_inline": "Off the right edge?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#5"
@@ -89196,11 +89571,12 @@
         176,
         85
       ],
+      "comment_inline": "Yes: stop",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb2c2",
+      "operand": "erase_done",
       "target": 45762,
-      "target_label": "cb2c2"
+      "target_label": "erase_done"
     },
     {
       "addr": 45677,
@@ -89209,8 +89585,9 @@
         138
       ],
       "labels": [
-        "loop_cb26d"
+        "erase_byte_loop"
       ],
+      "comment_inline": "Saved byte",
       "xref_summaries": [
         "&b26d referenced 1 time by &b286"
       ],
@@ -89222,9 +89599,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45679,
@@ -89234,9 +89611,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0086),y",
+      "operand": "(zp_ptr_dst),y",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 45681,
@@ -89244,11 +89621,12 @@
         164,
         137
       ],
+      "comment_inline": "Back to the screen",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45683,
@@ -89258,9 +89636,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l008e),y",
+      "operand": "(zp_ptr_old_addr),y",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45685,
@@ -89268,11 +89646,12 @@
         230,
         138
       ],
+      "comment_inline": "Next buffer byte",
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45687,
@@ -89280,11 +89659,12 @@
         165,
         138
       ],
+      "comment_inline": "Column of 16 done?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45689,
@@ -89302,11 +89682,12 @@
         240,
         34
       ],
+      "comment_inline": "Yes: next column",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb29f",
+      "operand": "erase_next_column",
       "target": 45727,
-      "target_label": "cb29f"
+      "target_label": "erase_next_column"
     },
     {
       "addr": 45693,
@@ -89314,11 +89695,12 @@
         230,
         137
       ],
+      "comment_inline": "Next screen byte",
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45695,
@@ -89326,11 +89708,12 @@
         165,
         137
       ],
+      "comment_inline": "Still in this character row?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45697,
@@ -89348,9 +89731,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45700,
@@ -89368,11 +89751,12 @@
         208,
         229
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb26d",
+      "operand": "erase_byte_loop",
       "target": 45677,
-      "target_label": "loop_cb26d"
+      "target_label": "erase_byte_loop"
     },
     {
       "addr": 45704,
@@ -89382,8 +89766,9 @@
         9
       ],
       "labels": [
-        "cb288"
+        "erase_next_char_row"
       ],
+      "comment_inline": "Next character row down",
       "xref_summaries": [
         "&b288 referenced 1 time by &b2da"
       ],
@@ -89405,11 +89790,12 @@
         165,
         142
       ],
+      "comment_inline": "Start of the row",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45709,
@@ -89436,11 +89822,18 @@
         138,
         185
       ],
+      "comment_inline": "plus the row length",
       "type": "code",
       "mnemonic": "adc",
-      "operand": "lb98a,y",
+      "operand": "tbl_row_length_lo,y",
+      "expr": {
+        "text": "tbl_row_length_lo",
+        "tree": {
+          "sym": "tbl_row_length_lo"
+        }
+      },
       "target": 47498,
-      "target_label": "lb98a"
+      "target_label": "tbl_row_length_lo"
     },
     {
       "addr": 45715,
@@ -89450,9 +89843,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45717,
@@ -89475,9 +89868,15 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "lb98d,y",
+      "operand": "tbl_row_length_hi,y",
+      "expr": {
+        "text": "tbl_row_length_hi",
+        "tree": {
+          "sym": "tbl_row_length_hi"
+        }
+      },
       "target": 47501,
-      "target_label": "lb98d"
+      "target_label": "tbl_row_length_hi"
     },
     {
       "addr": 45722,
@@ -89498,11 +89897,12 @@
         88,
         178
       ],
+      "comment_inline": "Continue the column",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb258",
+      "operand": "erase_column_start",
       "target": 45656,
-      "target_label": "cb258"
+      "target_label": "erase_column_start"
     },
     {
       "addr": 45727,
@@ -89512,8 +89912,9 @@
         9
       ],
       "labels": [
-        "cb29f"
+        "erase_next_column"
       ],
+      "comment_inline": "Left edge 16 units right",
       "xref_summaries": [
         "&b29f referenced 2 times by &b27b, &b2ce"
       ],
@@ -89529,9 +89930,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0914",
+      "operand": "ptr_erase_left",
       "target": 2324,
-      "target_label": "l0914"
+      "target_label": "ptr_erase_left"
     },
     {
       "addr": 45730,
@@ -89560,9 +89961,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0914",
+      "operand": "ptr_erase_left",
       "target": 2324,
-      "target_label": "l0914"
+      "target_label": "ptr_erase_left"
     },
     {
       "addr": 45736,
@@ -89572,9 +89973,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb2ad",
+      "operand": "erase_next_column_addr",
       "target": 45741,
-      "target_label": "cb2ad"
+      "target_label": "erase_next_column_addr"
     },
     {
       "addr": 45738,
@@ -89595,8 +89996,9 @@
         104
       ],
       "labels": [
-        "cb2ad"
+        "erase_next_column_addr"
       ],
+      "comment_inline": "Column start",
       "xref_summaries": [
         "&b2ad referenced 1 time by &b2a8"
       ],
@@ -89614,6 +90016,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "plus 8: next byte column",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -89635,9 +90038,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45747,
@@ -89674,6 +90077,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Push it back",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -89685,9 +90089,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45755,
@@ -89703,11 +90107,12 @@
         164,
         138
       ],
+      "comment_inline": "All four columns?",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45758,
@@ -89725,11 +90130,12 @@
         208,
         150
       ],
+      "comment_inline": "No: next column",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb258",
+      "operand": "erase_column_start",
       "target": 45656,
-      "target_label": "cb258"
+      "target_label": "erase_column_start"
     },
     {
       "addr": 45762,
@@ -89737,8 +90143,9 @@
         104
       ],
       "labels": [
-        "cb2c2"
+        "erase_done"
       ],
+      "comment_inline": "Discard the column start",
       "xref_summaries": [
         "&b2c2 referenced 1 time by &b26b"
       ],
@@ -89764,6 +90171,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -89774,8 +90182,9 @@
         138
       ],
       "labels": [
-        "cb2c5"
+        "erase_skip_column"
       ],
+      "comment_inline": "Skip the rest of the column",
       "xref_summaries": [
         "&b2c5 referenced 2 times by &b25e, &b267"
       ],
@@ -89791,9 +90200,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45767,
@@ -89831,9 +90240,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45774,
@@ -89844,9 +90253,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb29f",
+      "operand": "erase_next_column",
       "target": 45727,
-      "target_label": "cb29f"
+      "target_label": "erase_next_column"
     },
     {
       "addr": 45777,
@@ -89855,8 +90264,9 @@
         142
       ],
       "labels": [
-        "cb2d1"
+        "erase_below_screen"
       ],
+      "comment_inline": "Rows above the screen:",
       "xref_summaries": [
         "&b2d1 referenced 1 time by &b262"
       ],
@@ -89868,9 +90278,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008e",
+      "operand": "zp_ptr_old_addr",
       "target": 142,
-      "target_label": "l008e"
+      "target_label": "zp_ptr_old_addr"
     },
     {
       "addr": 45779,
@@ -89878,6 +90288,7 @@
         41,
         7
       ],
+      "comment_inline": "skip as many buffer bytes",
       "type": "code",
       "mnemonic": "and",
       "operand": "#7"
@@ -89898,9 +90309,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45784,
@@ -89910,9 +90321,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45786,
@@ -89921,11 +90332,12 @@
         136,
         178
       ],
+      "comment_inline": "Next character row",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb288",
+      "operand": "erase_next_char_row",
       "target": 45704,
-      "target_label": "cb288"
+      "target_label": "erase_next_char_row"
     },
     {
       "addr": 45789,
@@ -89935,8 +90347,9 @@
         177
       ],
       "labels": [
-        "loop_cb2dd"
+        "bad_mode_error"
       ],
+      "comment_inline": "Restore the user's zero page",
       "xref_summaries": [
         "&b2dd referenced 1 time by &b2fc"
       ],
@@ -89959,6 +90372,7 @@
         38,
         131
       ],
+      "comment_inline": "\"Bad MODE\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -89999,8 +90413,9 @@
         9
       ],
       "labels": [
-        "sub_cb2ed"
+        "build_pointer_shape"
       ],
+      "comment_inline": "Remember the shape",
       "xref_summaries": [
         "&b2ed referenced 2 times by &b014, &b0cd"
       ],
@@ -90016,15 +90431,16 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l090b",
+      "operand": "ptr_shape",
       "target": 2315,
-      "target_label": "l090b"
+      "target_label": "ptr_shape"
     },
     {
       "addr": 45808,
       "bytes": [
         10
       ],
+      "comment_inline": "Times 64",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -90083,6 +90499,7 @@
         8,
         9
       ],
+      "comment_inline": "MODE 0-2?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_screen_mode",
@@ -90105,17 +90522,19 @@
         176,
         223
       ],
+      "comment_inline": "No: \"Bad MODE\"",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "loop_cb2dd",
+      "operand": "bad_mode_error",
       "target": 45789,
-      "target_label": "loop_cb2dd"
+      "target_label": "bad_mode_error"
     },
     {
       "addr": 45822,
       "bytes": [
         72
       ],
+      "comment_inline": "Shapes for this MODE",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -90135,7 +90554,16 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "#&b9"
+      "operand": "#>(tbl_pointer_shapes)",
+      "expr": {
+        "text": ">(tbl_pointer_shapes)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "sym": "tbl_pointer_shapes"
+          }
+        }
+      }
     },
     {
       "addr": 45826,
@@ -90157,7 +90585,16 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&a8"
+      "operand": "#<(tbl_pointer_shapes)",
+      "expr": {
+        "text": "<(tbl_pointer_shapes)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "sym": "tbl_pointer_shapes"
+          }
+        }
+      }
     },
     {
       "addr": 45830,
@@ -90167,15 +90604,16 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45832,
       "bytes": [
         104
       ],
+      "comment_inline": "Masks for this MODE",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -90195,7 +90633,16 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "#&bc"
+      "operand": "#>(tbl_pointer_masks)",
+      "expr": {
+        "text": ">(tbl_pointer_masks)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "sym": "tbl_pointer_masks"
+          }
+        }
+      }
     },
     {
       "addr": 45836,
@@ -90217,7 +90664,16 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&a8"
+      "operand": "#<(tbl_pointer_masks)",
+      "expr": {
+        "text": "<(tbl_pointer_masks)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "sym": "tbl_pointer_masks"
+          }
+        }
+      }
     },
     {
       "addr": 45840,
@@ -90227,9 +90683,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0086",
+      "operand": "zp_ptr_dst",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 45842,
@@ -90237,6 +90693,7 @@
         166,
         244
       ],
+      "comment_inline": "First page of private workspace",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "romsel_copy",
@@ -90284,9 +90741,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45852,
@@ -90294,11 +90751,12 @@
         132,
         138
       ],
+      "comment_inline": "Source index",
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45854,
@@ -90306,6 +90764,7 @@
         160,
         0
       ],
+      "comment_inline": "Destination index 0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -90318,9 +90777,9 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45858,
@@ -90329,8 +90788,9 @@
         138
       ],
       "labels": [
-        "loop_cb322"
+        "copy_shape_loop"
       ],
+      "comment_inline": "Shape byte",
       "xref_summaries": [
         "&b322 referenced 1 time by &b33e"
       ],
@@ -90342,9 +90802,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45860,
@@ -90354,9 +90814,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45862,
@@ -90364,11 +90824,12 @@
         164,
         137
       ],
+      "comment_inline": "to the first page",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45864,
@@ -90378,9 +90839,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l008c),y",
+      "operand": "(zp_ptr_new_addr),y",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45866,
@@ -90388,11 +90849,12 @@
         164,
         138
       ],
+      "comment_inline": "Mask byte",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45868,
@@ -90402,9 +90864,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0086),y",
+      "operand": "(zp_ptr_dst),y",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 45870,
@@ -90414,9 +90876,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45872,
@@ -90424,6 +90886,7 @@
         230,
         141
       ],
+      "comment_inline": "to the second page",
       "type": "code",
       "mnemonic": "inc",
       "operand": "l008d",
@@ -90438,9 +90901,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l008c),y",
+      "operand": "(zp_ptr_new_addr),y",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 45876,
@@ -90460,11 +90923,12 @@
         230,
         138
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45880,
@@ -90474,9 +90938,9 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45882,
@@ -90486,9 +90950,9 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l0089",
+      "operand": "zp_ptr_screen_index",
       "target": 137,
-      "target_label": "l0089"
+      "target_label": "zp_ptr_screen_index"
     },
     {
       "addr": 45884,
@@ -90496,6 +90960,7 @@
         192,
         64
       ],
+      "comment_inline": "64 bytes?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#&40"
@@ -90506,11 +90971,12 @@
         208,
         226
       ],
+      "comment_inline": "No: loop",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb322",
+      "operand": "copy_shape_loop",
       "target": 45858,
-      "target_label": "loop_cb322"
+      "target_label": "copy_shape_loop"
     },
     {
       "addr": 45888,
@@ -90518,11 +90984,12 @@
         100,
         132
       ],
+      "comment_inline": "Shifted shape copies",
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45890,
@@ -90542,9 +91009,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0086",
+      "operand": "zp_ptr_dst",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 45894,
@@ -90552,6 +91019,7 @@
         166,
         244
       ],
+      "comment_inline": "from offset 0 to &40 of the first page",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "romsel_copy",
@@ -90609,6 +91077,7 @@
         169,
         0
       ],
+      "comment_inline": "Shifting a shape",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -90621,9 +91090,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 45908,
@@ -90632,11 +91101,12 @@
         107,
         179
       ],
+      "comment_inline": "Make them",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb36b",
+      "operand": "shift_shape_copies",
       "target": 45931,
-      "target_label": "sub_cb36b"
+      "target_label": "shift_shape_copies"
     },
     {
       "addr": 45911,
@@ -90644,11 +91114,12 @@
         100,
         132
       ],
+      "comment_inline": "Shifted mask copies",
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45913,
@@ -90668,9 +91139,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0086",
+      "operand": "zp_ptr_dst",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 45917,
@@ -90678,6 +91149,7 @@
         166,
         244
       ],
+      "comment_inline": "in the second page",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "romsel_copy",
@@ -90745,11 +91217,12 @@
         198,
         136
       ],
+      "comment_inline": "Shifting a mask",
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 45931,
@@ -90759,8 +91232,9 @@
         9
       ],
       "labels": [
-        "sub_cb36b"
+        "shift_shape_copies"
       ],
+      "comment_inline": "MODE 0?",
       "xref_summaries": [
         "&b36b referenced 1 time by &b354"
       ],
@@ -90784,9 +91258,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb3c1",
+      "operand": "shift_mode_0",
       "target": 46017,
-      "target_label": "cb3c1"
+      "target_label": "shift_mode_0"
     },
     {
       "addr": 45936,
@@ -90794,6 +91268,7 @@
         201,
         1
       ],
+      "comment_inline": "MODE 1?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#1"
@@ -90806,9 +91281,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb377",
+      "operand": "shift_mode_1",
       "target": 45943,
-      "target_label": "cb377"
+      "target_label": "shift_mode_1"
     },
     {
       "addr": 45940,
@@ -90817,11 +91292,12 @@
         254,
         179
       ],
+      "comment_inline": "MODE 2",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb3fe",
+      "operand": "shift_mode_2",
       "target": 46078,
-      "target_label": "cb3fe"
+      "target_label": "shift_mode_2"
     },
     {
       "addr": 45943,
@@ -90831,8 +91307,9 @@
         179
       ],
       "labels": [
-        "cb377"
+        "shift_mode_1"
       ],
+      "comment_inline": "Three copies, one pixel apart",
       "xref_summaries": [
         "&b377 referenced 1 time by &b372"
       ],
@@ -90844,9 +91321,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb37d",
+      "operand": "shift_mode_1_once",
       "target": 45949,
-      "target_label": "sub_cb37d"
+      "target_label": "shift_mode_1_once"
     },
     {
       "addr": 45946,
@@ -90857,9 +91334,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb37d",
+      "operand": "shift_mode_1_once",
       "target": 45949,
-      "target_label": "sub_cb37d"
+      "target_label": "shift_mode_1_once"
     },
     {
       "addr": 45949,
@@ -90868,8 +91345,9 @@
         0
       ],
       "labels": [
-        "sub_cb37d"
+        "shift_mode_1_once"
       ],
+      "comment_inline": "Row 0",
       "xref_summaries": [
         "&b37d referenced 2 times by &b377, &b37a"
       ],
@@ -90894,8 +91372,9 @@
         136
       ],
       "labels": [
-        "loop_cb37f"
+        "shift1_row_loop"
       ],
+      "comment_inline": "Fill bit: C set for a mask",
       "xref_summaries": [
         "&b37f referenced 1 time by &b3ad"
       ],
@@ -90907,9 +91386,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 45953,
@@ -90946,8 +91425,9 @@
         138
       ],
       "labels": [
-        "loop_cb386"
+        "shift1_column_loop"
       ],
+      "comment_inline": "Column offset",
       "xref_summaries": [
         "&b386 referenced 1 time by &b3a7"
       ],
@@ -90959,9 +91439,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45960,
@@ -90979,9 +91459,9 @@
       ],
       "type": "code",
       "mnemonic": "ora",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45963,
@@ -90997,17 +91477,19 @@
         177,
         132
       ],
+      "comment_inline": "Byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 45966,
       "bytes": [
         40
       ],
+      "comment_inline": "Bit from the byte to the left",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -91019,9 +91501,9 @@
       ],
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "cb395",
+      "operand": "shift1_set_bit_4",
       "target": 45973,
-      "target_label": "cb395"
+      "target_label": "shift1_set_bit_4"
     },
     {
       "addr": 45969,
@@ -91029,6 +91511,7 @@
         41,
         239
       ],
+      "comment_inline": "into bit 4",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&ef"
@@ -91041,9 +91524,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb397",
+      "operand": "shift1_rotate",
       "target": 45975,
-      "target_label": "cb397"
+      "target_label": "shift1_rotate"
     },
     {
       "addr": 45973,
@@ -91052,7 +91535,7 @@
         16
       ],
       "labels": [
-        "cb395"
+        "shift1_set_bit_4"
       ],
       "xref_summaries": [
         "&b395 referenced 1 time by &b38f"
@@ -91074,8 +91557,9 @@
         136
       ],
       "labels": [
-        "cb397"
+        "shift1_rotate"
       ],
+      "comment_inline": "Mask?",
       "xref_summaries": [
         "&b397 referenced 1 time by &b393"
       ],
@@ -91087,9 +91571,9 @@
       ],
       "type": "code",
       "mnemonic": "bit",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 45977,
@@ -91099,15 +91583,16 @@
       ],
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "cb39c",
+      "operand": "shift1_store",
       "target": 45980,
-      "target_label": "cb39c"
+      "target_label": "shift1_store"
     },
     {
       "addr": 45979,
       "bytes": [
         24
       ],
+      "comment_inline": "No: shift in 0",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -91117,8 +91602,9 @@
         106
       ],
       "labels": [
-        "cb39c"
+        "shift1_store"
       ],
+      "comment_inline": "Shift right",
       "xref_summaries": [
         "&b39c referenced 1 time by &b399"
       ],
@@ -91136,6 +91622,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "Keep bit 0 for the next byte",
       "type": "code",
       "mnemonic": "php"
     },
@@ -91145,11 +91632,12 @@
         145,
         134
       ],
+      "comment_inline": "Store",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l0086),y",
+      "operand": "(zp_ptr_dst),y",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 45984,
@@ -91157,11 +91645,12 @@
         165,
         138
       ],
+      "comment_inline": "Next column",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 45986,
@@ -91187,6 +91676,7 @@
         201,
         64
       ],
+      "comment_inline": "Four columns?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&40"
@@ -91197,17 +91687,19 @@
         208,
         221
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb386",
+      "operand": "shift1_column_loop",
       "target": 45958,
-      "target_label": "loop_cb386"
+      "target_label": "shift1_column_loop"
     },
     {
       "addr": 45993,
       "bytes": [
         40
       ],
+      "comment_inline": "Drop the last bit",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -91216,6 +91708,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Next row",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -91225,6 +91718,7 @@
         224,
         16
       ],
+      "comment_inline": "16 rows?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&10"
@@ -91235,11 +91729,12 @@
         208,
         208
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb37f",
+      "operand": "shift1_row_loop",
       "target": 45951,
-      "target_label": "loop_cb37f"
+      "target_label": "shift1_row_loop"
     },
     {
       "addr": 45999,
@@ -91248,8 +91743,9 @@
         133
       ],
       "labels": [
-        "cb3af"
+        "shift_next_copy"
       ],
+      "comment_inline": "Next copy:",
       "xref_summaries": [
         "&b3af referenced 3 times by &b3d5, &b43d, &b449"
       ],
@@ -91279,6 +91775,7 @@
         133,
         135
       ],
+      "comment_inline": "the destination",
       "type": "code",
       "mnemonic": "sta",
       "operand": "l0087",
@@ -91293,9 +91790,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0086",
+      "operand": "zp_ptr_dst",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 46005,
@@ -91303,11 +91800,12 @@
         133,
         132
       ],
+      "comment_inline": "becomes the source",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46007,
@@ -91323,6 +91821,7 @@
         105,
         64
       ],
+      "comment_inline": "and the next 64 bytes the destination",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&40"
@@ -91335,9 +91834,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0086",
+      "operand": "zp_ptr_dst",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 46012,
@@ -91347,9 +91846,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_42",
+      "operand": "shift_return",
       "target": 46016,
-      "target_label": "return_42"
+      "target_label": "shift_return"
     },
     {
       "addr": 46014,
@@ -91369,8 +91868,9 @@
         96
       ],
       "labels": [
-        "return_42"
+        "shift_return"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&b3c0 referenced 1 time by &b3bc"
       ],
@@ -91391,8 +91891,9 @@
         179
       ],
       "labels": [
-        "cb3c1"
+        "shift_mode_0"
       ],
+      "comment_inline": "Three copies, two pixels apart",
       "xref_summaries": [
         "&b3c1 referenced 1 time by &b36e"
       ],
@@ -91404,9 +91905,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb3c7",
+      "operand": "shift_mode_0_once",
       "target": 46023,
-      "target_label": "sub_cb3c7"
+      "target_label": "shift_mode_0_once"
     },
     {
       "addr": 46020,
@@ -91417,9 +91918,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb3c7",
+      "operand": "shift_mode_0_once",
       "target": 46023,
-      "target_label": "sub_cb3c7"
+      "target_label": "shift_mode_0_once"
     },
     {
       "addr": 46023,
@@ -91429,8 +91930,9 @@
         179
       ],
       "labels": [
-        "sub_cb3c7"
+        "shift_mode_0_once"
       ],
+      "comment_inline": "Rotate once",
       "xref_summaries": [
         "&b3c7 referenced 2 times by &b3c1, &b3c4"
       ],
@@ -91446,9 +91948,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb3d8",
+      "operand": "rotate_shape_right",
       "target": 46040,
-      "target_label": "sub_cb3d8"
+      "target_label": "rotate_shape_right"
     },
     {
       "addr": 46026,
@@ -91456,6 +91958,7 @@
         165,
         133
       ],
+      "comment_inline": "into the destination,",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0085",
@@ -91482,9 +91985,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0086",
+      "operand": "zp_ptr_dst",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 46032,
@@ -91494,9 +91997,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46034,
@@ -91505,11 +92008,12 @@
         216,
         179
       ],
+      "comment_inline": "then again in place",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb3d8",
+      "operand": "rotate_shape_right",
       "target": 46040,
-      "target_label": "sub_cb3d8"
+      "target_label": "rotate_shape_right"
     },
     {
       "addr": 46037,
@@ -91518,11 +92022,12 @@
         175,
         179
       ],
+      "comment_inline": "Next copy",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb3af",
+      "operand": "shift_next_copy",
       "target": 45999,
-      "target_label": "cb3af"
+      "target_label": "shift_next_copy"
     },
     {
       "addr": 46040,
@@ -91531,8 +92036,9 @@
         0
       ],
       "labels": [
-        "sub_cb3d8"
+        "rotate_shape_right"
       ],
+      "comment_inline": "Row 0",
       "xref_summaries": [
         "&b3d8 referenced 2 times by &b3c7, &b3d2"
       ],
@@ -91557,8 +92063,9 @@
         136
       ],
       "labels": [
-        "loop_cb3da"
+        "rotate_row_loop"
       ],
+      "comment_inline": "Fill bit: C set for a mask",
       "xref_summaries": [
         "&b3da referenced 1 time by &b3fb"
       ],
@@ -91570,9 +92077,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 46044,
@@ -91609,8 +92116,9 @@
         138
       ],
       "labels": [
-        "loop_cb3e1"
+        "rotate_column_loop"
       ],
+      "comment_inline": "Column offset",
       "xref_summaries": [
         "&b3e1 referenced 1 time by &b3f5"
       ],
@@ -91622,9 +92130,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 46051,
@@ -91642,9 +92150,9 @@
       ],
       "type": "code",
       "mnemonic": "ora",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 46054,
@@ -91660,17 +92168,19 @@
         177,
         132
       ],
+      "comment_inline": "Byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46057,
       "bytes": [
         40
       ],
+      "comment_inline": "Carry in",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -91679,6 +92189,7 @@
       "bytes": [
         106
       ],
+      "comment_inline": "Rotate right",
       "type": "code",
       "mnemonic": "ror"
     },
@@ -91687,6 +92198,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "Carry out",
       "type": "code",
       "mnemonic": "php"
     },
@@ -91696,11 +92208,12 @@
         145,
         134
       ],
+      "comment_inline": "Store",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l0086),y",
+      "operand": "(zp_ptr_dst),y",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 46062,
@@ -91708,11 +92221,12 @@
         165,
         138
       ],
+      "comment_inline": "Next column",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 46064,
@@ -91738,6 +92252,7 @@
         201,
         64
       ],
+      "comment_inline": "Four columns?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&40"
@@ -91748,17 +92263,19 @@
         208,
         234
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb3e1",
+      "operand": "rotate_column_loop",
       "target": 46049,
-      "target_label": "loop_cb3e1"
+      "target_label": "rotate_column_loop"
     },
     {
       "addr": 46071,
       "bytes": [
         40
       ],
+      "comment_inline": "Drop the last bit",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -91767,6 +92284,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Next row",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -91776,6 +92294,7 @@
         224,
         16
       ],
+      "comment_inline": "16 rows?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&10"
@@ -91786,17 +92305,19 @@
         208,
         221
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb3da",
+      "operand": "rotate_row_loop",
       "target": 46042,
-      "target_label": "loop_cb3da"
+      "target_label": "rotate_row_loop"
     },
     {
       "addr": 46077,
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -91808,8 +92329,9 @@
         180
       ],
       "labels": [
-        "cb3fe"
+        "shift_mode_2"
       ],
+      "comment_inline": "First copy unshifted",
       "xref_summaries": [
         "&b3fe referenced 1 time by &b374"
       ],
@@ -91821,9 +92343,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "cb440",
+      "operand": "copy_shape_unshifted",
       "target": 46144,
-      "target_label": "cb440"
+      "target_label": "copy_shape_unshifted"
     },
     {
       "addr": 46081,
@@ -91832,11 +92354,12 @@
         7,
         180
       ],
+      "comment_inline": "Second shifted one pixel",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cb407",
+      "operand": "shift_mode_2_once",
       "target": 46087,
-      "target_label": "sub_cb407"
+      "target_label": "shift_mode_2_once"
     },
     {
       "addr": 46084,
@@ -91845,11 +92368,12 @@
         64,
         180
       ],
+      "comment_inline": "Third the same",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb440",
+      "operand": "copy_shape_unshifted",
       "target": 46144,
-      "target_label": "cb440"
+      "target_label": "copy_shape_unshifted"
     },
     {
       "addr": 46087,
@@ -91858,8 +92382,9 @@
         0
       ],
       "labels": [
-        "sub_cb407"
+        "shift_mode_2_once"
       ],
+      "comment_inline": "Row 0",
       "xref_summaries": [
         "&b407 referenced 1 time by &b401"
       ],
@@ -91880,8 +92405,9 @@
         136
       ],
       "labels": [
-        "loop_cb409"
+        "shift2_row_loop"
       ],
+      "comment_inline": "Fill: C set for a mask",
       "xref_summaries": [
         "&b409 referenced 1 time by &b43b"
       ],
@@ -91893,9 +92419,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 46091,
@@ -91932,8 +92458,9 @@
         138
       ],
       "labels": [
-        "loop_cb410"
+        "shift2_column_loop"
       ],
+      "comment_inline": "Column offset",
       "xref_summaries": [
         "&b410 referenced 1 time by &b435"
       ],
@@ -91945,9 +92472,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 46098,
@@ -91965,9 +92492,9 @@
       ],
       "type": "code",
       "mnemonic": "ora",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 46101,
@@ -91983,11 +92510,12 @@
         177,
         132
       ],
+      "comment_inline": "Byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46104,
@@ -91995,6 +92523,7 @@
         41,
         170
       ],
+      "comment_inline": "Left pixel",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&aa"
@@ -92004,6 +92533,7 @@
       "bytes": [
         74
       ],
+      "comment_inline": "into the right position",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -92012,6 +92542,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "Right pixel from the byte to the left?",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -92021,11 +92552,12 @@
         144,
         8
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "cb426",
+      "operand": "shift2_store",
       "target": 46118,
-      "target_label": "cb426"
+      "target_label": "shift2_store"
     },
     {
       "addr": 46110,
@@ -92033,11 +92565,12 @@
         36,
         136
       ],
+      "comment_inline": "Mask?",
       "type": "code",
       "mnemonic": "bit",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 46112,
@@ -92045,11 +92578,12 @@
         16,
         2
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cb424",
+      "operand": "shift2_fill",
       "target": 46116,
-      "target_label": "cb424"
+      "target_label": "shift2_fill"
     },
     {
       "addr": 46114,
@@ -92057,6 +92591,7 @@
         9,
         170
       ],
+      "comment_inline": "Fill with ones",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#&aa"
@@ -92068,8 +92603,9 @@
         2
       ],
       "labels": [
-        "cb424"
+        "shift2_fill"
       ],
+      "comment_inline": "Set its low bit",
       "xref_summaries": [
         "&b424 referenced 1 time by &b420"
       ],
@@ -92090,8 +92626,9 @@
         134
       ],
       "labels": [
-        "cb426"
+        "shift2_store"
       ],
+      "comment_inline": "Store",
       "xref_summaries": [
         "&b426 referenced 1 time by &b41c"
       ],
@@ -92103,9 +92640,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l0086),y",
+      "operand": "(zp_ptr_dst),y",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 46120,
@@ -92113,11 +92650,12 @@
         177,
         132
       ],
+      "comment_inline": "Right pixel",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46122,
@@ -92125,6 +92663,7 @@
         41,
         85
       ],
+      "comment_inline": "for the next byte",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&55"
@@ -92142,6 +92681,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "Carry it",
       "type": "code",
       "mnemonic": "php"
     },
@@ -92151,11 +92691,12 @@
         165,
         138
       ],
+      "comment_inline": "Next column",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008a",
+      "operand": "zp_ptr_buffer_index",
       "target": 138,
-      "target_label": "l008a"
+      "target_label": "zp_ptr_buffer_index"
     },
     {
       "addr": 46128,
@@ -92181,6 +92722,7 @@
         201,
         64
       ],
+      "comment_inline": "Four columns?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&40"
@@ -92191,17 +92733,19 @@
         208,
         217
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb410",
+      "operand": "shift2_column_loop",
       "target": 46096,
-      "target_label": "loop_cb410"
+      "target_label": "shift2_column_loop"
     },
     {
       "addr": 46135,
       "bytes": [
         40
       ],
+      "comment_inline": "Drop it",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -92210,6 +92754,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Next row",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -92219,6 +92764,7 @@
         224,
         16
       ],
+      "comment_inline": "16 rows?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&10"
@@ -92229,11 +92775,12 @@
         208,
         204
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_cb409",
+      "operand": "shift2_row_loop",
       "target": 46089,
-      "target_label": "loop_cb409"
+      "target_label": "shift2_row_loop"
     },
     {
       "addr": 46141,
@@ -92242,11 +92789,12 @@
         175,
         179
       ],
+      "comment_inline": "Next copy",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb3af",
+      "operand": "shift_next_copy",
       "target": 45999,
-      "target_label": "cb3af"
+      "target_label": "shift_next_copy"
     },
     {
       "addr": 46144,
@@ -92255,8 +92803,9 @@
         63
       ],
       "labels": [
-        "cb440"
+        "copy_shape_unshifted"
       ],
+      "comment_inline": "64 bytes",
       "xref_summaries": [
         "&b440 referenced 2 times by &b3fe, &b404"
       ],
@@ -92281,8 +92830,9 @@
         132
       ],
       "labels": [
-        "loop_cb442"
+        "copy_shape_unshifted_loop"
       ],
+      "comment_inline": "Copy unchanged",
       "xref_summaries": [
         "&b442 referenced 1 time by &b447"
       ],
@@ -92294,9 +92844,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46148,
@@ -92306,9 +92856,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l0086),y",
+      "operand": "(zp_ptr_dst),y",
       "target": 134,
-      "target_label": "l0086"
+      "target_label": "zp_ptr_dst"
     },
     {
       "addr": 46150,
@@ -92326,9 +92876,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_cb442",
+      "operand": "copy_shape_unshifted_loop",
       "target": 46146,
-      "target_label": "loop_cb442"
+      "target_label": "copy_shape_unshifted_loop"
     },
     {
       "addr": 46153,
@@ -92337,11 +92887,12 @@
         175,
         179
       ],
+      "comment_inline": "Next copy",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "cb3af",
+      "operand": "shift_next_copy",
       "target": 45999,
-      "target_label": "cb3af"
+      "target_label": "shift_next_copy"
     },
     {
       "addr": 46156,
@@ -92351,8 +92902,9 @@
         9
       ],
       "labels": [
-        "sub_cb44c"
+        "screen_address_for_pointer"
       ],
+      "comment_inline": "Top / 4",
       "xref_summaries": [
         "&b44c referenced 1 time by &b10e"
       ],
@@ -92376,9 +92928,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46161,
@@ -92389,9 +92941,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0916",
+      "operand": "ptr_top",
       "target": 2326,
-      "target_label": "l0916"
+      "target_label": "ptr_top"
     },
     {
       "addr": 46164,
@@ -92401,9 +92953,9 @@
       ],
       "type": "code",
       "mnemonic": "lsr",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46166,
@@ -92421,9 +92973,9 @@
       ],
       "type": "code",
       "mnemonic": "lsr",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46169,
@@ -92442,15 +92994,16 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0916",
+      "operand": "ptr_top",
       "target": 2326,
-      "target_label": "l0916"
+      "target_label": "ptr_top"
     },
     {
       "addr": 46173,
       "bytes": [
         74
       ],
+      "comment_inline": "Character row from the bottom",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -92485,6 +93038,7 @@
         19,
         9
       ],
+      "comment_inline": "Left edge negative?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0913",
@@ -92497,17 +93051,19 @@
         16,
         1
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cb467",
+      "operand": "screen_addr_check_top",
       "target": 46183,
-      "target_label": "cb467"
+      "target_label": "screen_addr_check_top"
     },
     {
       "addr": 46182,
       "bytes": [
         232
       ],
+      "comment_inline": "Yes: one row up",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -92518,8 +93074,9 @@
         140
       ],
       "labels": [
-        "cb467"
+        "screen_addr_check_top"
       ],
+      "comment_inline": "Above the screen?",
       "xref_summaries": [
         "&b467 referenced 1 time by &b464"
       ],
@@ -92531,9 +93088,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46185,
@@ -92541,17 +93098,19 @@
         240,
         16
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb47b",
+      "operand": "screen_addr_row",
       "target": 46203,
-      "target_label": "cb47b"
+      "target_label": "screen_addr_row"
     },
     {
       "addr": 46187,
       "bytes": [
         138
       ],
+      "comment_inline": "Rows 32 and 33",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -92588,11 +93147,12 @@
         22,
         9
       ],
+      "comment_inline": "Count pixel rows from the other end",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0916",
+      "operand": "ptr_top",
       "target": 2326,
-      "target_label": "l0916"
+      "target_label": "ptr_top"
     },
     {
       "addr": 46195,
@@ -92613,9 +93173,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0916",
+      "operand": "ptr_top",
       "target": 2326,
-      "target_label": "l0916"
+      "target_label": "ptr_top"
     },
     {
       "addr": 46200,
@@ -92626,9 +93186,9 @@
       ],
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0916",
+      "operand": "ptr_top",
       "target": 2326,
-      "target_label": "l0916"
+      "target_label": "ptr_top"
     },
     {
       "addr": 46203,
@@ -92638,8 +93198,9 @@
         185
       ],
       "labels": [
-        "cb47b"
+        "screen_addr_row"
       ],
+      "comment_inline": "Row start address",
       "xref_summaries": [
         "&b47b referenced 1 time by &b469"
       ],
@@ -92651,9 +93212,15 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lb965,x",
+      "operand": "tbl_row_addr_hi,x",
+      "expr": {
+        "text": "tbl_row_addr_hi",
+        "tree": {
+          "sym": "tbl_row_addr_hi"
+        }
+      },
       "target": 47461,
-      "target_label": "lb965"
+      "target_label": "tbl_row_addr_hi"
     },
     {
       "addr": 46206,
@@ -92676,9 +93243,15 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lb943,x",
+      "operand": "tbl_row_addr_lo,x",
+      "expr": {
+        "text": "tbl_row_addr_lo",
+        "tree": {
+          "sym": "tbl_row_addr_lo"
+        }
+      },
       "target": 47427,
-      "target_label": "lb943"
+      "target_label": "tbl_row_addr_lo"
     },
     {
       "addr": 46211,
@@ -92688,9 +93261,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46213,
@@ -92699,6 +93272,7 @@
         19,
         9
       ],
+      "comment_inline": "Left edge high",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0913",
@@ -92711,17 +93285,19 @@
         16,
         3
       ],
+      "comment_inline": "Not negative",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "cb48d",
+      "operand": "screen_addr_column",
       "target": 46221,
-      "target_label": "cb48d"
+      "target_label": "screen_addr_column"
     },
     {
       "addr": 46218,
       "bytes": [
         24
       ],
+      "comment_inline": "Negative: wrap",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -92742,7 +93318,7 @@
         136
       ],
       "labels": [
-        "cb48d"
+        "screen_addr_column"
       ],
       "xref_summaries": [
         "&b48d referenced 1 time by &b488"
@@ -92755,9 +93331,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 46223,
@@ -92766,11 +93342,12 @@
         18,
         9
       ],
+      "comment_inline": "Left edge / 2",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0912",
+      "operand": "ptr_left",
       "target": 2322,
-      "target_label": "l0912"
+      "target_label": "ptr_left"
     },
     {
       "addr": 46226,
@@ -92780,9 +93357,9 @@
       ],
       "type": "code",
       "mnemonic": "lsr",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 46228,
@@ -92798,6 +93375,7 @@
         41,
         248
       ],
+      "comment_inline": "Byte column",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&f8"
@@ -92807,6 +93385,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Add to the row address",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -92818,9 +93397,9 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46234,
@@ -92830,9 +93409,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46236,
@@ -92842,9 +93421,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0088",
+      "operand": "zp_ptr_fill",
       "target": 136,
-      "target_label": "l0088"
+      "target_label": "zp_ptr_fill"
     },
     {
       "addr": 46238,
@@ -92877,11 +93456,12 @@
         22,
         9
       ],
+      "comment_inline": "Pixel row within the character",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0916",
+      "operand": "ptr_top",
       "target": 2326,
-      "target_label": "l0916"
+      "target_label": "ptr_top"
     },
     {
       "addr": 46245,
@@ -92889,6 +93469,7 @@
         41,
         7
       ],
+      "comment_inline": "from the top",
       "type": "code",
       "mnemonic": "and",
       "operand": "#7"
@@ -92909,11 +93490,12 @@
         5,
         140
       ],
+      "comment_inline": "Add it",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46251,
@@ -92923,9 +93505,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008c",
+      "operand": "zp_ptr_new_addr",
       "target": 140,
-      "target_label": "l008c"
+      "target_label": "zp_ptr_new_addr"
     },
     {
       "addr": 46253,
@@ -92934,11 +93516,12 @@
         18,
         9
       ],
+      "comment_inline": "Left edge / 4",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0912",
+      "operand": "ptr_left",
       "target": 2322,
-      "target_label": "l0912"
+      "target_label": "ptr_left"
     },
     {
       "addr": 46256,
@@ -92962,6 +93545,7 @@
         41,
         3
       ],
+      "comment_inline": "Shift within the byte",
       "type": "code",
       "mnemonic": "and",
       "operand": "#3"
@@ -92971,6 +93555,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "Return it in X",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -94270,9 +94855,9 @@
       "comment_inline": "Save &84 and &85",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46447,
@@ -94396,9 +94981,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46467,
@@ -95310,9 +95895,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0084",
+      "operand": "zp_ptr_src",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46614,
@@ -96714,9 +97299,9 @@
       "comment_inline": "with the private copy",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46811,
@@ -96747,9 +97332,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "(l0084),y",
+      "operand": "(zp_ptr_src),y",
       "target": 132,
-      "target_label": "l0084"
+      "target_label": "zp_ptr_src"
     },
     {
       "addr": 46817,
@@ -101029,16 +101614,7 @@
         0
       ],
       "labels": [
-        "lb943"
-      ],
-      "xref_summaries": [
-        "&b943 used as index base 1 time by &b480"
-      ],
-      "references": [
-        {
-          "addr": 46208,
-          "kind": "indexed"
-        }
+        "tbl_row_addr_lo"
       ],
       "type": "byte",
       "values": [
@@ -101117,19 +101693,45 @@
         43
       ],
       "labels": [
-        "lb965"
+        "tbl_row_addr_hi"
       ],
-      "xref_summaries": [
-        "&b965 used as index base 1 time by &b47b"
-      ],
-      "references": [
-        {
-          "addr": 46203,
-          "kind": "indexed"
-        }
-      ],
-      "type": "string",
-      "string": "}{xvsqnligdb_]ZXUSPNKIFDA?<:7520-+"
+      "type": "byte",
+      "values": [
+        125,
+        123,
+        120,
+        118,
+        115,
+        113,
+        110,
+        108,
+        105,
+        103,
+        100,
+        98,
+        95,
+        93,
+        90,
+        88,
+        85,
+        83,
+        80,
+        78,
+        75,
+        73,
+        70,
+        68,
+        65,
+        63,
+        60,
+        58,
+        55,
+        53,
+        50,
+        48,
+        45,
+        43
+      ]
     },
     {
       "addr": 47495,
@@ -101153,20 +101755,7 @@
         128
       ],
       "labels": [
-        "lb98a"
-      ],
-      "xref_summaries": [
-        "&b98a used as index base 2 times by &b18a, &b290"
-      ],
-      "references": [
-        {
-          "addr": 45450,
-          "kind": "indexed"
-        },
-        {
-          "addr": 45712,
-          "kind": "indexed"
-        }
+        "tbl_row_length_lo"
       ],
       "type": "byte",
       "values": [
@@ -101183,20 +101772,7 @@
         2
       ],
       "labels": [
-        "lb98d"
-      ],
-      "xref_summaries": [
-        "&b98d used as index base 2 times by &b191, &b297"
-      ],
-      "references": [
-        {
-          "addr": 45457,
-          "kind": "indexed"
-        },
-        {
-          "addr": 45719,
-          "kind": "indexed"
-        }
+        "tbl_row_length_hi"
       ],
       "type": "byte",
       "values": [
@@ -101211,7 +101787,22 @@
         0,
         64,
         128,
-        192,
+        192
+      ],
+      "labels": [
+        "tbl_shift_offset"
+      ],
+      "type": "byte",
+      "values": [
+        0,
+        64,
+        128,
+        192
+      ]
+    },
+    {
+      "addr": 47508,
+      "bytes": [
         0,
         64,
         128,
@@ -101225,24 +101816,8 @@
         1,
         1
       ],
-      "labels": [
-        "lb990"
-      ],
-      "xref_summaries": [
-        "&b990 used as index base 1 time by &b119"
-      ],
-      "references": [
-        {
-          "addr": 45337,
-          "kind": "indexed"
-        }
-      ],
       "type": "byte",
       "values": [
-        0,
-        64,
-        128,
-        192,
         0,
         64,
         128,
@@ -101266,16 +101841,7 @@
         40
       ],
       "labels": [
-        "lb9a0"
-      ],
-      "xref_summaries": [
-        "&b9a0 used as index base 1 time by &b0ee"
-      ],
-      "references": [
-        {
-          "addr": 45294,
-          "kind": "indexed"
-        }
+        "tbl_hot_spot_x"
       ],
       "type": "byte",
       "values": [
@@ -101291,7 +101857,784 @@
         28,
         20,
         4,
+        4
+      ],
+      "labels": [
+        "tbl_hot_spot_y"
+      ],
+      "type": "byte",
+      "values": [
+        28,
+        20,
         4,
+        4
+      ]
+    },
+    {
+      "addr": 47528,
+      "bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        63,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        252,
+        252,
+        252,
+        252,
+        252,
+        255,
+        255,
+        255,
+        252,
+        252,
+        252,
+        252,
+        252,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        240,
+        240,
+        240,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        3,
+        15,
+        15,
+        15,
+        3,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        255,
+        192,
+        0,
+        0,
+        0,
+        192,
+        255,
+        63,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        240,
+        240,
+        60,
+        60,
+        60,
+        240,
+        240,
+        192,
+        192,
+        240,
+        240,
+        60,
+        60,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        48,
+        60,
+        63,
+        63,
+        63,
+        63,
+        63,
+        51,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        192,
+        240,
+        252,
+        192,
+        192,
+        240,
+        240,
+        60,
+        60,
+        15,
+        15,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        15,
+        63,
+        3,
+        3,
+        15,
+        15,
+        60,
+        60,
+        240,
+        240,
+        0,
+        0,
+        12,
+        60,
+        252,
+        252,
+        252,
+        252,
+        252,
+        204,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        7,
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        14,
+        14,
+        14,
+        14,
+        14,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14,
+        14,
+        14,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        12,
+        12,
+        12,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        3,
+        3,
+        3,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        15,
+        8,
+        0,
+        0,
+        0,
+        8,
+        15,
+        7,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        12,
+        12,
+        6,
+        6,
+        6,
+        12,
+        12,
+        8,
+        8,
+        12,
+        12,
+        6,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        6,
+        7,
+        7,
+        7,
+        7,
+        7,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        8,
+        12,
+        14,
+        8,
+        8,
+        12,
+        12,
+        6,
+        6,
+        3,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        3,
+        7,
+        1,
+        1,
+        3,
+        3,
+        6,
+        6,
+        12,
+        12,
+        0,
+        0,
+        2,
+        6,
+        14,
+        14,
+        14,
+        14,
+        14,
+        10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        3,
+        3,
+        3,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        3,
+        3,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        3,
+        3,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
         0,
         0,
         0,
@@ -101300,135 +102643,7 @@
         0
       ],
       "labels": [
-        "lb9a4"
-      ],
-      "xref_summaries": [
-        "&b9a4 used as index base 1 time by &b0fc"
-      ],
-      "references": [
-        {
-          "addr": 45308,
-          "kind": "indexed"
-        }
-      ],
-      "type": "byte",
-      "values": [
-        28,
-        20,
-        4,
-        4,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "addr": 47534,
-      "bytes": [
-        63,
-        63,
-        63
-      ],
-      "type": "string",
-      "string": "???"
-    },
-    {
-      "addr": 47537,
-      "bytes": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        252,
-        252,
-        252,
-        252,
-        252,
-        255,
-        255,
-        255,
-        252,
-        252,
-        252,
-        252,
-        252,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        240,
-        240,
-        240,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        3,
-        3,
-        15,
-        15,
-        15,
-        3,
-        3,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        63,
-        255,
-        192,
-        0,
-        0,
-        0,
-        192,
-        255,
-        63,
-        3,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        240,
-        240
+        "tbl_pointer_shapes"
       ],
       "type": "byte",
       "values": [
@@ -101438,6 +102653,15 @@
         0,
         0,
         0,
+        63,
+        63,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
         0,
         0,
         252,
@@ -101522,22 +102746,10 @@
         0,
         0,
         240,
-        240
-      ]
-    },
-    {
-      "addr": 47628,
-      "bytes": [
+        240,
         60,
         60,
-        60
-      ],
-      "type": "string",
-      "string": "<<<"
-    },
-    {
-      "addr": 47631,
-      "bytes": [
+        60,
         240,
         240,
         192,
@@ -101563,41 +102775,7 @@
         0,
         0,
         0,
-        0
-      ],
-      "type": "byte",
-      "values": [
-        240,
-        240,
-        192,
-        192,
-        240,
-        240,
-        60,
-        60,
         0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "addr": 47657,
-      "bytes": [
         48,
         60,
         63,
@@ -101605,14 +102783,7 @@
         63,
         63,
         63,
-        51
-      ],
-      "type": "string",
-      "string": "0<?????3"
-    },
-    {
-      "addr": 47665,
-      "bytes": [
+        51,
         0,
         0,
         0,
@@ -102243,824 +103414,99 @@
         0,
         0,
         0,
-        0,
-        252,
-        252,
-        252,
-        252,
-        252,
-        0,
-        0,
-        0,
-        0,
-        0,
-        252,
-        252,
-        252,
-        252,
-        252,
-        255,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        3,
-        3,
-        3,
-        3,
-        3,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        252,
-        240,
-        240,
-        192,
-        192,
-        192,
-        240,
-        240,
-        252,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        192,
-        0,
-        0,
-        0
-      ],
-      "type": "byte",
-      "values": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        192,
-        240,
-        252,
-        192,
-        192,
-        240,
-        240,
-        60,
-        60,
-        15,
-        15,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        3,
-        15,
-        63,
-        3,
-        3,
-        15,
-        15,
-        60,
-        60,
-        240,
-        240,
-        0,
-        0,
-        12,
-        60,
-        252,
-        252,
-        252,
-        252,
-        252,
-        204,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        7,
-        7,
-        7,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        14,
-        14,
-        14,
-        14,
-        14,
-        15,
-        15,
-        15,
-        14,
-        14,
-        14,
-        14,
-        14,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        12,
-        12,
-        12,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        3,
-        3,
-        3,
-        1,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        7,
-        15,
-        8,
-        0,
-        0,
-        0,
-        8,
-        15,
-        7,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        12,
-        12,
-        6,
-        6,
-        6,
-        12,
-        12,
-        8,
-        8,
-        12,
-        12,
-        6,
-        6,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        4,
-        6,
-        7,
-        7,
-        7,
-        7,
-        7,
-        5,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        8,
-        12,
-        14,
-        8,
-        8,
-        12,
-        12,
-        6,
-        6,
-        3,
-        3,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        3,
-        7,
-        1,
-        1,
-        3,
-        3,
-        6,
-        6,
-        12,
-        12,
-        0,
-        0,
-        2,
-        6,
-        14,
-        14,
-        14,
-        14,
-        14,
-        10,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        1,
-        1,
-        3,
-        3,
-        3,
-        1,
-        1,
-        1,
-        1,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        2,
-        2,
-        2,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        1,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        3,
-        3,
-        0,
-        0,
-        0,
-        0,
-        0,
-        3,
-        3,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        2,
-        2,
-        2,
-        2,
-        2,
-        0,
-        0,
-        0,
-        2,
-        2,
-        2,
-        2,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        2,
-        2,
-        3,
-        3,
-        2,
-        2,
-        1,
-        1,
-        1,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        2,
-        2,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        3,
-        3,
-        1,
-        1,
-        2,
-        2,
-        2,
-        2,
-        0,
-        0,
-        0,
-        0,
-        2,
-        2,
-        2,
-        2,
-        2,
-        2,
-        2,
-        2,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        252,
-        252,
-        252,
-        252,
-        252,
-        0,
-        0,
-        0,
-        0,
-        0,
-        252,
-        252,
-        252,
-        252,
-        252,
-        255,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        3,
-        3,
-        3,
-        3,
-        3,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        252,
-        240,
-        240,
-        192,
-        192,
-        192,
-        240,
-        240,
-        252,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        192,
-        0,
-        0,
         0
       ]
     },
     {
-      "addr": 48380,
+      "addr": 48296,
       "bytes": [
+        252,
+        252,
+        252,
+        252,
+        252,
+        0,
+        0,
+        0,
+        0,
+        0,
+        252,
+        252,
+        252,
+        252,
+        252,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        3,
+        3,
+        3,
+        3,
+        3,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        252,
+        240,
+        240,
+        192,
+        192,
+        192,
+        240,
+        240,
+        252,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        192,
+        0,
+        0,
+        0,
         63,
         63,
-        63
-      ],
-      "type": "string",
-      "string": "???"
-    },
-    {
-      "addr": 48383,
-      "bytes": [
+        63,
         0,
         0,
         0,
@@ -103313,10 +103759,528 @@
         136,
         0,
         0,
-        0
+        0,
+        119,
+        119,
+        119,
+        0,
+        0,
+        0,
+        136,
+        238,
+        238,
+        255,
+        255,
+        255,
+        255,
+        51,
+        17,
+        17,
+        0,
+        0,
+        0,
+        17,
+        17,
+        51,
+        51,
+        17,
+        17,
+        0,
+        0,
+        153,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        51,
+        17,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        238,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        119,
+        51,
+        17,
+        0,
+        17,
+        51,
+        17,
+        17,
+        0,
+        0,
+        136,
+        136,
+        204,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        119,
+        119,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        238,
+        238,
+        255,
+        255,
+        255,
+        255,
+        238,
+        204,
+        136,
+        0,
+        136,
+        204,
+        136,
+        136,
+        0,
+        0,
+        17,
+        17,
+        51,
+        204,
+        136,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        119,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        170,
+        170,
+        170,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        0,
+        0,
+        0,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        170,
+        170,
+        0,
+        0,
+        0,
+        0,
+        0,
+        170,
+        170,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        170,
+        170,
+        170,
+        170,
+        255,
+        255,
+        85,
+        85,
+        0,
+        0,
+        0,
+        0,
+        0,
+        85,
+        85,
+        85,
+        0,
+        0,
+        0,
+        0,
+        85,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        85,
+        85,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        170,
+        170,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        85,
+        85,
+        255,
+        255,
+        85,
+        85,
+        85,
+        85,
+        0,
+        0,
+        85,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        170,
+        170,
+        255,
+        255,
+        170,
+        170,
+        170,
+        170,
+        0,
+        0,
+        170,
+        255,
+        170,
+        170,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        85,
+        85,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+      ],
+      "labels": [
+        "tbl_pointer_masks"
       ],
       "type": "byte",
       "values": [
+        252,
+        252,
+        252,
+        252,
+        252,
+        0,
+        0,
+        0,
+        0,
+        0,
+        252,
+        252,
+        252,
+        252,
+        252,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        3,
+        3,
+        3,
+        3,
+        3,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        252,
+        240,
+        240,
+        192,
+        192,
+        192,
+        240,
+        240,
+        252,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        192,
+        0,
+        0,
+        0,
+        63,
+        63,
+        63,
         0,
         0,
         0,
@@ -103569,22 +104533,10 @@
         136,
         0,
         0,
-        0
-      ]
-    },
-    {
-      "addr": 48636,
-      "bytes": [
+        0,
         119,
         119,
-        119
-      ],
-      "type": "string",
-      "string": "www"
-    },
-    {
-      "addr": 48639,
-      "bytes": [
+        119,
         0,
         0,
         0,
@@ -103785,256 +104737,22 @@
         0,
         0,
         0,
-        255
-      ],
-      "type": "byte",
-      "values": [
-        0,
-        0,
-        0,
-        136,
-        238,
-        238,
         255,
-        255,
-        255,
-        255,
-        51,
-        17,
-        17,
-        0,
-        0,
-        0,
-        17,
-        17,
-        51,
-        51,
-        17,
-        17,
-        0,
-        0,
-        153,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        51,
-        17,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        238,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        119,
-        51,
-        17,
-        0,
-        17,
-        51,
-        17,
-        17,
-        0,
-        0,
-        136,
-        136,
-        204,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        119,
-        119,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        238,
-        238,
-        255,
-        255,
-        255,
-        255,
-        238,
-        204,
-        136,
-        0,
-        136,
-        204,
-        136,
-        136,
-        0,
-        0,
-        17,
-        17,
-        51,
-        204,
-        136,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        119,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        170,
-        170,
-        170,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        255
-      ]
-    },
-    {
-      "addr": 48840,
-      "bytes": [
         85,
         85,
         85,
         85,
         85,
-        85
-      ],
-      "type": "string",
-      "string": "UUUUUU"
-    },
-    {
-      "addr": 48846,
-      "bytes": [
+        85,
         0,
         0,
-        0
-      ],
-      "type": "byte",
-      "values": [
         0,
-        0,
-        0
-      ]
-    },
-    {
-      "addr": 48849,
-      "bytes": [
         85,
         85,
         85,
         85,
         85,
-        85
-      ],
-      "type": "string",
-      "string": "UUUUUU"
-    },
-    {
-      "addr": 48855,
-      "bytes": [
+        85,
         255,
         255,
         255,
@@ -104091,82 +104809,10 @@
         0,
         0,
         0,
-        0
-      ],
-      "type": "byte",
-      "values": [
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        170,
-        170,
         0,
-        0,
-        0,
-        0,
-        0,
-        170,
-        170,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        170,
-        170,
-        170,
-        170,
-        255,
-        255,
         85,
         85,
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "addr": 48912,
-      "bytes": [
         85,
-        85,
-        85
-      ],
-      "type": "string",
-      "string": "UUU"
-    },
-    {
-      "addr": 48915,
-      "bytes": [
         0,
         0,
         0,
@@ -104228,88 +104874,11 @@
         85,
         85,
         255,
-        255
-      ],
-      "type": "byte",
-      "values": [
-        0,
-        0,
-        0,
-        0,
-        85,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
         255,
         85,
         85,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        170,
-        170,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
         85,
         85,
-        255,
-        255
-      ]
-    },
-    {
-      "addr": 48977,
-      "bytes": [
-        85,
-        85,
-        85,
-        85
-      ],
-      "type": "string",
-      "string": "UUUU"
-    },
-    {
-      "addr": 48981,
-      "bytes": [
         0,
         0,
         85,
@@ -104371,21 +104940,6 @@
         0,
         0,
         0,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
         255,
         255,
         255,
@@ -104408,92 +104962,29 @@
         255,
         255,
         255
+      ]
+    },
+    {
+      "addr": 49064,
+      "bytes": [
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
       ],
       "type": "byte",
       "values": [
-        0,
-        0,
-        85,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        170,
-        170,
-        255,
-        255,
-        170,
-        170,
-        170,
-        170,
-        0,
-        0,
-        170,
-        255,
-        170,
-        170,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        85,
-        85,
-        255,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
         255,
         255,
         255,
@@ -104585,36 +105076,18 @@
         72,
         117,
         103,
-        101
-      ],
-      "xref_summaries": [
-        "&bffd used as index base 4 times by &8502, &8508, &8559, &8baf"
-      ],
-      "type": "string",
-      "string": "Many thanks to :-  Jonathan Griffiths, Tony Engeham, Chris Turner & Huge"
-    },
-    {
-      "addr": 49151,
-      "bytes": [
+        101,
         13
       ],
+      "labels": [
+        "str_credits"
+      ],
       "xref_summaries": [
+        "&bffd used as index base 4 times by &8502, &8508, &8559, &8baf",
         "&bfff used as index base 2 times by &8b90, &8be0"
       ],
-      "references": [
-        {
-          "addr": 35728,
-          "kind": "indexed"
-        },
-        {
-          "addr": 35808,
-          "kind": "indexed"
-        }
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
+      "type": "string",
+      "string": "Many thanks to :-  Jonathan Griffiths, Tony Engeham, Chris Turner & Huge."
     }
   ]
 }
