@@ -6165,32 +6165,46 @@ tbl_unset_name = c9846+1
     sta wksp_osfile_block_1                                           ; 9993: 8d 41 c2    .A.      ; Also in OSFILE block+1
     rts                                                               ; 9996: 60          `        ; Return
 ; &9997 referenced 1 time by &99db
-.restore_csd_and_error
+.run_not_found
     jsr restore_csd                                                   ; 9997: 20 93 9a     ..   
-    jsr save_wksp_and_return                                          ; 999a: 20 0d 88     ..   
-    lda wksp_cmd_tail                                                 ; 999d: ad d6 c2    ...   
-    cmp #&0b                                                          ; 99a0: c9 0b       ..    
-    beq bad_command_error                                             ; 99a2: f0 09       ..    
-    lda #&0b                                                          ; 99a4: a9 0b       ..    
-    ldx zp_name_ptr_lo                                                ; 99a6: a6 c0       ..    
+    jsr save_wksp_and_return                                          ; 999a: 20 0d 88     ..      ; Restore the drive and save the workspace
+    lda wksp_cmd_tail                                                 ; 999d: ad d6 c2    ...      ; How this call arrived
+    cmp #&0b                                                          ; 99a0: c9 0b       ..       ; Library *RUN (FSC &0B)?
+    beq bad_command_error                                             ; 99a2: f0 09       ..       ; Yes: "Bad command"
+    lda #&0b                                                          ; 99a4: a9 0b       ..       ; No: try FSC &0B
+    ldx zp_name_ptr_lo                                                ; 99a6: a6 c0       ..       ; with the name
     ldy zp_name_ptr_hi                                                ; 99a8: a4 c1       ..    
-    jmp jmp_indirect_fscv                                             ; 99aa: 4c 26 8f    L&.   
+    jmp jmp_indirect_fscv                                             ; 99aa: 4c 26 8f    L&.      ; through FSCV
 ; &99ad referenced 2 times by &9988, &99a2
 .bad_command_error
     jsr reload_fsm_and_dir_then_brk                                   ; 99ad: 20 26 83     &.   
     equb &fe                                                          ; 99b0: fe          .        ; Error &FE: Bad command
     equs "Bad command", &00                                           ; 99b1: 42 61 64... Bad...
 ; ***************************************************************************************
-; *RUN command handler
+; *RUN, */ and unrecognised commands
 ;
-; Load and execute a file. Sets the execution address from the file's catalogue entry.
+; Find the file in the CSD, then in the library. If it is in neither, offer it to the
+; filing system as a library *RUN (FSC &0B) through FSCV, unless that is how this call
+; arrived, in which case raise "Bad command".
+;
+; A file whose execution address is &FFFFFFFF is a script: it is opened, its handle kept
+; in wksp_exec_handle, and "E.-VFS-$.!BOOT" issued. The open that *EXEC makes then
+; receives the kept handle instead of opening !BOOT, so the script itself is executed.
+;
+; A file whose load address is &FFFFFFxx cannot be run ("No!"); one with neither R nor E
+; access raises "Access violation". Otherwise the file is loaded at its own address and
+; entered at its execution address with A=1: by JMP in the I/O processor if that address
+; is &FFFExxxx or above or there is no second processor, else through the Tube.
+;
+; On Entry:
+;     ZP_TEXT_PTR: file name
 .star_run
     lda zp_text_ptr_lo                                                ; 99bd: a5 b4       ..       ; Save filename pointer for retry
     sta zp_name_ptr_lo                                                ; 99bf: 85 c0       ..       ; Store in save area low
     lda zp_text_ptr_hi                                                ; 99c1: a5 b5       ..       ; Get filename high byte
     sta zp_name_ptr_hi                                                ; 99c3: 85 c1       ..       ; Store in save area high
     jsr search_for_file                                               ; 99c5: 20 c4 89     ..      ; Try to find file in CSD
-    beq search_lib_for_command                                        ; 99c8: f0 16       ..       ; Found in CSD, proceed to load
+    beq run_found                                                     ; 99c8: f0 16       ..       ; Found in CSD, proceed to load
     jsr save_wksp_and_return                                          ; 99ca: 20 0d 88     ..      ; Not found: save workspace state
     lda zp_name_ptr_lo                                                ; 99cd: a5 c0       ..       ; Restore filename pointer
     sta zp_text_ptr_lo                                                ; 99cf: 85 b4       ..       ; Restore filename low
@@ -6198,83 +6212,83 @@ tbl_unset_name = c9846+1
     sta zp_text_ptr_hi                                                ; 99d3: 85 b5       ..       ; Restore filename high
     jsr switch_to_library                                             ; 99d5: 20 80 9a     ..      ; Switch CSD to library directory
     jsr search_for_file                                               ; 99d8: 20 c4 89     ..      ; Try to find file in library
-    bne restore_csd_and_error                                         ; 99db: d0 ba       ..       ; Not in library either: Not found
+    bne run_not_found                                                 ; 99db: d0 ba       ..       ; Not in library either: Not found
     jsr restore_csd                                                   ; 99dd: 20 93 9a     ..      ; Restore CSD after library search
 ; &99e0 referenced 1 time by &99c8
-.search_lib_for_command
+.run_found
     lda zp_text_ptr_lo                                                ; 99e0: a5 b4       ..       ; Save filename address for OSFILE
     sta wksp_copy_read_sector                                         ; 99e2: 8d a2 c2    ...      ; Store filename addr for OSFILE
     lda zp_text_ptr_hi                                                ; 99e5: a5 b5       ..       ; Get filename pointer high
     sta wksp_copy_read_sector_1                                       ; 99e7: 8d a3 c2    ...      ; Store in OSFILE block
-    ldy #&0e                                                          ; 99ea: a0 0e       ..       ; Y=&0E: check exec address bytes
-    lda (zp_entry_ptr_lo),y                                           ; 99ec: b1 b6       ..       ; Get exec addr byte 0
-    ldx #2                                                            ; 99ee: a2 02       ..       ; X=2: AND with bytes 1 and 2
+    ldy #&0e                                                          ; 99ea: a0 0e       ..       ; Y=&0E: execution address byte 0
+    lda (zp_entry_ptr_lo),y                                           ; 99ec: b1 b6       ..       ; Get it
+    ldx #2                                                            ; 99ee: a2 02       ..       ; X=2: and bytes 1-3
 ; &99f0 referenced 1 time by &99f4
-.copy_run_params_loop
-    iny                                                               ; 99f0: c8          .        ; AND exec addr bytes together
-    and (zp_entry_ptr_lo),y                                           ; 99f1: 31 b6       1.       ; AND exec addr bytes together
+.and_exec_addr_loop
+    iny                                                               ; 99f0: c8          .        ; Next byte
+    and (zp_entry_ptr_lo),y                                           ; 99f1: 31 b6       1.       ; AND it in
     dex                                                               ; 99f3: ca          .        ; Next byte
-    bpl copy_run_params_loop                                          ; 99f4: 10 fa       ..       ; Loop for 3 bytes
-    inc a                                                             ; 99f6: 1a          .     
-    bne execute_loaded_file                                           ; 99f7: d0 13       ..       ; No, check load address
-    ldx zp_entry_ptr_lo                                               ; 99f9: a6 b6       ..       ; Exec = &FFFFFFFF: open with OSFIND
+    bpl and_exec_addr_loop                                            ; 99f4: 10 fa       ..       ; Loop
+    inc a                                                             ; 99f6: 1a          .        ; &FF+1=0: all four bytes &FF?
+    bne check_load_addr                                               ; 99f7: d0 13       ..       ; No: an ordinary program
+    ldx zp_entry_ptr_lo                                               ; 99f9: a6 b6       ..       ; Entry pointer, for OSFIND
     ldy zp_entry_ptr_hi                                               ; 99fb: a4 b7       ..       ; Get directory entry pointer high
-    lda #&40 ; '@'                                                    ; 99fd: a9 40       .@       ; A=&40: open for reading
+    lda #&40 ; '@'                                                    ; 99fd: a9 40       .@       ; A=&40: open for input
     jsr osfind_handler                                                ; 99ff: 20 3c a0     <.      ; Open the file
-    sta wksp_exec_handle                                              ; 9a02: 8d 32 c3    .2.      ; Save handle for *EXEC
-    ldx #&77 ; 'w'                                                    ; 9a05: a2 77       .w       ; Point to "E.$.!BOOT" string
-    ldy #&8f                                                          ; 9a07: a0 8f       ..       ; Y: high byte of E.$.!BOOT string
-    jmp oscli                                                         ; 9a09: 4c f7 ff    L..      ; Execute via OSCLI
+    sta wksp_exec_handle                                              ; 9a02: 8d 32 c3    .2.      ; Keep the handle for *EXEC's open
+    ldx #<(str_boot_exec)                                             ; 9a05: a2 77       .w       ; X,Y = "E.-VFS-$.!BOOT"
+    ldy #>(str_boot_exec)                                             ; 9a07: a0 8f       ..       ; Y: high byte of E.$.!BOOT string
+    jmp oscli                                                         ; 9a09: 4c f7 ff    L..      ; *EXEC: runs the kept file
 ; &9a0c referenced 1 time by &99f7
-.execute_loaded_file
-    ldy #&0b                                                          ; 9a0c: a0 0b       ..       ; Y=&0B: check load addr bytes
-    lda (zp_entry_ptr_lo),y                                           ; 9a0e: b1 b6       ..       ; Get load addr byte 1
+.check_load_addr
+    ldy #&0b                                                          ; 9a0c: a0 0b       ..       ; Y=&0B: load address byte 1
+    lda (zp_entry_ptr_lo),y                                           ; 9a0e: b1 b6       ..       ; Get it
     iny                                                               ; 9a10: c8          .     
-    and (zp_entry_ptr_lo),y                                           ; 9a11: 31 b6       1.       ; AND with byte 2
+    and (zp_entry_ptr_lo),y                                           ; 9a11: 31 b6       1.       ; AND byte 2
     iny                                                               ; 9a13: c8          .     
-    and (zp_entry_ptr_lo),y                                           ; 9a14: 31 b6       1.       ; AND with byte 3
-    inc a                                                             ; 9a16: 1a          .     
-    bne run_tube_transfer                                             ; 9a17: d0 08       ..    
-    jsr reload_fsm_and_dir_then_brk                                   ; 9a19: 20 26 83     &.   
-    equb &93                                                          ; 9a1c: 93          .     
+    and (zp_entry_ptr_lo),y                                           ; 9a14: 31 b6       1.       ; AND byte 3
+    inc a                                                             ; 9a16: 1a          .        ; &FF+1=0: load address &FFFFFFxx?
+    bne run_load_file                                                 ; 9a17: d0 08       ..       ; No: run it
+    jsr reload_fsm_and_dir_then_brk                                   ; 9a19: 20 26 83     &.      ; Yes: raise "No!"
+    equb &93                                                          ; 9a1c: 93          .        ; Error &93
     equs "No!", &00                                                   ; 9a1d: 4e 6f 21... No!...
 ; &9a21 referenced 1 time by &9a17
-.run_tube_transfer
-    lda #&a5                                                          ; 9a21: a9 a5       ..       ; Set up OSFILE block for load
-    sta wksp_copy_src_sector                                          ; 9a23: 8d a8 c2    ...      ; Store exec addr for later JMP
-    ldx #&a2                                                          ; 9a26: a2 a2       ..       ; X=&A2: OSFILE block offset
-    ldy #&c2                                                          ; 9a28: a0 c2       ..       ; Y=&10: OSFILE block page
+.run_load_file
+    lda #&a5                                                          ; 9a21: a9 a5       ..       ; Nonzero block byte 6: load at the
+    sta wksp_copy_src_sector                                          ; 9a23: 8d a8 c2    ...      ; file's own address
+    ldx #&a2                                                          ; 9a26: a2 a2       ..       ; Point (zp_osfile_ptr) at the block
+    ldy #&c2                                                          ; 9a28: a0 c2       ..       ; at &C2A2
     stx zp_osfile_ptr_lo                                              ; 9a2a: 86 b8       ..       ; Store block pointer low
     sty zp_osfile_ptr_hi                                              ; 9a2c: 84 b9       ..       ; Store block pointer high
-    jsr search_for_file                                               ; 9a2e: 20 c4 89     ..      ; Load the file
-    ldy #4                                                            ; 9a31: a0 04       ..       ; Y=4: check if Tube/IO address
-    lda (zp_entry_ptr_lo),y                                           ; 9a33: b1 b6       ..       ; Get exec addr high byte
-    ldy #0                                                            ; 9a35: a0 00       ..       ; Y=0: check low byte of exec addr
-    ora (zp_entry_ptr_lo),y                                           ; 9a37: 11 b6       ..       ; OR with lowest byte
-    bmi run_set_exec_addr                                             ; 9a39: 30 03       0.       ; Bit 7 set: I/O or Tube address
-    jmp validate_found_entry                                          ; 9a3b: 4c 01 8a    L..      ; Host address: jump directly
+    jsr search_for_file                                               ; 9a2e: 20 c4 89     ..      ; Find the file again
+    ldy #4                                                            ; 9a31: a0 04       ..       ; Y=4: name byte 4 holds E
+    lda (zp_entry_ptr_lo),y                                           ; 9a33: b1 b6       ..       ; Get it
+    ldy #0                                                            ; 9a35: a0 00       ..       ; Y=0: name byte 0 holds R
+    ora (zp_entry_ptr_lo),y                                           ; 9a37: 11 b6       ..       ; Merge
+    bmi run_access_ok                                                 ; 9a39: 30 03       0.       ; R or E set: may run
+    jmp validate_found_entry                                          ; 9a3b: 4c 01 8a    L..      ; Neither: "Access violation"
 ; &9a3e referenced 1 time by &9a39
-.run_set_exec_addr
-    jsr load_file_to_memory                                           ; 9a3e: 20 21 8a     !.      ; Set up Tube transfer
-    lda wksp_copy_dest_sector                                         ; 9a41: ad ab c2    ...      ; Check exec addr for &FFxx (Tube)
-    cmp #&ff                                                          ; 9a44: c9 ff       ..       ; High byte = &FF (Tube address)?
-    bne run_jump_to_file                                              ; 9a46: d0 0c       ..       ; No, check further
-    lda wksp_copy_src_sector_2                                        ; 9a48: ad aa c2    ...      ; Get next exec addr byte
-    cmp #&fe                                                          ; 9a4b: c9 fe       ..       ; Is it >= &FE (I/O space)?
-    bcc run_jump_to_file                                              ; 9a4d: 90 05       ..       ; No, normal Tube address
+.run_access_ok
+    jsr load_file_to_memory                                           ; 9a3e: 20 21 8a     !.      ; Load the file
+    lda wksp_copy_dest_sector                                         ; 9a41: ad ab c2    ...      ; Execution address byte 3
+    cmp #&ff                                                          ; 9a44: c9 ff       ..       ; &FF?
+    bne run_check_tube                                                ; 9a46: d0 0c       ..       ; No: second processor address
+    lda wksp_copy_src_sector_2                                        ; 9a48: ad aa c2    ...      ; Byte 2
+    cmp #&fe                                                          ; 9a4b: c9 fe       ..       ; &FE or above?
+    bcc run_check_tube                                                ; 9a4d: 90 05       ..       ; No
 ; &9a4f referenced 1 time by &9a56
-.copy_exec_addr_loop
-    lda #1                                                            ; 9a4f: a9 01       ..       ; A=1: language entry point
-    jmp (wksp_copy_src_sector)                                        ; 9a51: 6c a8 c2    l..      ; Jump to execution address
+.run_in_io_processor
+    lda #1                                                            ; 9a4f: a9 01       ..       ; A=1
+    jmp (wksp_copy_src_sector)                                        ; 9a51: 6c a8 c2    l..      ; Enter at the execution address
 ; &9a54 referenced 2 times by &9a46, &9a4d
-.run_jump_to_file
-    bit zp_vfs_flags                                                  ; 9a54: 24 cd       $.       ; Check if Tube present
-    bpl copy_exec_addr_loop                                           ; 9a56: 10 f7       ..       ; No Tube: execute directly
-    jsr claim_tube_retry                                              ; 9a58: 20 37 80     7.      ; Tube: set up Tube transfer
-    ldx #&a8                                                          ; 9a5b: a2 a8       ..       ; Point to exec addr block
+.run_check_tube
+    bit zp_vfs_flags                                                  ; 9a54: 24 cd       $.       ; Tube present?
+    bpl run_in_io_processor                                           ; 9a56: 10 f7       ..       ; No: enter in the I/O processor
+    jsr claim_tube_retry                                              ; 9a58: 20 37 80     7.      ; Claim the Tube
+    ldx #&a8                                                          ; 9a5b: a2 a8       ..       ; X,Y = &C2A8: execution address
     ldy #&c2                                                          ; 9a5d: a0 c2       ..       ; Y=&10: Tube workspace page
-    lda #4                                                            ; 9a5f: a9 04       ..       ; A=4: Tube transfer type
-    jmp tube_entry                                                    ; 9a61: 4c 06 04    L..      ; Start Tube execution
+    lda #4                                                            ; 9a5f: a9 04       ..       ; Tube reason 4: start execution
+    jmp tube_entry                                                    ; 9a61: 4c 06 04    L..      ; Enter in the second processor
 ; ***************************************************************************************
 ; *LIB command handler
 ;
@@ -11452,7 +11466,7 @@ save pydis_start, pydis_end
 ;     return_51:                        2
 ;     return_after_flag_update:         2
 ;     return_with_rom_number:           2
-;     run_jump_to_file:                 2
+;     run_check_tube:                   2
 ;     save_and_flush_after_transfer:    2
 ;     save_byte_count_for_write:        2
 ;     save_workspace_checksum:          2
@@ -11539,6 +11553,7 @@ save pydis_start, pydis_end
 ;     advance_pattern_index:            1
 ;     advance_write_page:               1
 ;     allocate_new_buffer_slot:         1
+;     and_exec_addr_loop:               1
 ;     append_channel_suffix_loop:       1
 ;     append_drive_sector_suffix:       1
 ;     append_sector_bytes_loop:         1
@@ -11707,6 +11722,7 @@ save pydis_start, pydis_end
 ;     check_if_dir_entry:               1
 ;     check_if_first_fit:               1
 ;     check_leading_zero:               1
+;     check_load_addr:                  1
 ;     check_name_char_loop:             1
 ;     check_open_conflict_loop:         1
 ;     check_open_files_loop:            1
@@ -11779,7 +11795,6 @@ save pydis_start, pydis_end
 ;     copy_error_msg_loop:              1
 ;     copy_error_string_loop:           1
 ;     copy_exact_match_addr_loop:       1
-;     copy_exec_addr_loop:              1
 ;     copy_ext_from_entry:              1
 ;     copy_ext_vectors_loop:            1
 ;     copy_fcode_reply_loop:            1
@@ -11795,7 +11810,6 @@ save pydis_start, pydis_end
 ;     copy_osword_62_block_loop:        1
 ;     copy_prev_dir_name_loop:          1
 ;     copy_result_loop:                 1
-;     copy_run_params_loop:             1
 ;     copy_start_sector_loop:           1
 ;     copy_subdir_sector_loop:          1
 ;     copy_subdir_template_loop:        1
@@ -11819,7 +11833,6 @@ save pydis_start, pydis_end
 ;     evict_check_dirty:                1
 ;     evict_oldest_buffer:              1
 ;     exec_partial_sector_op:           1
-;     execute_loaded_file:              1
 ;     expect_separator:                 1
 ;     ext_vector_table_ptr:             1
 ;     extract_entry_access_loop:        1
@@ -12027,7 +12040,6 @@ save pydis_start, pydis_end
 ;     restore_acccon:                   1
 ;     restore_caller_y:                 1
 ;     restore_csd_after_switch_loop:    1
-;     restore_csd_and_error:            1
 ;     restore_csd_sector_loop:          1
 ;     restore_drive_digit:              1
 ;     restore_wksp_byte_loop:           1
@@ -12067,11 +12079,14 @@ save pydis_start, pydis_end
 ;     return_found:                     1
 ;     return_object_type:               1
 ;     return_scsi_result:               1
+;     run_access_ok:                    1
 ;     run_boot_command:                 1
 ;     run_boot_option:                  1
 ;     run_exec_or_spool:                1
-;     run_set_exec_addr:                1
-;     run_tube_transfer:                1
+;     run_found:                        1
+;     run_in_io_processor:              1
+;     run_load_file:                    1
+;     run_not_found:                    1
 ;     save_and_clear_count_loop:        1
 ;     save_and_restore_drive:           1
 ;     save_and_return_handle:           1
@@ -12102,7 +12117,6 @@ save pydis_start, pydis_end
 ;     search_current_dir:               1
 ;     search_for_dir_entry:             1
 ;     search_for_input_file:            1
-;     search_lib_for_command:           1
 ;     select_fs_interlace_ok:           1
 ;     send_cmd_byte_loop:               1
 ;     send_next_cmd_byte:               1

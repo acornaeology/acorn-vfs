@@ -1409,8 +1409,11 @@
     {
       "addr": 39357,
       "name": "star_run",
-      "title": "*RUN command handler",
-      "description": "Load and execute a file. Sets the execution address from the\nfile's catalogue entry.\n"
+      "title": "*RUN, */ and unrecognised commands",
+      "description": "Find the file in the CSD, then in the library. If it is in neither,\noffer it to the filing system as a library *RUN (FSC &0B) through\nFSCV, unless that is how this call arrived, in which case raise \"Bad\ncommand\".\n\nA file whose execution address is &FFFFFFFF is a script: it is\nopened, its handle kept in wksp_exec_handle, and \"E.-VFS-$.!BOOT\"\nissued. The open that *EXEC makes then receives the kept handle\ninstead of opening !BOOT, so the script itself is executed.\n\nA file whose load address is &FFFFFFxx cannot be run (\"No!\"); one\nwith neither R nor E access raises \"Access violation\". Otherwise the\nfile is loaded at its own address and entered at its execution\naddress with A=1: by JMP in the I/O processor if that address is\n&FFFExxxx or above or there is no second processor, else through the\nTube.",
+      "on_entry": {
+        "zp_text_ptr": "file name"
+      }
     },
     {
       "addr": 39524,
@@ -51594,7 +51597,7 @@
         154
       ],
       "labels": [
-        "restore_csd_and_error"
+        "run_not_found"
       ],
       "xref_summaries": [
         "&9997 referenced 1 time by &99db"
@@ -51618,6 +51621,7 @@
         13,
         136
       ],
+      "comment_inline": "Restore the drive and save the workspace",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "save_wksp_and_return",
@@ -51631,6 +51635,7 @@
         214,
         194
       ],
+      "comment_inline": "How this call arrived",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_cmd_tail",
@@ -51643,6 +51648,7 @@
         201,
         11
       ],
+      "comment_inline": "Library *RUN (FSC &0B)?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0b"
@@ -51653,6 +51659,7 @@
         240,
         9
       ],
+      "comment_inline": "Yes: \"Bad command\"",
       "type": "code",
       "mnemonic": "beq",
       "operand": "bad_command_error",
@@ -51665,6 +51672,7 @@
         169,
         11
       ],
+      "comment_inline": "No: try FSC &0B",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&0b"
@@ -51675,6 +51683,7 @@
         166,
         192
       ],
+      "comment_inline": "with the name",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "zp_name_ptr_lo",
@@ -51700,6 +51709,7 @@
         38,
         143
       ],
+      "comment_inline": "through FSCV",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "jmp_indirect_fscv",
@@ -51843,9 +51853,9 @@
       "comment_inline": "Found in CSD, proceed to load",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "search_lib_for_command",
+      "operand": "run_found",
       "target": 39392,
-      "target_label": "search_lib_for_command"
+      "target_label": "run_found"
     },
     {
       "addr": 39370,
@@ -51950,9 +51960,9 @@
       "comment_inline": "Not in library either: Not found",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "restore_csd_and_error",
+      "operand": "run_not_found",
       "target": 39319,
-      "target_label": "restore_csd_and_error"
+      "target_label": "run_not_found"
     },
     {
       "addr": 39389,
@@ -51975,7 +51985,7 @@
         180
       ],
       "labels": [
-        "search_lib_for_command"
+        "run_found"
       ],
       "comment_inline": "Save filename address for OSFILE",
       "xref_summaries": [
@@ -52040,7 +52050,7 @@
         160,
         14
       ],
-      "comment_inline": "Y=&0E: check exec address bytes",
+      "comment_inline": "Y=&0E: execution address byte 0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&0e"
@@ -52051,7 +52061,7 @@
         177,
         182
       ],
-      "comment_inline": "Get exec addr byte 0",
+      "comment_inline": "Get it",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_entry_ptr_lo),y",
@@ -52064,7 +52074,7 @@
         162,
         2
       ],
-      "comment_inline": "X=2: AND with bytes 1 and 2",
+      "comment_inline": "X=2: and bytes 1-3",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#2"
@@ -52075,9 +52085,9 @@
         200
       ],
       "labels": [
-        "copy_run_params_loop"
+        "and_exec_addr_loop"
       ],
-      "comment_inline": "AND exec addr bytes together",
+      "comment_inline": "Next byte",
       "xref_summaries": [
         "&99f0 referenced 1 time by &99f4"
       ],
@@ -52096,7 +52106,7 @@
         49,
         182
       ],
-      "comment_inline": "AND exec addr bytes together",
+      "comment_inline": "AND it in",
       "type": "code",
       "mnemonic": "and",
       "operand": "(zp_entry_ptr_lo),y",
@@ -52118,18 +52128,19 @@
         16,
         250
       ],
-      "comment_inline": "Loop for 3 bytes",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "copy_run_params_loop",
+      "operand": "and_exec_addr_loop",
       "target": 39408,
-      "target_label": "copy_run_params_loop"
+      "target_label": "and_exec_addr_loop"
     },
     {
       "addr": 39414,
       "bytes": [
         26
       ],
+      "comment_inline": "&FF+1=0: all four bytes &FF?",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -52139,12 +52150,12 @@
         208,
         19
       ],
-      "comment_inline": "No, check load address",
+      "comment_inline": "No: an ordinary program",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "execute_loaded_file",
+      "operand": "check_load_addr",
       "target": 39436,
-      "target_label": "execute_loaded_file"
+      "target_label": "check_load_addr"
     },
     {
       "addr": 39417,
@@ -52152,7 +52163,7 @@
         166,
         182
       ],
-      "comment_inline": "Exec = &FFFFFFFF: open with OSFIND",
+      "comment_inline": "Entry pointer, for OSFIND",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "zp_entry_ptr_lo",
@@ -52178,7 +52189,7 @@
         169,
         64
       ],
-      "comment_inline": "A=&40: open for reading",
+      "comment_inline": "A=&40: open for input",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40"
@@ -52204,7 +52215,7 @@
         50,
         195
       ],
-      "comment_inline": "Save handle for *EXEC",
+      "comment_inline": "Keep the handle for *EXEC's open",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_exec_handle",
@@ -52217,10 +52228,20 @@
         162,
         119
       ],
-      "comment_inline": "Point to \"E.$.!BOOT\" string",
+      "comment_inline": "X,Y = \"E.-VFS-$.!BOOT\"",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&77"
+      "operand": "#<(str_boot_exec)",
+      "expr": {
+        "text": "<(str_boot_exec)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 36727,
+            "name": "str_boot_exec"
+          }
+        }
+      }
     },
     {
       "addr": 39431,
@@ -52231,7 +52252,17 @@
       "comment_inline": "Y: high byte of E.$.!BOOT string",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&8f"
+      "operand": "#>(str_boot_exec)",
+      "expr": {
+        "text": ">(str_boot_exec)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 36727,
+            "name": "str_boot_exec"
+          }
+        }
+      }
     },
     {
       "addr": 39433,
@@ -52240,7 +52271,7 @@
         247,
         255
       ],
-      "comment_inline": "Execute via OSCLI",
+      "comment_inline": "*EXEC: runs the kept file",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "oscli",
@@ -52254,9 +52285,9 @@
         11
       ],
       "labels": [
-        "execute_loaded_file"
+        "check_load_addr"
       ],
-      "comment_inline": "Y=&0B: check load addr bytes",
+      "comment_inline": "Y=&0B: load address byte 1",
       "xref_summaries": [
         "&9a0c referenced 1 time by &99f7"
       ],
@@ -52276,7 +52307,7 @@
         177,
         182
       ],
-      "comment_inline": "Get load addr byte 1",
+      "comment_inline": "Get it",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_entry_ptr_lo),y",
@@ -52297,7 +52328,7 @@
         49,
         182
       ],
-      "comment_inline": "AND with byte 2",
+      "comment_inline": "AND byte 2",
       "type": "code",
       "mnemonic": "and",
       "operand": "(zp_entry_ptr_lo),y",
@@ -52318,7 +52349,7 @@
         49,
         182
       ],
-      "comment_inline": "AND with byte 3",
+      "comment_inline": "AND byte 3",
       "type": "code",
       "mnemonic": "and",
       "operand": "(zp_entry_ptr_lo),y",
@@ -52330,6 +52361,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "&FF+1=0: load address &FFFFFFxx?",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -52339,11 +52371,12 @@
         208,
         8
       ],
+      "comment_inline": "No: run it",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "run_tube_transfer",
+      "operand": "run_load_file",
       "target": 39457,
-      "target_label": "run_tube_transfer"
+      "target_label": "run_load_file"
     },
     {
       "addr": 39449,
@@ -52352,6 +52385,7 @@
         38,
         131
       ],
+      "comment_inline": "Yes: raise \"No!\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -52363,6 +52397,7 @@
       "bytes": [
         147
       ],
+      "comment_inline": "Error &93",
       "type": "byte",
       "values": [
         147
@@ -52386,9 +52421,9 @@
         165
       ],
       "labels": [
-        "run_tube_transfer"
+        "run_load_file"
       ],
-      "comment_inline": "Set up OSFILE block for load",
+      "comment_inline": "Nonzero block byte 6: load at the",
       "xref_summaries": [
         "&9a21 referenced 1 time by &9a17"
       ],
@@ -52409,7 +52444,7 @@
         168,
         194
       ],
-      "comment_inline": "Store exec addr for later JMP",
+      "comment_inline": "file's own address",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_copy_src_sector",
@@ -52422,7 +52457,7 @@
         162,
         162
       ],
-      "comment_inline": "X=&A2: OSFILE block offset",
+      "comment_inline": "Point (zp_osfile_ptr) at the block",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&a2"
@@ -52433,7 +52468,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: OSFILE block page",
+      "comment_inline": "at &C2A2",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -52471,7 +52506,7 @@
         196,
         137
       ],
-      "comment_inline": "Load the file",
+      "comment_inline": "Find the file again",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "search_for_file",
@@ -52484,7 +52519,7 @@
         160,
         4
       ],
-      "comment_inline": "Y=4: check if Tube/IO address",
+      "comment_inline": "Y=4: name byte 4 holds E",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#4"
@@ -52495,7 +52530,7 @@
         177,
         182
       ],
-      "comment_inline": "Get exec addr high byte",
+      "comment_inline": "Get it",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_entry_ptr_lo),y",
@@ -52508,7 +52543,7 @@
         160,
         0
       ],
-      "comment_inline": "Y=0: check low byte of exec addr",
+      "comment_inline": "Y=0: name byte 0 holds R",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -52519,7 +52554,7 @@
         17,
         182
       ],
-      "comment_inline": "OR with lowest byte",
+      "comment_inline": "Merge",
       "type": "code",
       "mnemonic": "ora",
       "operand": "(zp_entry_ptr_lo),y",
@@ -52532,12 +52567,12 @@
         48,
         3
       ],
-      "comment_inline": "Bit 7 set: I/O or Tube address",
+      "comment_inline": "R or E set: may run",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "run_set_exec_addr",
+      "operand": "run_access_ok",
       "target": 39486,
-      "target_label": "run_set_exec_addr"
+      "target_label": "run_access_ok"
     },
     {
       "addr": 39483,
@@ -52546,7 +52581,7 @@
         1,
         138
       ],
-      "comment_inline": "Host address: jump directly",
+      "comment_inline": "Neither: \"Access violation\"",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "validate_found_entry",
@@ -52561,9 +52596,9 @@
         138
       ],
       "labels": [
-        "run_set_exec_addr"
+        "run_access_ok"
       ],
-      "comment_inline": "Set up Tube transfer",
+      "comment_inline": "Load the file",
       "xref_summaries": [
         "&9a3e referenced 1 time by &9a39"
       ],
@@ -52586,7 +52621,7 @@
         171,
         194
       ],
-      "comment_inline": "Check exec addr for &FFxx (Tube)",
+      "comment_inline": "Execution address byte 3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_copy_dest_sector",
@@ -52599,7 +52634,7 @@
         201,
         255
       ],
-      "comment_inline": "High byte = &FF (Tube address)?",
+      "comment_inline": "&FF?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -52610,12 +52645,12 @@
         208,
         12
       ],
-      "comment_inline": "No, check further",
+      "comment_inline": "No: second processor address",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "run_jump_to_file",
+      "operand": "run_check_tube",
       "target": 39508,
-      "target_label": "run_jump_to_file"
+      "target_label": "run_check_tube"
     },
     {
       "addr": 39496,
@@ -52624,7 +52659,7 @@
         170,
         194
       ],
-      "comment_inline": "Get next exec addr byte",
+      "comment_inline": "Byte 2",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_copy_src_sector_2",
@@ -52637,7 +52672,7 @@
         201,
         254
       ],
-      "comment_inline": "Is it >= &FE (I/O space)?",
+      "comment_inline": "&FE or above?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&fe"
@@ -52648,12 +52683,12 @@
         144,
         5
       ],
-      "comment_inline": "No, normal Tube address",
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "run_jump_to_file",
+      "operand": "run_check_tube",
       "target": 39508,
-      "target_label": "run_jump_to_file"
+      "target_label": "run_check_tube"
     },
     {
       "addr": 39503,
@@ -52662,9 +52697,9 @@
         1
       ],
       "labels": [
-        "copy_exec_addr_loop"
+        "run_in_io_processor"
       ],
-      "comment_inline": "A=1: language entry point",
+      "comment_inline": "A=1",
       "xref_summaries": [
         "&9a4f referenced 1 time by &9a56"
       ],
@@ -52685,7 +52720,7 @@
         168,
         194
       ],
-      "comment_inline": "Jump to execution address",
+      "comment_inline": "Enter at the execution address",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "(wksp_copy_src_sector)",
@@ -52699,9 +52734,9 @@
         205
       ],
       "labels": [
-        "run_jump_to_file"
+        "run_check_tube"
       ],
-      "comment_inline": "Check if Tube present",
+      "comment_inline": "Tube present?",
       "xref_summaries": [
         "&9a54 referenced 2 times by &9a46, &9a4d"
       ],
@@ -52727,12 +52762,12 @@
         16,
         247
       ],
-      "comment_inline": "No Tube: execute directly",
+      "comment_inline": "No: enter in the I/O processor",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "copy_exec_addr_loop",
+      "operand": "run_in_io_processor",
       "target": 39503,
-      "target_label": "copy_exec_addr_loop"
+      "target_label": "run_in_io_processor"
     },
     {
       "addr": 39512,
@@ -52741,7 +52776,7 @@
         55,
         128
       ],
-      "comment_inline": "Tube: set up Tube transfer",
+      "comment_inline": "Claim the Tube",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "claim_tube_retry",
@@ -52754,7 +52789,7 @@
         162,
         168
       ],
-      "comment_inline": "Point to exec addr block",
+      "comment_inline": "X,Y = &C2A8: execution address",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&a8"
@@ -52776,7 +52811,7 @@
         169,
         4
       ],
-      "comment_inline": "A=4: Tube transfer type",
+      "comment_inline": "Tube reason 4: start execution",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#4"
@@ -52788,7 +52823,7 @@
         6,
         4
       ],
-      "comment_inline": "Start Tube execution",
+      "comment_inline": "Enter in the second processor",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "tube_entry",
