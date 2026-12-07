@@ -80184,6 +80184,7 @@
         132,
         243
       ],
+      "comment_inline": "to the text pointer",
       "type": "code",
       "mnemonic": "sty",
       "operand": "os_text_ptr + 1",
@@ -87159,6 +87160,7 @@
         50,
         9
       ],
+      "comment_inline": "to restore afterwards",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_saved_acccon",
@@ -95245,6 +95247,7 @@
       "bytes": [
         106
       ],
+      "comment_inline": "low byte",
       "type": "code",
       "mnemonic": "ror"
     },
@@ -95266,6 +95269,7 @@
       "bytes": [
         106
       ],
+      "comment_inline": "low byte",
       "type": "code",
       "mnemonic": "ror"
     },
@@ -95906,6 +95910,7 @@
       "bytes": [
         74
       ],
+      "comment_inline": "(two shifts)",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -96965,6 +96970,7 @@
       "bytes": [
         42
       ],
+      "comment_inline": "(four rotations)",
       "type": "code",
       "mnemonic": "rol"
     },
@@ -96973,6 +96979,7 @@
       "bytes": [
         42
       ],
+      "comment_inline": "(four rotations)",
       "type": "code",
       "mnemonic": "rol"
     },
@@ -96981,6 +96988,7 @@
       "bytes": [
         42
       ],
+      "comment_inline": "(four rotations)",
       "type": "code",
       "mnemonic": "rol"
     },
@@ -100739,6 +100747,7 @@
       "bytes": [
         10
       ],
+      "comment_inline": "Value low * 2",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -101371,6 +101380,7 @@
         60,
         9
       ],
+      "comment_inline": "(high byte)",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch + 1",
@@ -101405,6 +101415,7 @@
         61,
         9
       ],
+      "comment_inline": "(third byte)",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch + 2",
@@ -101439,6 +101450,7 @@
         62,
         9
       ],
+      "comment_inline": "(fourth byte)",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch + 3",

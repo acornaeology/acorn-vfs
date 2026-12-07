@@ -8833,7 +8833,7 @@ tbl_unset_name = copy_default_name_next+1
     ldx zp_tmp_ptr                                                    ; ac24: a6 a8       ..       ; Point os_text_ptr at the arguments
     stx os_text_ptr                                                   ; ac26: 86 f2       ..       ; low
     ldy zp_tmp_ptr + 1                                                ; ac28: a4 a9       ..       ; High byte
-    sty os_text_ptr + 1                                               ; ac2a: 84 f3       ..    
+    sty os_text_ptr + 1                                               ; ac2a: 84 f3       ..       ; to the text pointer
     ldy #0                                                            ; ac2c: a0 00       ..       ; Y=0
     sec                                                               ; ac2e: 38          8        ; Spaces end the string? (C set: no)
     jsr gsinit                                                        ; ac2f: 20 c2 ff     ..      ; Start reading the string
@@ -9626,7 +9626,7 @@ tbl_unset_name = copy_default_name_next+1
     beq pointer_return                                                ; b025: f0 fa       ..       ; No: return
     stz ptr_visible                                                   ; b027: 9c 09 09    ...      ; Not any more
     lda acccon                                                        ; b02a: ad 34 fe    .4.      ; Save ACCCON
-    sta ptr_saved_acccon                                              ; b02d: 8d 32 09    .2.   
+    sta ptr_saved_acccon                                              ; b02d: 8d 32 09    .2.      ; to restore afterwards
     and #&fb                                                          ; b030: 29 fb       ).       ; Clear bit 2 (X)
     bit #2                                                            ; b032: 89 02       ..       ; Bit 1 (E) set?
     beq hide_pointer_set_acccon                                       ; b034: f0 02       ..       ; No
@@ -10360,9 +10360,9 @@ tbl_unset_name = copy_default_name_next+1
     sta zp_ptr_new_addr                                               ; b44f: 85 8c       ..       ; High byte
     lda ptr_top                                                       ; b451: ad 16 09    ...      ; Low byte
     lsr zp_ptr_new_addr                                               ; b454: 46 8c       F.       ; / 2
-    ror a                                                             ; b456: 6a          j     
+    ror a                                                             ; b456: 6a          j        ; low byte
     lsr zp_ptr_new_addr                                               ; b457: 46 8c       F.       ; / 4
-    ror a                                                             ; b459: 6a          j     
+    ror a                                                             ; b459: 6a          j        ; low byte
     sta ptr_top                                                       ; b45a: 8d 16 09    ...      ; Top in pixel rows
     lsr a                                                             ; b45d: 4a          J        ; Character row from the bottom
     lsr a                                                             ; b45e: 4a          J        ; / 8:
@@ -10413,7 +10413,7 @@ tbl_unset_name = copy_default_name_next+1
     sta zp_ptr_new_addr                                               ; b4ab: 85 8c       ..       ; Address of the pixel row
     lda ptr_left                                                      ; b4ad: ad 12 09    ...      ; Left edge / 4
     lsr a                                                             ; b4b0: 4a          J        ; / 4: steps of four units
-    lsr a                                                             ; b4b1: 4a          J     
+    lsr a                                                             ; b4b1: 4a          J        ; (two shifts)
     and #3                                                            ; b4b2: 29 03       ).       ; Shift within the byte
     tax                                                               ; b4b4: aa          .        ; Return it in X
     rts                                                               ; b4b5: 60          `        ; Return
@@ -10513,9 +10513,9 @@ tbl_unset_name = copy_default_name_next+1
     cpx #0                                                            ; b53a: e0 00       ..       ; Type 0?
     beq adval_buttons_bits                                            ; b53c: f0 04       ..       ; Yes: buttons in PB0-PB2
     rol a                                                             ; b53e: 2a          *        ; Type 7: PB5-PB7 to bits 0-2
-    rol a                                                             ; b53f: 2a          *     
-    rol a                                                             ; b540: 2a          *     
-    rol a                                                             ; b541: 2a          *     
+    rol a                                                             ; b53f: 2a          *        ; (four rotations)
+    rol a                                                             ; b540: 2a          *        ; (four rotations)
+    rol a                                                             ; b541: 2a          *        ; (four rotations)
 ; &b542 referenced 1 time by &b53c
 .adval_buttons_bits
     and #7                                                            ; b542: 29 07       ).       ; Three buttons
@@ -10895,7 +10895,7 @@ tbl_unset_name = copy_default_name_next+1
     lda parse_scratch + 1                                             ; b736: ad 3c 09    .<.      ; high byte
     sta parse_scratch + 3                                             ; b739: 8d 3e 09    .>.      ; for adding later
     lda parse_scratch                                                 ; b73c: ad 3b 09    .;.      ; Value * 2
-    asl a                                                             ; b73f: 0a          .     
+    asl a                                                             ; b73f: 0a          .        ; Value low * 2
     rol parse_scratch + 1                                             ; b740: 2e 3c 09    .<.      ; - 2 high
     bcs parse16_error                                                 ; b743: b0 37       .7       ; Overflow
     asl a                                                             ; b745: 0a          .        ; - 4
@@ -10939,11 +10939,11 @@ tbl_unset_name = copy_default_name_next+1
     pla                                                               ; b788: 68          h        ; Restore parse_scratch
     sta parse_scratch                                                 ; b789: 8d 3b 09    .;.      ; Restore parse_scratch
     pla                                                               ; b78c: 68          h        ; next byte
-    sta parse_scratch + 1                                             ; b78d: 8d 3c 09    .<.   
+    sta parse_scratch + 1                                             ; b78d: 8d 3c 09    .<.      ; (high byte)
     pla                                                               ; b790: 68          h        ; next byte
-    sta parse_scratch + 2                                             ; b791: 8d 3d 09    .=.   
+    sta parse_scratch + 2                                             ; b791: 8d 3d 09    .=.      ; (third byte)
     pla                                                               ; b794: 68          h        ; next byte
-    sta parse_scratch + 3                                             ; b795: 8d 3e 09    .>.   
+    sta parse_scratch + 3                                             ; b795: 8d 3e 09    .>.      ; (fourth byte)
     lda zp_number_value                                               ; b798: a5 af       ..       ; Return the low byte
     rts                                                               ; b79a: 60          `        ; Return
 ; ***************************************************************************************
