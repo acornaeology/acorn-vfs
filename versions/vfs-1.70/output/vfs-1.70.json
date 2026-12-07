@@ -23195,7 +23195,7 @@
         162,
         39
       ],
-      "comment_inline": "X,Y=&C227: Tube transfer address",
+      "comment_inline": "X,Y = &C227: Tube transfer address",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&27"
@@ -37816,7 +37816,7 @@
         41,
         128
       ],
-      "comment_inline": "Bit 7 is never set: A=0",
+      "comment_inline": "Bit 7 is never set: always zero",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&80"
@@ -43336,7 +43336,7 @@
         169,
         0
       ],
-      "comment_inline": "A=0, Y=0: OSARGS reads the",
+      "comment_inline": "A=0, as is Y: OSARGS reads the",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -43833,7 +43833,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: workspace control block",
+      "comment_inline": "Y=&C2",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -48938,7 +48938,7 @@
         160,
         0
       ],
-      "comment_inline": "Y=0, X=0: read it and set it to 0",
+      "comment_inline": "Y=0, as is X: read it and set it to 0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -52215,7 +52215,7 @@
         160,
         44
       ],
-      "comment_inline": "X=0: switch separator to comma",
+      "comment_inline": "Units reached: separator becomes a comma",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&2c"
@@ -54036,7 +54036,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: Tube workspace page",
+      "comment_inline": "Y=&C2",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -66928,10 +66928,19 @@
         162,
         124
       ],
-      "comment_inline": "Changed: reload FSM",
+      "comment_inline": "Changed: FSM read control block",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&7c"
+      "operand": "#<(disc_op_tpl_read_fsm)",
+      "expr": {
+        "text": "<(disc_op_tpl_read_fsm)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "sym": "disc_op_tpl_read_fsm"
+          }
+        }
+      }
     },
     {
       "addr": 41498,
@@ -66939,10 +66948,18 @@
         160,
         134
       ],
-      "comment_inline": "Y=&88: FSM control block",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&86"
+      "operand": "#>(disc_op_tpl_read_fsm)",
+      "expr": {
+        "text": ">(disc_op_tpl_read_fsm)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "sym": "disc_op_tpl_read_fsm"
+          }
+        }
+      }
     },
     {
       "addr": 41500,
@@ -67542,7 +67559,16 @@
       "comment_inline": "Different: reload FSM for current",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&7c"
+      "operand": "#<(disc_op_tpl_read_fsm)",
+      "expr": {
+        "text": "<(disc_op_tpl_read_fsm)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "sym": "disc_op_tpl_read_fsm"
+          }
+        }
+      }
     },
     {
       "addr": 41598,
@@ -67550,10 +67576,19 @@
         160,
         134
       ],
-      "comment_inline": "Y=&88: FSM control block",
+      "comment_inline": "Y=&86",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&86"
+      "operand": "#>(disc_op_tpl_read_fsm)",
+      "expr": {
+        "text": ">(disc_op_tpl_read_fsm)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "sym": "disc_op_tpl_read_fsm"
+          }
+        }
+      }
     },
     {
       "addr": 41600,
@@ -69847,7 +69882,7 @@
         169,
         64
       ],
-      "comment_inline": "A=2: compare against function code",
+      "comment_inline": "Mode &40: buffer for reading",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40"
@@ -70724,7 +70759,7 @@
         169,
         8
       ],
-      "comment_inline": "A=2: compare against function code",
+      "comment_inline": "SCSI command 8: read",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#8"
@@ -71451,7 +71486,7 @@
         169,
         64
       ],
-      "comment_inline": "A=2: compare against function code",
+      "comment_inline": "Mode &40: buffer for reading",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40"
@@ -73555,7 +73590,7 @@
         160,
         196
       ],
-      "comment_inline": "Y=&12: directory buffer page",
+      "comment_inline": "Page &C4: directory buffer",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c4"

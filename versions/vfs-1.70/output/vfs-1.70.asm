@@ -2734,7 +2734,7 @@ cpu 1
     bit zp_vfs_flags                                                  ; 898f: 24 cd       $.       ; Tube in use?
     bvc wait_for_data_phase                                           ; 8991: 50 0b       P.       ; No Tube: skip Tube transfer setup
     phx                                                               ; 8993: da          .        ; Save the byte count
-    ldx #&27                                                          ; 8994: a2 27       .'       ; X,Y=&C227: Tube transfer address
+    ldx #&27                                                          ; 8994: a2 27       .'       ; X,Y = &C227: Tube transfer address
     ldy #&c2                                                          ; 8996: a0 c2       ..    
     lda #1                                                            ; 8998: a9 01       ..       ; A=1: Tube transfer, initiator to host
     jsr tube_entry                                                    ; 899a: 20 06 04     ..      ; Start the Tube transfer
@@ -4467,7 +4467,7 @@ cpu 1
     jsr hd_init_detect                                                ; 9129: 20 46 8f     F.      ; Adapter present?
     bne store_workspace_checksum                                      ; 912c: d0 11       ..       ; No: leave the drives as 0
     jsr read_config_nodir                                             ; 912e: 20 5d 8f     ].      ; NoDir bit (0 or &40)
-    and #&80                                                          ; 9131: 29 80       ).       ; Bit 7 is never set: A=0
+    and #&80                                                          ; 9131: 29 80       ).       ; Bit 7 is never set: always zero
     ldy #&17                                                          ; 9133: a0 17       ..       ; Workspace byte &17: current drive
     sta (zp_wksp_ptr_lo),y                                            ; 9135: 91 ba       ..    
     ldy #&1b                                                          ; 9137: a0 1b       ..       ; &1B: library drive
@@ -5049,7 +5049,7 @@ cpu 1
     bcc service_8_decline                                             ; 9466: 90 6e       .n       ; Yes: not ours
     cmp #&65 ; 'e'                                                    ; 9468: c9 65       .e       ; Above &64?
     bcs service_8_decline                                             ; 946a: b0 6a       .j       ; Yes: not ours
-    lda #0                                                            ; 946c: a9 00       ..       ; A=0, Y=0: OSARGS reads the
+    lda #0                                                            ; 946c: a9 00       ..       ; A=0, as is Y: OSARGS reads the
     tay                                                               ; 946e: a8          .        ; filing system number
 ; On return, A is the filing system number:
 ;
@@ -5109,7 +5109,7 @@ cpu 1
 ; &94b3 referenced 1 time by &94c7
 .osword_62_execute
     ldx #&15                                                          ; 94b3: a2 15       ..       ; X,Y = &C215
-    ldy #&c2                                                          ; 94b5: a0 c2       ..       ; Y=&10: workspace control block
+    ldy #&c2                                                          ; 94b5: a0 c2       ..       ; Y=&C2
     inc wksp_current_drive                                            ; 94b7: ee 17 c3    ...      ; Current drive &FF (unset)?
     beq osword_62_exec_command                                        ; 94ba: f0 03       ..       ; Yes: use drive 0 for this command
     dec wksp_current_drive                                            ; 94bc: ce 17 c3    ...      ; No: restore it
@@ -5612,7 +5612,7 @@ help_param_none = help_param_title+7
     phy                                                               ; 9729: 5a          Z        ; and Y
     pha                                                               ; 972a: 48          H        ; and the character
     lda #osbyte_spool_file_handle                                     ; 972b: a9 c7       ..       ; OSBYTE &C7: *SPOOL handle
-    ldy #0                                                            ; 972d: a0 00       ..       ; Y=0, X=0: read it and set it to 0
+    ldy #0                                                            ; 972d: a0 00       ..       ; Y=0, as is X: read it and set it to 0
     jsr osbyte_x_00                                                   ; 972f: 20 85 84     ..   
     cpx #&50 ; 'P'                                                    ; 9732: e0 50       .P       ; Below &50?
     bcc print_char_spool_off                                          ; 9734: 90 09       ..       ; Yes: not a VFS handle, leave spool off
@@ -5996,7 +5996,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &9937 referenced 1 time by &995d
 .print_digit_loop
     bne check_leading_zero                                            ; 9937: d0 02       ..       ; X!=0: not at units position yet
-    ldy #&2c ; ','                                                    ; 9939: a0 2c       .,       ; X=0: switch separator to comma
+    ldy #&2c ; ','                                                    ; 9939: a0 2c       .,       ; Units reached: separator becomes a comma
 ; &993b referenced 1 time by &9937
 .check_leading_zero
     lda wksp_osfile_block,x                                           ; 993b: bd 40 c2    .@.      ; Get BCD digit value
@@ -6196,7 +6196,7 @@ tbl_unset_name = copy_default_name_next+1
     bpl run_in_io_processor                                           ; 9a56: 10 f7       ..       ; No: enter in the I/O processor
     jsr claim_tube_retry                                              ; 9a58: 20 37 80     7.      ; Claim the Tube
     ldx #&a8                                                          ; 9a5b: a2 a8       ..       ; X,Y = &C2A8: execution address
-    ldy #&c2                                                          ; 9a5d: a0 c2       ..       ; Y=&10: Tube workspace page
+    ldy #&c2                                                          ; 9a5d: a0 c2       ..       ; Y=&C2
     lda #4                                                            ; 9a5f: a9 04       ..       ; Tube reason 4: start execution
     jmp tube_entry                                                    ; 9a61: 4c 06 04    L..      ; Enter in the second processor
 ; ***************************************************************************************
@@ -7626,8 +7626,8 @@ tbl_unset_name = copy_default_name_next+1
     jsr get_drive_bit_mask                                            ; a210: 20 21 a2     !.      ; Get channel bit mask
     eor wksp_drive_change_mask                                        ; a213: 4d c2 c2    M..      ; XOR with stored mask
     beq return_39                                                     ; a216: f0 ee       ..       ; Same: disc not changed
-    ldx #&7c ; '|'                                                    ; a218: a2 7c       .|       ; Changed: reload FSM
-    ldy #&86                                                          ; a21a: a0 86       ..       ; Y=&88: FSM control block
+    ldx #<(disc_op_tpl_read_fsm)                                      ; a218: a2 7c       .|       ; Changed: FSM read control block
+    ldy #>(disc_op_tpl_read_fsm)                                      ; a21a: a0 86       ..    
     jsr exec_disc_command                                             ; a21c: 20 61 82     a.      ; Read FSM from disc
     bra verify_disc_id_unchanged                                      ; a21f: 80 b7       ..    
 ; ***************************************************************************************
@@ -7695,8 +7695,8 @@ tbl_unset_name = copy_default_name_next+1
     pla                                                               ; a276: 68          h        ; Restore original drive from stack
     cmp wksp_current_drive                                            ; a277: cd 17 c3    ...      ; Compare with current
     beq restore_xy_return                                             ; a27a: f0 07       ..       ; Same: no FSM reload needed
-    ldx #&7c ; '|'                                                    ; a27c: a2 7c       .|       ; Different: reload FSM for current
-    ldy #&86                                                          ; a27e: a0 86       ..       ; Y=&88: FSM control block
+    ldx #<(disc_op_tpl_read_fsm)                                      ; a27c: a2 7c       .|       ; Different: reload FSM for current
+    ldy #>(disc_op_tpl_read_fsm)                                      ; a27e: a0 86       ..       ; Y=&86
     jsr exec_disc_command                                             ; a280: 20 61 82     a.      ; Read FSM from disc
 ; &a283 referenced 2 times by &a243, &a27a
 .restore_xy_return
@@ -7916,7 +7916,7 @@ tbl_unset_name = copy_default_name_next+1
     lda wksp_ch_start_sec_h,x                                         ; a3e2: bd b6 c3    ...      ; Get channel start sector+drive
     adc zp_temp_ptr_3                                                 ; a3e5: 65 cb       e.       ; Add PTR high byte
     sta wksp_osgbpb_sector_hi                                         ; a3e7: 8d 98 c2    ...      ; Store disc operation sector high
-    lda #&40 ; '@'                                                    ; a3ea: a9 40       .@       ; A=2: compare against function code
+    lda #&40 ; '@'                                                    ; a3ea: a9 40       .@       ; Mode &40: buffer for reading
     jsr find_buffer_for_sector                                        ; a3ec: 20 37 9d     7.   
     lda zp_temp_ptr                                                   ; a3ef: a5 c8       ..    
     sta wksp_osgbpb_start                                             ; a3f1: 8d b6 c2    ...   
@@ -7993,7 +7993,7 @@ tbl_unset_name = copy_default_name_next+1
     sta wksp_disc_op_mem_addr,y                                       ; a471: 99 16 c2    ...      ; Store in disc op memory address
     dey                                                               ; a474: 88          .        ; Next byte (decreasing)
     bpl copy_data_addr_to_disc_op_loop                                ; a475: 10 f7       ..       ; Loop for 4 bytes
-    lda #8                                                            ; a477: a9 08       ..       ; A=2: compare against function code
+    lda #8                                                            ; a477: a9 08       ..       ; SCSI command 8: read
     sta wksp_disc_op_command                                          ; a479: 8d 1a c2    ...      ; Store read/write disc command
     ldx zp_channel_offset                                             ; a47c: a6 cf       ..       ; Get channel index
     lda zp_temp_ptr                                                   ; a47e: a5 c8       ..       ; Get PTR low (byte offset in sector)
@@ -8053,7 +8053,7 @@ tbl_unset_name = copy_default_name_next+1
     lda wksp_ch_start_sec_h,x                                         ; a4f2: bd b6 c3    ...      ; Get channel start sector+drive
     adc wksp_new_ptr_hi                                               ; a4f5: 6d 9d c2    m..      ; Add remaining PTR high
     sta wksp_osgbpb_sector_hi                                         ; a4f8: 8d 98 c2    ...      ; Store result sector high
-    lda #&40 ; '@'                                                    ; a4fb: a9 40       .@       ; A=2: compare against function code
+    lda #&40 ; '@'                                                    ; a4fb: a9 40       .@       ; Mode &40: buffer for reading
     jsr find_buffer_for_sector                                        ; a4fd: 20 37 9d     7.   
     stz wksp_osgbpb_start                                             ; a500: 9c b6 c2    ...   
     lda wksp_new_ptr_lo                                               ; a503: ad 9a c2    ...      ; Get bytes remaining in buffer
@@ -8265,7 +8265,7 @@ tbl_unset_name = copy_default_name_next+1
     tax                                                               ; a62f: aa          .        ; Transfer index to X for loop
     clc                                                               ; a630: 18          .        ; Clear carry for pointer arithmetic
     lda #5                                                            ; a631: a9 05       ..       ; A=5: first entry at offset &C405
-    ldy #&c4                                                          ; a633: a0 c4       ..       ; Y=&12: directory buffer page
+    ldy #&c4                                                          ; a633: a0 c4       ..       ; Page &C4: directory buffer
 ; &a635 referenced 2 times by &a63a, &a63e
 .skip_to_start_entry
     dex                                                               ; a635: ca          .        ; Decrement entries to skip
