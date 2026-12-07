@@ -38,13 +38,6 @@ d.use_environment('acorn_mos')
 d.use_environment('acorn_master_hardware')
 d.use_environment('acorn_sideways_rom')
 
-# The AIV SCSI host adapter is not part of any dasmos environment: it
-# sits on the Master's internal 1 MHz bus connector, and VFS addresses
-# its four registers at &FE80-&FE83. Declare them as external hardware
-# here; the d.label() calls further down add their descriptions.
-for _addr, _name in [(0xFE80, 'scsi_data'), (0xFE81, 'scsi_status'),
-                     (0xFE82, 'scsi_select'), (0xFE83, 'scsi_irq_enable')]:
-    d.optional_label(_addr, _name)
 
 # Service-call dispatch tables (PHA/PHA/RTS, target - 1).
 for _i in range(10):

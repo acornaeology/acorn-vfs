@@ -10,6 +10,14 @@ name = "acorn-vfs"
 cpu = "65c02"
 base_address = 0x8000
 
+[memory]
+# The AIV SCSI host adapter's four registers. No dasmos environment
+# knows them (the adapter sits on the Master's internal 1 MHz bus
+# connector), so declare them as hardware here for lint.
+external_regions = [
+  { start = 0xFE80, end = 0xFE83 },
+]
+
 [versions]
 prefixes = ["vfs"]
 
