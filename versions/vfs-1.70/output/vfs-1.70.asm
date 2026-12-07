@@ -7328,6 +7328,11 @@ tbl_unset_name = c9846+1
     bcc search_dir_for_channel                                        ; 9f9f: 90 d4       ..       ; No page crossing: continue search
     inc zp_osfile_ptr_hi                                              ; 9fa1: e6 b9       ..       ; Increment page
     bcs search_dir_for_channel                                        ; 9fa3: b0 d0       ..    
+; ***************************************************************************************
+; Unreachable "Disc read only" jump
+;
+; JMP store_error_sector, following an always-taken branch; nothing reaches it.
+.unreachable_read_only
     jmp store_error_sector                                            ; 9fa5: 4c c3 82    L..   
 ; &9fa8 referenced 1 time by &9fae
 .return_38
@@ -7454,20 +7459,20 @@ tbl_unset_name = c9846+1
 ; &a05a referenced 1 time by &a055
 .find_empty_channel_slot
     lda wksp_exec_handle                                              ; a05a: ad 32 c3    .2.      ; Check for stored EXEC handle
-    beq ca065                                                         ; a05d: f0 06       ..       ; No stored handle: normal open
-    stz wksp_exec_handle                                              ; a05f: 9c 32 c3    .2.   
-    ldy zp_text_ptr_hi                                                ; a062: a4 b5       ..    
+    beq osfind_open                                                   ; a05d: f0 06       ..       ; No stored handle: normal open
+    stz wksp_exec_handle                                              ; a05f: 9c 32 c3    .2.      ; Use it once
+    ldy zp_text_ptr_hi                                                ; a062: a4 b5       ..       ; Return it (in A) as the new handle
     rts                                                               ; a064: 60          `     
 ; &a065 referenced 1 time by &a05d
-.ca065
-    tya                                                               ; a065: 98          .     
-    cmp #&80                                                          ; a066: c9 80       ..    
-    bne ca06d                                                         ; a068: d0 03       ..    
-    jsr store_error_sector                                            ; a06a: 20 c3 82     ..   
+.osfind_open
+    tya                                                               ; a065: 98          .        ; Open mode
+    cmp #&80                                                          ; a066: c9 80       ..       ; &80: output only?
+    bne osfind_open_mode                                              ; a068: d0 03       ..       ; No
+    jsr store_error_sector                                            ; a06a: 20 c3 82     ..      ; Yes: raise "Disc read only"
 ; &a06d referenced 1 time by &a068
-.ca06d
-    and #&40 ; '@'                                                    ; a06d: 29 40       )@    
-    tay                                                               ; a06f: a8          .     
+.osfind_open_mode
+    and #&40 ; '@'                                                    ; a06d: 29 40       )@       ; Bit 6: input (or update)
+    tay                                                               ; a06f: a8          .        ; Y=open mode for the channel
 .store_exec_handle
     ldx #9                                                            ; a070: a2 09       ..       ; X=9: scan channels for empty slot
 ; &a072 referenced 1 time by &a078
@@ -8153,31 +8158,31 @@ tbl_unset_name = c9846+1
 ; &a50f referenced 4 times by &a58f, &a5cf, &a5f9, &a610
 .setup_osgbpb_output_buffer
     bit zp_vfs_flags                                                  ; a50f: 24 cd       $.       ; Tube in use (bit 7 of flags)?
-    bpl ca53c                                                         ; a511: 10 29       .)       ; No Tube: skip to buffer setup
-    lda wksp_osgbpb_data_addr_2                                       ; a513: ad ba c2    ...      ; Get output address byte 3
+    bpl gbpb_out_set_pointer                                          ; a511: 10 29       .)       ; No second processor
+    lda wksp_osgbpb_data_addr_2                                       ; a513: ad ba c2    ...      ; Transfer address bytes 2 and 3
     ldx wksp_osgbpb_data_addr_3                                       ; a516: ae bb c2    ...   
-    jsr set_acccon_for_transfer                                       ; a519: 20 58 80     X.   
-    lda wksp_osgbpb_data_addr_2                                       ; a51c: ad ba c2    ...   
-    cmp #&fe                                                          ; a51f: c9 fe       ..    
-    bcc ca529                                                         ; a521: 90 06       ..    
-    lda wksp_osgbpb_data_addr_3                                       ; a523: ad bb c2    ...   
-    inc a                                                             ; a526: 1a          .     
-    beq ca53c                                                         ; a527: f0 13       ..    
+    jsr set_acccon_for_transfer                                       ; a519: 20 58 80     X.      ; Set ACCCON for an I/O-processor target
+    lda wksp_osgbpb_data_addr_2                                       ; a51c: ad ba c2    ...      ; Byte 2
+    cmp #&fe                                                          ; a51f: c9 fe       ..       ; &FE or above?
+    bcc gbpb_out_claim_tube                                           ; a521: 90 06       ..       ; No: second processor memory
+    lda wksp_osgbpb_data_addr_3                                       ; a523: ad bb c2    ...      ; Byte 3
+    inc a                                                             ; a526: 1a          .        ; &FF+1=0: I/O processor (&FFFExxxx)?
+    beq gbpb_out_set_pointer                                          ; a527: f0 13       ..       ; Yes: no Tube transfer
 ; &a529 referenced 1 time by &a521
-.ca529
-    php                                                               ; a529: 08          .     
-    sei                                                               ; a52a: 78          x     
-    jsr claim_tube_retry                                              ; a52b: 20 37 80     7.   
-    lda #&40 ; '@'                                                    ; a52e: a9 40       .@    
+.gbpb_out_claim_tube
+    php                                                               ; a529: 08          .        ; Save the interrupt state
+    sei                                                               ; a52a: 78          x        ; Disable interrupts
+    jsr claim_tube_retry                                              ; a52b: 20 37 80     7.      ; Claim the Tube
+    lda #&40 ; '@'                                                    ; a52e: a9 40       .@       ; Bit 6: Tube in use
     tsb zp_vfs_flags                                                  ; a530: 04 cd       ..    
-    lda #1                                                            ; a532: a9 01       ..    
-    ldx #&b8                                                          ; a534: a2 b8       ..    
+    lda #1                                                            ; a532: a9 01       ..       ; Tube reason 1: write to the second processor
+    ldx #&b8                                                          ; a534: a2 b8       ..       ; X,Y = &C2B8: transfer address
     ldy #&c2                                                          ; a536: a0 c2       ..    
-    jsr tube_entry                                                    ; a538: 20 06 04     ..   
-    plp                                                               ; a53b: 28          (     
+    jsr tube_entry                                                    ; a538: 20 06 04     ..      ; Start the transfer
+    plp                                                               ; a53b: 28          (        ; Restore the interrupt state
 ; &a53c referenced 2 times by &a511, &a527
-.ca53c
-    stz zp_buf_src_hi                                                 ; a53c: 64 bd       d.    
+.gbpb_out_set_pointer
+    stz zp_buf_src_hi                                                 ; a53c: 64 bd       d.       ; Buffer pointer high = 0
     lda wksp_osgbpb_data_addr                                         ; a53e: ad b8 c2    ...      ; Get output address low byte
     sta zp_mem_ptr_lo                                                 ; a541: 85 b2       ..       ; Store in output pointer low
     lda wksp_osgbpb_data_addr_1                                       ; a543: ad b9 c2    ...      ; Get output address high byte
@@ -8304,14 +8309,14 @@ tbl_unset_name = c9846+1
     jsr drive_to_ascii_digit                                          ; a5da: 20 f0 a5     ..      ; Convert drive to ASCII digit
     lda #0                                                            ; a5dd: a9 00       ..       ; A=0: CSD name starts at offset 0
     sta zp_text_ptr_lo                                                ; a5df: 85 b4       ..       ; Store CSD name pointer low
-    lda #&c3                                                          ; a5e1: a9 c3       ..       ; A=&11: CSD name is at &C300
+    lda #&c3                                                          ; a5e1: a9 c3       ..       ; Page &C3
 ; &a5e3 referenced 1 time by &a60d
-.ca5e3
+.gbpb_output_name
     sta zp_text_ptr_hi                                                ; a5e3: 85 b5       ..       ; Store CSD name pointer high
     jsr output_dir_entry_name                                         ; a5e5: 20 60 a5     `.      ; Output 10-byte CSD directory name
-    lda #0                                                            ; a5e8: a9 00       ..    
-    jsr output_byte_to_buffer                                         ; a5ea: 20 49 a5     I.   
-    jmp release_tube_and_return                                       ; a5ed: 4c c9 a5    L..   
+    lda #0                                                            ; a5e8: a9 00       ..       ; Terminating zero
+    jsr output_byte_to_buffer                                         ; a5ea: 20 49 a5     I.      ; Output it
+    jmp release_tube_and_return                                       ; a5ed: 4c c9 a5    L..      ; Release the Tube and return
 ; &a5f0 referenced 2 times by &a5da, &a604
 .drive_to_ascii_digit
     asl a                                                             ; a5f0: 0a          .        ; Shift drive into high nibble
@@ -8329,8 +8334,8 @@ tbl_unset_name = c9846+1
     jsr drive_to_ascii_digit                                          ; a604: 20 f0 a5     ..      ; Convert drive to ASCII digit
     lda #&0a                                                          ; a607: a9 0a       ..       ; A=&0A: library name at offset &0A
     sta zp_text_ptr_lo                                                ; a609: 85 b4       ..       ; Store library name pointer low
-    lda #&c3                                                          ; a60b: a9 c3       ..       ; A=&11: library name is at &C30A
-    jmp ca5e3                                                         ; a60d: 4c e3 a5    L..   
+    lda #&c3                                                          ; a60b: a9 c3       ..       ; Page &C3
+    jmp gbpb_output_name                                              ; a60d: 4c e3 a5    L..      ; Output the library name
 ; &a610 referenced 1 time by &a58c
 .read_filenames_handler
     jsr setup_osgbpb_output_buffer                                    ; a610: 20 0f a5     ..      ; Set up output buffer/Tube
@@ -8400,35 +8405,35 @@ tbl_unset_name = c9846+1
 .transfer_sector_bytes
     lda wksp_osgbpb_start                                             ; a670: ad b6 c2    ...      ; Get transfer start position
     cmp wksp_osgbpb_end                                               ; a673: cd b7 c2    ...      ; Compare with end position
-    bne ca679                                                         ; a676: d0 01       ..       ; Not equal: bytes to transfer
+    bne gbpb_transfer_setup                                           ; a676: d0 01       ..       ; Not equal: bytes to transfer
     rts                                                               ; a678: 60          `        ; Equal: no bytes to transfer, return
 ; &a679 referenced 1 time by &a676
-.ca679
-    bit zp_vfs_flags                                                  ; a679: 24 cd       $.    
-    bpl ca6a9                                                         ; a67b: 10 2c       .,    
-    lda wksp_osgbpb_data_addr_2                                       ; a67d: ad ba c2    ...   
+.gbpb_transfer_setup
+    bit zp_vfs_flags                                                  ; a679: 24 cd       $.       ; Second processor present?
+    bpl gbpb_set_buffer_pointer                                       ; a67b: 10 2c       .,       ; No: I/O processor memory
+    lda wksp_osgbpb_data_addr_2                                       ; a67d: ad ba c2    ...      ; Transfer address bytes 2 and 3
     ldx wksp_osgbpb_data_addr_3                                       ; a680: ae bb c2    ...   
-    jsr set_acccon_for_transfer                                       ; a683: 20 58 80     X.   
-    lda wksp_osgbpb_data_addr_2                                       ; a686: ad ba c2    ...   
-    cmp #&fe                                                          ; a689: c9 fe       ..    
-    bcc ca693                                                         ; a68b: 90 06       ..    
-    lda wksp_osgbpb_data_addr_3                                       ; a68d: ad bb c2    ...   
-    inc a                                                             ; a690: 1a          .     
-    beq ca6a9                                                         ; a691: f0 16       ..    
+    jsr set_acccon_for_transfer                                       ; a683: 20 58 80     X.      ; Set ACCCON for an I/O-processor target
+    lda wksp_osgbpb_data_addr_2                                       ; a686: ad ba c2    ...      ; Byte 2
+    cmp #&fe                                                          ; a689: c9 fe       ..       ; &FE or above?
+    bcc gbpb_claim_tube                                               ; a68b: 90 06       ..       ; No: second processor memory
+    lda wksp_osgbpb_data_addr_3                                       ; a68d: ad bb c2    ...      ; Byte 3
+    inc a                                                             ; a690: 1a          .        ; &FF+1=0?
+    beq gbpb_set_buffer_pointer                                       ; a691: f0 16       ..       ; Yes: I/O processor (&FFFExxxx)
 ; &a693 referenced 1 time by &a68b
-.ca693
-    lda #&40 ; '@'                                                    ; a693: a9 40       .@    
+.gbpb_claim_tube
+    lda #&40 ; '@'                                                    ; a693: a9 40       .@       ; Bit 6: Tube in use
     tsb zp_vfs_flags                                                  ; a695: 04 cd       ..    
     jsr claim_tube_retry                                              ; a697: 20 37 80     7.      ; Claim Tube for transfer
     lda wksp_osgbpb_func                                              ; a69a: ad b4 c2    ...      ; Get OSGBPB function code
     cmp #3                                                            ; a69d: c9 03       ..       ; C set if A>=3 (read from file)
     lda #0                                                            ; a69f: a9 00       ..       ; A=0: base for Tube direction
     rol a                                                             ; a6a1: 2a          *        ; Rotate C to set direction bit
-    ldx #&b8                                                          ; a6a2: a2 b8       ..       ; X=&B8: Tube address workspace low
-    ldy #&c2                                                          ; a6a4: a0 c2       ..       ; Y=&10: Tube address workspace high
+    ldx #&b8                                                          ; a6a2: a2 b8       ..       ; X=&B8: transfer address at &C2B8
+    ldy #&c2                                                          ; a6a4: a0 c2       ..       ; Y=&C2
     jsr tube_entry                                                    ; a6a6: 20 06 04     ..      ; Start Tube transfer
 ; &a6a9 referenced 2 times by &a67b, &a691
-.ca6a9
+.gbpb_set_buffer_pointer
     lda wksp_osgbpb_data_addr                                         ; a6a9: ad b8 c2    ...      ; Get data address low
     sec                                                               ; a6ac: 38          8        ; Set carry for subtraction
     sbc wksp_osgbpb_start                                             ; a6ad: ed b6 c2    ...      ; Subtract start offset for buffer ptr
@@ -11375,8 +11380,6 @@ save pydis_start, pydis_end
 ;     bytev + 1:                        2
 ;     c877b:                            2
 ;     ca283:                            2
-;     ca53c:                            2
-;     ca6a9:                            2
 ;     ca724:                            2
 ;     ca747:                            2
 ;     caa20:                            2
@@ -11440,6 +11443,8 @@ save pydis_start, pydis_end
 ;     fsm_s1_disc_id_hi:                2
 ;     fsm_s1_disc_id_lo:                2
 ;     fsm_sector_0 - 1:                 2
+;     gbpb_out_set_pointer:             2
+;     gbpb_set_buffer_pointer:          2
 ;     get_function_and_set_ptr:         2
 ;     get_object_type_result:           2
 ;     get_path_char_nonterminator:      2
@@ -11646,14 +11651,8 @@ save pydis_start, pydis_end
 ;     c9399:                            1
 ;     c9420:                            1
 ;     c9660:                            1
-;     ca065:                            1
-;     ca06d:                            1
 ;     ca170:                            1
 ;     ca1a5:                            1
-;     ca529:                            1
-;     ca5e3:                            1
-;     ca679:                            1
-;     ca693:                            1
 ;     ca6f8:                            1
 ;     ca720:                            1
 ;     ca74c:                            1
@@ -11907,6 +11906,10 @@ save pydis_start, pydis_end
 ;     fsm_s0_pre_disc_size:             1
 ;     fsm_s1_checksum:                  1
 ;     full_pathname_parser:             1
+;     gbpb_claim_tube:                  1
+;     gbpb_out_claim_tube:              1
+;     gbpb_output_name:                 1
+;     gbpb_transfer_setup:              1
 ;     generate_error_skip_no_suffix:    1
 ;     generate_error_suffix_x:          1
 ;     get_first_path_char:              1
@@ -12037,6 +12040,8 @@ save pydis_start, pydis_end
 ;     osasci:                           1
 ;     osbyte_x_00:                      1
 ;     oscli_at_x:                       1
+;     osfind_open:                      1
+;     osfind_open_mode:                 1
 ;     osword_62_exec_command:           1
 ;     osword_62_execute:                1
 ;     osword_62_read:                   1
@@ -12351,17 +12356,9 @@ save pydis_start, pydis_end
 ;     c9420
 ;     c9660
 ;     c9846
-;     ca065
-;     ca06d
 ;     ca170
 ;     ca1a5
 ;     ca283
-;     ca529
-;     ca53c
-;     ca5e3
-;     ca679
-;     ca693
-;     ca6a9
 ;     ca6f8
 ;     ca720
 ;     ca724

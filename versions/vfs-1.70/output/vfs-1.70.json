@@ -2089,6 +2089,13 @@
       "align": "before_label"
     },
     {
+      "addr": 40869,
+      "name": "unreachable_read_only",
+      "title": "Unreachable \"Disc read only\" jump",
+      "description": "JMP store_error_sector, following an always-taken branch; nothing\nreaches it.",
+      "align": "before_label"
+    },
+    {
       "addr": 42908,
       "name": "tbl_pointer_commands",
       "title": "Trackerball and mouse command table",
@@ -61705,6 +61712,9 @@
         195,
         130
       ],
+      "labels": [
+        "unreachable_read_only"
+      ],
       "type": "code",
       "mnemonic": "jmp",
       "operand": "store_error_sector",
@@ -62921,9 +62931,9 @@
       "comment_inline": "No stored handle: normal open",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "ca065",
+      "operand": "osfind_open",
       "target": 41061,
-      "target_label": "ca065"
+      "target_label": "osfind_open"
     },
     {
       "addr": 41055,
@@ -62932,6 +62942,7 @@
         50,
         195
       ],
+      "comment_inline": "Use it once",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_exec_handle",
@@ -62944,6 +62955,7 @@
         164,
         181
       ],
+      "comment_inline": "Return it (in A) as the new handle",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "zp_text_ptr_hi",
@@ -62964,8 +62976,9 @@
         152
       ],
       "labels": [
-        "ca065"
+        "osfind_open"
       ],
+      "comment_inline": "Open mode",
       "xref_summaries": [
         "&a065 referenced 1 time by &a05d"
       ],
@@ -62984,6 +62997,7 @@
         201,
         128
       ],
+      "comment_inline": "&80: output only?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&80"
@@ -62994,11 +63008,12 @@
         208,
         3
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "ca06d",
+      "operand": "osfind_open_mode",
       "target": 41069,
-      "target_label": "ca06d"
+      "target_label": "osfind_open_mode"
     },
     {
       "addr": 41066,
@@ -63007,6 +63022,7 @@
         195,
         130
       ],
+      "comment_inline": "Yes: raise \"Disc read only\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "store_error_sector",
@@ -63020,8 +63036,9 @@
         64
       ],
       "labels": [
-        "ca06d"
+        "osfind_open_mode"
       ],
+      "comment_inline": "Bit 6: input (or update)",
       "xref_summaries": [
         "&a06d referenced 1 time by &a068"
       ],
@@ -63040,6 +63057,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "Y=open mode for the channel",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -70249,12 +70267,12 @@
         16,
         41
       ],
-      "comment_inline": "No Tube: skip to buffer setup",
+      "comment_inline": "No second processor",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "ca53c",
+      "operand": "gbpb_out_set_pointer",
       "target": 42300,
-      "target_label": "ca53c"
+      "target_label": "gbpb_out_set_pointer"
     },
     {
       "addr": 42259,
@@ -70263,7 +70281,7 @@
         186,
         194
       ],
-      "comment_inline": "Get output address byte 3",
+      "comment_inline": "Transfer address bytes 2 and 3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_osgbpb_data_addr_2",
@@ -70290,6 +70308,7 @@
         88,
         128
       ],
+      "comment_inline": "Set ACCCON for an I/O-processor target",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "set_acccon_for_transfer",
@@ -70303,6 +70322,7 @@
         186,
         194
       ],
+      "comment_inline": "Byte 2",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_osgbpb_data_addr_2",
@@ -70315,6 +70335,7 @@
         201,
         254
       ],
+      "comment_inline": "&FE or above?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&fe"
@@ -70325,11 +70346,12 @@
         144,
         6
       ],
+      "comment_inline": "No: second processor memory",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "ca529",
+      "operand": "gbpb_out_claim_tube",
       "target": 42281,
-      "target_label": "ca529"
+      "target_label": "gbpb_out_claim_tube"
     },
     {
       "addr": 42275,
@@ -70338,6 +70360,7 @@
         187,
         194
       ],
+      "comment_inline": "Byte 3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_osgbpb_data_addr_3",
@@ -70349,6 +70372,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "&FF+1=0: I/O processor (&FFFExxxx)?",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -70358,11 +70382,12 @@
         240,
         19
       ],
+      "comment_inline": "Yes: no Tube transfer",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "ca53c",
+      "operand": "gbpb_out_set_pointer",
       "target": 42300,
-      "target_label": "ca53c"
+      "target_label": "gbpb_out_set_pointer"
     },
     {
       "addr": 42281,
@@ -70370,8 +70395,9 @@
         8
       ],
       "labels": [
-        "ca529"
+        "gbpb_out_claim_tube"
       ],
+      "comment_inline": "Save the interrupt state",
       "xref_summaries": [
         "&a529 referenced 1 time by &a521"
       ],
@@ -70389,6 +70415,7 @@
       "bytes": [
         120
       ],
+      "comment_inline": "Disable interrupts",
       "type": "code",
       "mnemonic": "sei"
     },
@@ -70399,6 +70426,7 @@
         55,
         128
       ],
+      "comment_inline": "Claim the Tube",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "claim_tube_retry",
@@ -70411,6 +70439,7 @@
         169,
         64
       ],
+      "comment_inline": "Bit 6: Tube in use",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40"
@@ -70433,6 +70462,7 @@
         169,
         1
       ],
+      "comment_inline": "Tube reason 1: write to the second processor",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#1"
@@ -70443,6 +70473,7 @@
         162,
         184
       ],
+      "comment_inline": "X,Y = &C2B8: transfer address",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&b8"
@@ -70464,6 +70495,7 @@
         6,
         4
       ],
+      "comment_inline": "Start the transfer",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "tube_entry",
@@ -70475,6 +70507,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "Restore the interrupt state",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -70485,8 +70518,9 @@
         189
       ],
       "labels": [
-        "ca53c"
+        "gbpb_out_set_pointer"
       ],
+      "comment_inline": "Buffer pointer high = 0",
       "xref_summaries": [
         "&a53c referenced 2 times by &a511, &a527"
       ],
@@ -71695,7 +71729,7 @@
         169,
         195
       ],
-      "comment_inline": "A=&11: CSD name is at &C300",
+      "comment_inline": "Page &C3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&c3"
@@ -71707,7 +71741,7 @@
         181
       ],
       "labels": [
-        "ca5e3"
+        "gbpb_output_name"
       ],
       "comment_inline": "Store CSD name pointer high",
       "xref_summaries": [
@@ -71745,6 +71779,7 @@
         169,
         0
       ],
+      "comment_inline": "Terminating zero",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -71756,6 +71791,7 @@
         73,
         165
       ],
+      "comment_inline": "Output it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "output_byte_to_buffer",
@@ -71769,6 +71805,7 @@
         201,
         165
       ],
+      "comment_inline": "Release the Tube and return",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "release_tube_and_return",
@@ -71961,7 +71998,7 @@
         169,
         195
       ],
-      "comment_inline": "A=&11: library name is at &C30A",
+      "comment_inline": "Page &C3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&c3"
@@ -71973,11 +72010,12 @@
         227,
         165
       ],
+      "comment_inline": "Output the library name",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "ca5e3",
+      "operand": "gbpb_output_name",
       "target": 42467,
-      "target_label": "ca5e3"
+      "target_label": "gbpb_output_name"
     },
     {
       "addr": 42512,
@@ -72696,9 +72734,9 @@
       "comment_inline": "Not equal: bytes to transfer",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "ca679",
+      "operand": "gbpb_transfer_setup",
       "target": 42617,
-      "target_label": "ca679"
+      "target_label": "gbpb_transfer_setup"
     },
     {
       "addr": 42616,
@@ -72716,8 +72754,9 @@
         205
       ],
       "labels": [
-        "ca679"
+        "gbpb_transfer_setup"
       ],
+      "comment_inline": "Second processor present?",
       "xref_summaries": [
         "&a679 referenced 1 time by &a676"
       ],
@@ -72739,11 +72778,12 @@
         16,
         44
       ],
+      "comment_inline": "No: I/O processor memory",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "ca6a9",
+      "operand": "gbpb_set_buffer_pointer",
       "target": 42665,
-      "target_label": "ca6a9"
+      "target_label": "gbpb_set_buffer_pointer"
     },
     {
       "addr": 42621,
@@ -72752,6 +72792,7 @@
         186,
         194
       ],
+      "comment_inline": "Transfer address bytes 2 and 3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_osgbpb_data_addr_2",
@@ -72778,6 +72819,7 @@
         88,
         128
       ],
+      "comment_inline": "Set ACCCON for an I/O-processor target",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "set_acccon_for_transfer",
@@ -72791,6 +72833,7 @@
         186,
         194
       ],
+      "comment_inline": "Byte 2",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_osgbpb_data_addr_2",
@@ -72803,6 +72846,7 @@
         201,
         254
       ],
+      "comment_inline": "&FE or above?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&fe"
@@ -72813,11 +72857,12 @@
         144,
         6
       ],
+      "comment_inline": "No: second processor memory",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "ca693",
+      "operand": "gbpb_claim_tube",
       "target": 42643,
-      "target_label": "ca693"
+      "target_label": "gbpb_claim_tube"
     },
     {
       "addr": 42637,
@@ -72826,6 +72871,7 @@
         187,
         194
       ],
+      "comment_inline": "Byte 3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_osgbpb_data_addr_3",
@@ -72837,6 +72883,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "&FF+1=0?",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -72846,11 +72893,12 @@
         240,
         22
       ],
+      "comment_inline": "Yes: I/O processor (&FFFExxxx)",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "ca6a9",
+      "operand": "gbpb_set_buffer_pointer",
       "target": 42665,
-      "target_label": "ca6a9"
+      "target_label": "gbpb_set_buffer_pointer"
     },
     {
       "addr": 42643,
@@ -72859,8 +72907,9 @@
         64
       ],
       "labels": [
-        "ca693"
+        "gbpb_claim_tube"
       ],
+      "comment_inline": "Bit 6: Tube in use",
       "xref_summaries": [
         "&a693 referenced 1 time by &a68b"
       ],
@@ -72951,7 +73000,7 @@
         162,
         184
       ],
-      "comment_inline": "X=&B8: Tube address workspace low",
+      "comment_inline": "X=&B8: transfer address at &C2B8",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&b8"
@@ -72962,7 +73011,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: Tube address workspace high",
+      "comment_inline": "Y=&C2",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -72989,7 +73038,7 @@
         194
       ],
       "labels": [
-        "ca6a9"
+        "gbpb_set_buffer_pointer"
       ],
       "comment_inline": "Get data address low",
       "xref_summaries": [
