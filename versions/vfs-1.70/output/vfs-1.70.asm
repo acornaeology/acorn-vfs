@@ -8409,19 +8409,19 @@ tbl_unset_name = copy_default_name_next+1
     phx                                                               ; a6fe: da          .        ; and X
     phy                                                               ; a6ff: 5a          Z        ; and Y
     tya                                                               ; a700: 98          .        ; zp_tmp_ptr = os_text_ptr + Y
-    clc                                                               ; a701: 18          .     
-    adc os_text_ptr                                                   ; a702: 65 f2       e.    
-    sta zp_tmp_ptr                                                    ; a704: 85 a8       ..    
-    lda os_text_ptr + 1                                               ; a706: a5 f3       ..    
-    adc #0                                                            ; a708: 69 00       i.    
-    sta zp_tmp_ptr + 1                                                ; a70a: 85 a9       ..    
+    clc                                                               ; a701: 18          .        ; Prepare to add
+    adc os_text_ptr                                                   ; a702: 65 f2       e.       ; to the text pointer
+    sta zp_tmp_ptr                                                    ; a704: 85 a8       ..       ; Low byte
+    lda os_text_ptr + 1                                               ; a706: a5 f3       ..       ; High byte
+    adc #0                                                            ; a708: 69 00       i.       ; with the carry
+    sta zp_tmp_ptr + 1                                                ; a70a: 85 a9       ..       ; High byte
     ldy #0                                                            ; a70c: a0 00       ..       ; Y=0
     lda (zp_tmp_ptr),y                                                ; a70e: b1 a8       ..       ; First character
     and #&df                                                          ; a710: 29 df       ).       ; Upper case
     cmp #&4c ; 'L'                                                    ; a712: c9 4c       .L       ; 'L'?
     bne pointer_match_commands                                        ; a714: d0 0a       ..       ; No: match from here
     iny                                                               ; a716: c8          .        ; Second character
-    lda (zp_tmp_ptr),y                                                ; a717: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; a717: b1 a8       ..       ; Second character
     and #&df                                                          ; a719: 29 df       ).       ; Upper case
     cmp #&56 ; 'V'                                                    ; a71b: c9 56       .V       ; 'V'?
     bne pointer_not_ours                                              ; a71d: d0 28       .(       ; No: not ours
@@ -8445,10 +8445,10 @@ tbl_unset_name = copy_default_name_next+1
 ; &a73a referenced 1 time by &a73e
 .pointer_skip_entry_loop
     inx                                                               ; a73a: e8          .        ; Skip to the end of the name
-    lda tbl_pointer_commands,x                                        ; a73b: bd 9c a7    ...   
-    bpl pointer_skip_entry_loop                                       ; a73e: 10 fa       ..    
+    lda tbl_pointer_commands,x                                        ; a73b: bd 9c a7    ...      ; Next table byte
+    bpl pointer_skip_entry_loop                                       ; a73e: 10 fa       ..       ; Until the address byte
     inx                                                               ; a740: e8          .        ; Step over the address
-    inx                                                               ; a741: e8          .     
+    inx                                                               ; a741: e8          .        ; (two bytes)
     lda tbl_pointer_commands,x                                        ; a742: bd 9c a7    ...      ; End of the table?
     bpl pointer_match_char                                            ; a745: 10 dd       ..       ; No: try this entry
 ; &a747 referenced 2 times by &a71d, &a75c
@@ -8480,26 +8480,26 @@ tbl_unset_name = copy_default_name_next+1
 ; &a75e referenced 3 times by &a751, &a758, &a762
 .pointer_find_address
     inx                                                               ; a75e: e8          .        ; Find the address byte
-    lda tbl_pointer_commands,x                                        ; a75f: bd 9c a7    ...   
-    bpl pointer_find_address                                          ; a762: 10 fa       ..    
+    lda tbl_pointer_commands,x                                        ; a75f: bd 9c a7    ...      ; Next table byte
+    bpl pointer_find_address                                          ; a762: 10 fa       ..       ; Until the address byte
     jsr skip_separators                                               ; a764: 20 59 ae     Y.      ; Skip spaces and commas
     tya                                                               ; a767: 98          .        ; Advance zp_tmp_ptr to the arguments
-    clc                                                               ; a768: 18          .     
-    adc zp_tmp_ptr                                                    ; a769: 65 a8       e.    
-    sta zp_tmp_ptr                                                    ; a76b: 85 a8       ..    
-    bcc pointer_call_handler                                          ; a76d: 90 02       ..    
+    clc                                                               ; a768: 18          .        ; Prepare to add
+    adc zp_tmp_ptr                                                    ; a769: 65 a8       e.       ; to zp_tmp_ptr low
+    sta zp_tmp_ptr                                                    ; a76b: 85 a8       ..       ; Store it
+    bcc pointer_call_handler                                          ; a76d: 90 02       ..       ; No carry
     inc zp_tmp_ptr                                                    ; a76f: e6 a8       ..       ; Should be the high byte
 ; &a771 referenced 1 time by &a76d
 .pointer_call_handler
     lda tbl_pointer_commands,x                                        ; a771: bd 9c a7    ...      ; Handler address high
-    sta zp_cmd_handler + 1                                            ; a774: 85 ab       ..    
+    sta zp_cmd_handler + 1                                            ; a774: 85 ab       ..       ; High byte
     lda tbl_pointer_commands + 1,x                                    ; a776: bd 9d a7    ...      ; and low
-    sta zp_cmd_handler                                                ; a779: 85 aa       ..    
+    sta zp_cmd_handler                                                ; a779: 85 aa       ..       ; Low byte
     lda #osbyte_read_char_at_cursor                                   ; a77b: a9 87       ..       ; Read the screen mode into Y
     jsr osbyte                                                        ; a77d: 20 f4 ff     ..      ; Read character at text cursor position and current screen MODE
-    tya                                                               ; a780: 98          .     
+    tya                                                               ; a780: 98          .        ; Mode in Y
     and #7                                                            ; a781: 29 07       ).       ; Modes 0-7
-    pha                                                               ; a783: 48          H     
+    pha                                                               ; a783: 48          H        ; Save it
     sei                                                               ; a784: 78          x        ; Disable interrupts
     jsr pointer_enter                                                 ; a785: 20 28 b2     (.      ; Swap in the pointer driver state
     pla                                                               ; a788: 68          h        ; Screen mode
@@ -8570,7 +8570,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &a7db referenced 1 time by &9574
 .help_check_other_topics
     tya                                                               ; a7db: 98          .        ; Save Y
-    pha                                                               ; a7dc: 48          H     
+    pha                                                               ; a7dc: 48          H        ; on the stack
     ldx #0                                                            ; a7dd: a2 00       ..       ; X=0: "VIDEO"
 ; &a7df referenced 1 time by &a7f3
 .help_match_video_loop
@@ -8586,7 +8586,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &a7ef referenced 1 time by &a7ea
 .help_video_next_char
     iny                                                               ; a7ef: c8          .        ; Next characters
-    inx                                                               ; a7f0: e8          .     
+    inx                                                               ; a7f0: e8          .        ; and table
     cpx #5                                                            ; a7f1: e0 05       ..       ; All five matched?
     bne help_match_video_loop                                         ; a7f3: d0 ea       ..       ; No
     lda (os_text_ptr),y                                               ; a7f5: b1 f2       ..       ; Character after the word
@@ -8600,8 +8600,8 @@ tbl_unset_name = copy_default_name_next+1
 .help_match_pointer_topics
     ldx #0                                                            ; a9fc: a2 00       ..       ; X=0: "MOUSE"
     pla                                                               ; a9fe: 68          h        ; Y = start of the word
-    pha                                                               ; a9ff: 48          H     
-    tay                                                               ; aa00: a8          .     
+    pha                                                               ; a9ff: 48          H        ; Saved Y
+    tay                                                               ; aa00: a8          .        ; back into Y
 ; &aa01 referenced 1 time by &aa2f
 .help_match_mouse_loop
     lda (os_text_ptr),y                                               ; aa01: b1 f2       ..       ; Argument character
@@ -8611,8 +8611,8 @@ tbl_unset_name = copy_default_name_next+1
     cmp str_help_topics + 5,x                                         ; aa09: dd cb a7    ...      ; Matches "MOUSE"?
     beq help_mouse_next_char                                          ; aa0c: f0 1d       ..       ; Yes
     pla                                                               ; aa0e: 68          h        ; Y = start of the word again
-    pha                                                               ; aa0f: 48          H     
-    tay                                                               ; aa10: a8          .     
+    pha                                                               ; aa0f: 48          H        ; Saved Y
+    tay                                                               ; aa10: a8          .        ; back into Y
     ldx #0                                                            ; aa11: a2 00       ..       ; X=0: "TRACKERBALL"
 ; &aa13 referenced 1 time by &aa27
 .help_match_trackerball_loop
@@ -8625,19 +8625,19 @@ tbl_unset_name = copy_default_name_next+1
 ; &aa20 referenced 2 times by &aa35, &ab3a
 .help_other_done
     pla                                                               ; aa20: 68          h        ; Restore Y
-    tay                                                               ; aa21: a8          .     
+    tay                                                               ; aa21: a8          .        ; into Y
     rts                                                               ; aa22: 60          `        ; Return
 ; &aa23 referenced 1 time by &aa1e
 .help_trackerball_next_char
     iny                                                               ; aa23: c8          .        ; Next characters
-    inx                                                               ; aa24: e8          .     
+    inx                                                               ; aa24: e8          .        ; and table
     cpx #&0b                                                          ; aa25: e0 0b       ..       ; All eleven matched?
     bne help_match_trackerball_loop                                   ; aa27: d0 ea       ..       ; No
     beq help_check_word_end                                           ; aa29: f0 06       ..       ; Yes: check the word ends
 ; &aa2b referenced 1 time by &aa0c
 .help_mouse_next_char
     iny                                                               ; aa2b: c8          .        ; Next characters
-    inx                                                               ; aa2c: e8          .     
+    inx                                                               ; aa2c: e8          .        ; and table
     cpx #5                                                            ; aa2d: e0 05       ..       ; All five matched?
     bne help_match_mouse_loop                                         ; aa2f: d0 d0       ..       ; No
 ; &aa31 referenced 1 time by &aa29
@@ -8653,9 +8653,9 @@ tbl_unset_name = copy_default_name_next+1
 ; &ab3d referenced 2 times by &a7fb, &aa37
 .print_inline_osasci
     pla                                                               ; ab3d: 68          h        ; Return address (last byte of the JSR)
-    sta zp_entry_ptr_lo                                               ; ab3e: 85 b6       ..    
-    pla                                                               ; ab40: 68          h     
-    sta zp_entry_ptr_hi                                               ; ab41: 85 b7       ..    
+    sta zp_entry_ptr_lo                                               ; ab3e: 85 b6       ..       ; Pointer low
+    pla                                                               ; ab40: 68          h        ; Return address high
+    sta zp_entry_ptr_hi                                               ; ab41: 85 b7       ..       ; Pointer high
     ldy #0                                                            ; ab43: a0 00       ..       ; Y=0
     jsr next_inline_byte                                              ; ab45: 20 56 ab     V.      ; Step past it
 ; &ab48 referenced 1 time by &ab50
@@ -8679,8 +8679,8 @@ tbl_unset_name = copy_default_name_next+1
 .next_inline_byte
     lda (zp_entry_ptr_lo),y                                           ; ab56: b1 b6       ..       ; Byte
     inc zp_entry_ptr_lo                                               ; ab58: e6 b6       ..       ; Advance the pointer
-    bne next_inline_byte_test                                         ; ab5a: d0 02       ..    
-    inc zp_entry_ptr_hi                                               ; ab5c: e6 b7       ..    
+    bne next_inline_byte_test                                         ; ab5a: d0 02       ..       ; No carry
+    inc zp_entry_ptr_hi                                               ; ab5c: e6 b7       ..       ; High byte
 ; &ab5e referenced 1 time by &ab5a
 .next_inline_byte_test
     cmp #0                                                            ; ab5e: c9 00       ..       ; Set N from the byte
@@ -8706,7 +8706,7 @@ tbl_unset_name = copy_default_name_next+1
 .send_fcode_char
     sta fcode_buffer                                                  ; ab77: 8d 00 ce    ...      ; Store the character
     lda #&0d                                                          ; ab7a: a9 0d       ..       ; followed by CR
-    sta fcode_buffer + 1                                              ; ab7c: 8d 01 ce    ...   
+    sta fcode_buffer + 1                                              ; ab7c: 8d 01 ce    ...      ; after it
 ; ***************************************************************************************
 ; Send the F-code in fcode_buffer
 ;
@@ -8718,14 +8718,14 @@ tbl_unset_name = copy_default_name_next+1
 ; &ab81 referenced 1 time by &ad45
 .scsi_command_ce00
     ldx #0                                                            ; ab81: a2 00       ..       ; Buffer at &CE00
-    ldy #&ce                                                          ; ab83: a0 ce       ..    
+    ldy #&ce                                                          ; ab83: a0 ce       ..       ; Y=&CE
 ; &ab85 referenced 1 time by &ac4e
 .scsi_command_or_error
     jsr scsi_command_block                                            ; ab85: 20 9b ab     ..      ; Run the command
     beq scsi_command_return                                           ; ab88: f0 08       ..       ; Succeeded: return
     pha                                                               ; ab8a: 48          H        ; Save the error number
     jsr swap_video_state                                              ; ab8b: 20 e5 b6     ..      ; Swap the video state back
-    pla                                                               ; ab8e: 68          h     
+    pla                                                               ; ab8e: 68          h        ; Error number
     jmp generate_error                                                ; ab8f: 4c 70 82    Lp.      ; Raise the error
 ; &ab92 referenced 2 times by &ab88, &ab96
 .scsi_command_return
@@ -8764,20 +8764,20 @@ tbl_unset_name = copy_default_name_next+1
     stx wksp_disc_op_mem_addr                                         ; ab9b: 8e 16 c2    ...      ; Buffer address low
     sty wksp_disc_op_mem_addr_1                                       ; ab9e: 8c 17 c2    ...      ; and high
     ldx #&ff                                                          ; aba1: a2 ff       ..       ; in the I/O processor
-    stx wksp_disc_op_mem_addr_2                                       ; aba3: 8e 18 c2    ...   
-    stx wksp_disc_op_mem_addr_3                                       ; aba6: 8e 19 c2    ...   
+    stx wksp_disc_op_mem_addr_2                                       ; aba3: 8e 18 c2    ...      ; high bytes &FF:
+    stx wksp_disc_op_mem_addr_3                                       ; aba6: 8e 19 c2    ...      ; I/O processor memory
     sta wksp_disc_op_command                                          ; aba9: 8d 1a c2    ...      ; SCSI command
     lda #0                                                            ; abac: a9 00       ..       ; Clear the result byte
-    sta wksp_disc_op_result                                           ; abae: 8d 15 c2    ...   
+    sta wksp_disc_op_result                                           ; abae: 8d 15 c2    ...      ; (A=0)
     ldy #4                                                            ; abb1: a0 04       ..       ; Clear the five parameter bytes
 ; &abb3 referenced 1 time by &abb7
 .scsi_clear_params_loop
-    sta wksp_disc_op_sector,y                                         ; abb3: 99 1b c2    ...   
-    dey                                                               ; abb6: 88          .     
-    bpl scsi_clear_params_loop                                        ; abb7: 10 fa       ..    
+    sta wksp_disc_op_sector,y                                         ; abb3: 99 1b c2    ...      ; Clear &C21B+Y
+    dey                                                               ; abb6: 88          .        ; Next
+    bpl scsi_clear_params_loop                                        ; abb7: 10 fa       ..       ; Loop
     inc wksp_disc_op_sector_count                                     ; abb9: ee 1e c2    ...      ; Count = 1
     ldx #&15                                                          ; abbc: a2 15       ..       ; Control block at &C215
-    ldy #&c2                                                          ; abbe: a0 c2       ..    
+    ldy #&c2                                                          ; abbe: a0 c2       ..       ; Y=&C2
     jmp command_exec_xy                                               ; abc0: 4c a7 80    L..      ; Run the command
 ; &abc3 referenced 1 time by &ac32
 .fcode_return
@@ -8789,9 +8789,9 @@ tbl_unset_name = copy_default_name_next+1
     jsr start_arguments                                               ; abc7: 20 ba ac     ..      ; Y=0
     lda (zp_tmp_ptr),y                                                ; abca: b1 a8       ..       ; Argument
     cmp #&30 ; '0'                                                    ; abcc: c9 30       .0       ; A digit?
-    bcc send_vp_fcode                                                 ; abce: 90 0d       ..    
+    bcc send_vp_fcode                                                 ; abce: 90 0d       ..       ; No: send it as it is
     cmp #&3a ; ':'                                                    ; abd0: c9 3a       .:    
-    bcs send_vp_fcode                                                 ; abd2: b0 09       ..    
+    bcs send_vp_fcode                                                 ; abd2: b0 09       ..       ; No: send it as it is
     jsr parse_decimal                                                 ; abd4: 20 9a ad     ..      ; Yes: parse the number
     cmp #&0a                                                          ; abd7: c9 0a       ..       ; Over 9?
     bcs vp_bad_number                                                 ; abd9: b0 e9       ..       ; Yes: "Bad number"
@@ -8802,11 +8802,11 @@ tbl_unset_name = copy_default_name_next+1
     bne interlace_error                                               ; abe0: d0 15       ..       ; Yes: refuse
     sta fcode_buffer + 2                                              ; abe2: 8d 02 ce    ...      ; Mode digit
     lda #&56 ; 'V'                                                    ; abe5: a9 56       .V       ; "VP"
-    sta fcode_buffer                                                  ; abe7: 8d 00 ce    ...   
+    sta fcode_buffer                                                  ; abe7: 8d 00 ce    ...      ; at the start
     lda #&50 ; 'P'                                                    ; abea: a9 50       .P    
-    sta fcode_buffer + 1                                              ; abec: 8d 01 ce    ...   
+    sta fcode_buffer + 1                                              ; abec: 8d 01 ce    ...      ; second
     lda #&0d                                                          ; abef: a9 0d       ..       ; CR
-    sta fcode_buffer + 3                                              ; abf1: 8d 03 ce    ...   
+    sta fcode_buffer + 3                                              ; abf1: 8d 03 ce    ...      ; fourth
     jmp send_fcode_buffer                                             ; abf4: 4c 7f ab    L..      ; Send it
 ; &abf7 referenced 2 times by &91af, &abe0
 .interlace_error
@@ -8816,23 +8816,23 @@ tbl_unset_name = copy_default_name_next+1
     equs "Turn interlace on", &00                                     ; abfe: 54 75 72... Tur...
 .star_vodisc
     lda #&31 ; '1'                                                    ; ac10: a9 31       .1       ; VP1: disc video only
-    bne send_vp_fcode                                                 ; ac12: d0 c9       ..    
+    bne send_vp_fcode                                                 ; ac12: d0 c9       ..       ; Always
 .star_vocomputer
     lda #&32 ; '2'                                                    ; ac14: a9 32       .2       ; VP2: computer only
-    bne send_vp_fcode                                                 ; ac16: d0 c5       ..    
+    bne send_vp_fcode                                                 ; ac16: d0 c5       ..       ; Always
 .star_vosuperimpose
     lda #&33 ; '3'                                                    ; ac18: a9 33       .3       ; VP3: superimpose
-    bne send_vp_fcode                                                 ; ac1a: d0 c1       ..    
+    bne send_vp_fcode                                                 ; ac1a: d0 c1       ..       ; Always
 .star_votransparent
     lda #&34 ; '4'                                                    ; ac1c: a9 34       .4       ; VP4: transparent
-    bne send_vp_fcode                                                 ; ac1e: d0 bd       ..    
+    bne send_vp_fcode                                                 ; ac1e: d0 bd       ..       ; Always
 .star_vohighlight
     lda #&35 ; '5'                                                    ; ac20: a9 35       .5       ; VP5: highlight
-    bne send_vp_fcode                                                 ; ac22: d0 b9       ..    
+    bne send_vp_fcode                                                 ; ac22: d0 b9       ..       ; Always
 .star_fcode
     ldx zp_tmp_ptr                                                    ; ac24: a6 a8       ..       ; Point os_text_ptr at the arguments
-    stx os_text_ptr                                                   ; ac26: 86 f2       ..    
-    ldy zp_tmp_ptr + 1                                                ; ac28: a4 a9       ..    
+    stx os_text_ptr                                                   ; ac26: 86 f2       ..       ; low
+    ldy zp_tmp_ptr + 1                                                ; ac28: a4 a9       ..       ; High byte
     sty os_text_ptr + 1                                               ; ac2a: 84 f3       ..    
     ldy #0                                                            ; ac2c: a0 00       ..       ; Y=0
     sec                                                               ; ac2e: 38          8        ; Spaces end the string? (C set: no)
@@ -8849,7 +8849,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &ac41 referenced 1 time by &ac39
 .fcode_terminate
     lda #&0d                                                          ; ac41: a9 0d       ..       ; Terminate with CR
-    sta fcode_buffer,x                                                ; ac43: 9d 00 ce    ...   
+    sta fcode_buffer,x                                                ; ac43: 9d 00 ce    ...      ; after the string
     jmp send_fcode_buffer                                             ; ac46: 4c 7f ab    L..      ; Send it
 .star_reset
     jsr clear_search_state                                            ; ac49: 20 27 ad     '.      ; Clear the timeout and pending search
@@ -8864,48 +8864,48 @@ tbl_unset_name = copy_default_name_next+1
 .star_chapter
     jsr start_arguments                                               ; ac51: 20 ba ac     ..      ; Y=0
     lda #&51 ; 'Q'                                                    ; ac54: a9 51       .Q       ; F-code Q: chapter
-    sta fcode_buffer                                                  ; ac56: 8d 00 ce    ...   
+    sta fcode_buffer                                                  ; ac56: 8d 00 ce    ...      ; at the start
 ; &ac59 referenced 1 time by &ac6b
 .chapter_copy_loop
     lda (zp_tmp_ptr),y                                                ; ac59: b1 a8       ..       ; Copy the chapter number
-    sta fcode_buffer + 1,y                                            ; ac5b: 99 01 ce    ...   
+    sta fcode_buffer + 1,y                                            ; ac5b: 99 01 ce    ...      ; after Q
     cmp #&0d                                                          ; ac5e: c9 0d       ..       ; CR?
     beq chapter_check_letter                                          ; ac60: f0 0b       ..       ; Yes: end
     cmp #&20 ; ' '                                                    ; ac62: c9 20       .        ; Space?
-    beq chapter_check_letter                                          ; ac64: f0 07       ..    
+    beq chapter_check_letter                                          ; ac64: f0 07       ..       ; Yes: end
     cmp #&2c ; ','                                                    ; ac66: c9 2c       .,       ; Comma?
-    beq chapter_check_letter                                          ; ac68: f0 03       ..    
+    beq chapter_check_letter                                          ; ac68: f0 03       ..       ; Yes: end
     iny                                                               ; ac6a: c8          .        ; Next
     bne chapter_copy_loop                                             ; ac6b: d0 ec       ..       ; Always
 ; &ac6d referenced 3 times by &ac60, &ac64, &ac68
 .chapter_check_letter
     tya                                                               ; ac6d: 98          .        ; X = digits copied
-    tax                                                               ; ac6e: aa          .     
+    tax                                                               ; ac6e: aa          .        ; into X
     jsr skip_separators                                               ; ac6f: 20 59 ae     Y.      ; Skip to the next argument
     lda (zp_tmp_ptr),y                                                ; ac72: b1 a8       ..       ; Character
     cmp #&0d                                                          ; ac74: c9 0d       ..       ; None?
-    bne chapter_letter_given                                          ; ac76: d0 04       ..    
+    bne chapter_letter_given                                          ; ac76: d0 04       ..       ; No: check it
     lda #&53 ; 'S'                                                    ; ac78: a9 53       .S       ; Default letter S
     bne chapter_send                                                  ; ac7a: d0 31       .1       ; Always
 ; &ac7c referenced 1 time by &ac76
 .chapter_letter_given
     iny                                                               ; ac7c: c8          .        ; Character after it
-    lda (zp_tmp_ptr),y                                                ; ac7d: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ac7d: b1 a8       ..       ; Next character
     cmp #&20 ; ' '                                                    ; ac7f: c9 20       .        ; Space?
-    beq chapter_test_letter                                           ; ac81: f0 04       ..    
+    beq chapter_test_letter                                           ; ac81: f0 04       ..       ; Yes: a single letter
     cmp #&0d                                                          ; ac83: c9 0d       ..       ; or CR?
     bne bad_parameter_error                                           ; ac85: d0 11       ..       ; No: not a single letter
 ; &ac87 referenced 1 time by &ac81
 .chapter_test_letter
     dey                                                               ; ac87: 88          .        ; The letter
-    lda (zp_tmp_ptr),y                                                ; ac88: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; ac88: b1 a8       ..       ; Letter
     and #&df                                                          ; ac8a: 29 df       ).       ; Upper case
     cmp #&53 ; 'S'                                                    ; ac8c: c9 53       .S       ; S?
-    beq chapter_send                                                  ; ac8e: f0 1d       ..    
+    beq chapter_send                                                  ; ac8e: f0 1d       ..       ; Yes
     cmp #&52 ; 'R'                                                    ; ac90: c9 52       .R       ; R?
-    beq chapter_send                                                  ; ac92: f0 19       ..    
+    beq chapter_send                                                  ; ac92: f0 19       ..       ; Yes
     cmp #&4e ; 'N'                                                    ; ac94: c9 4e       .N       ; N?
-    beq chapter_send                                                  ; ac96: f0 15       ..    
+    beq chapter_send                                                  ; ac96: f0 15       ..       ; Yes
 ; &ac98 referenced 1 time by &ac85
 .bad_parameter_error
     jsr swap_video_state                                              ; ac98: 20 e5 b6     ..      ; Swap the video state back
@@ -8916,7 +8916,7 @@ tbl_unset_name = copy_default_name_next+1
 .chapter_send
     sta fcode_buffer + 1,x                                            ; acad: 9d 01 ce    ...      ; Store the letter
     lda #&0d                                                          ; acb0: a9 0d       ..       ; and CR
-    sta fcode_buffer + 2,x                                            ; acb2: 9d 02 ce    ...   
+    sta fcode_buffer + 2,x                                            ; acb2: 9d 02 ce    ...      ; after it
     jsr send_fcode_buffer                                             ; acb5: 20 7f ab     ..      ; Send it
     bra send_video_on                                                 ; acb8: 80 45       .E       ; Then send E1
 ; ***************************************************************************************
@@ -8937,9 +8937,9 @@ tbl_unset_name = copy_default_name_next+1
 ; &acbd referenced 1 time by &acd8
 .start_search_timeout
     lda #&f0                                                          ; acbd: a9 f0       ..       ; 240
-    sta video_timeout                                                 ; acbf: 8d 93 0d    ...   
+    sta video_timeout                                                 ; acbf: 8d 93 0d    ...      ; Timeout low
     lda #0                                                            ; acc2: a9 00       ..       ; high byte 0
-    sta video_timeout + 1                                             ; acc4: 8d 94 0d    ...   
+    sta video_timeout + 1                                             ; acc4: 8d 94 0d    ...      ; Timeout high
     rts                                                               ; acc7: 60          `        ; Return
 ; ***************************************************************************************
 ; *SEARCH <frame>
@@ -8948,7 +8948,7 @@ tbl_unset_name = copy_default_name_next+1
 ; search pending and start its timeout.
 ; &acc8 referenced 1 time by &acef
 .star_search
-    jsr start_arguments                                               ; acc8: 20 ba ac     ..   
+    jsr start_arguments                                               ; acc8: 20 ba ac     ..      ; Y=0
     lda (zp_tmp_ptr),y                                                ; accb: b1 a8       ..       ; First character
     jsr check_digit                                                   ; accd: 20 d4 ad     ..      ; Must be a digit
     lda #&52 ; 'R'                                                    ; acd0: a9 52       .R       ; Letter R
@@ -8961,7 +8961,7 @@ tbl_unset_name = copy_default_name_next+1
 ;
 ; With no argument, as *STEP 0: stop on the current frame. Otherwise as *FRAME.
 .star_still
-    jsr start_arguments                                               ; acde: 20 ba ac     ..   
+    jsr start_arguments                                               ; acde: 20 ba ac     ..      ; Y=0
     lda (zp_tmp_ptr),y                                                ; ace1: b1 a8       ..       ; Argument
     cmp #&0d                                                          ; ace3: c9 0d       ..       ; None?
     bne star_frame                                                    ; ace5: d0 03       ..       ; No: as *FRAME
@@ -8975,7 +8975,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &acea referenced 2 times by &ace5, &aed0
 .star_frame
     lda #5                                                            ; acea: a9 05       ..       ; Five tries
-    sta frame_retries                                                 ; acec: 8d 39 09    .9.   
+    sta frame_retries                                                 ; acec: 8d 39 09    .9.      ; Tries left
 ; &acef referenced 1 time by &acfa
 .frame_try_loop
     jsr star_search                                                   ; acef: 20 c8 ac     ..      ; Start the search
@@ -8987,8 +8987,8 @@ tbl_unset_name = copy_default_name_next+1
 ; &acff referenced 3 times by &acb8, &acf5, &ae9f
 .send_video_on
     lda #&45 ; 'E'                                                    ; acff: a9 45       .E       ; F-code E1: video on
-    sta fcode_buffer                                                  ; ad01: 8d 00 ce    ...   
-    lda #1                                                            ; ad04: a9 01       ..    
+    sta fcode_buffer                                                  ; ad01: 8d 00 ce    ...      ; at the start
+    lda #1                                                            ; ad04: a9 01       ..       ; Digit 1
     jmp send_fcode_digit                                              ; ad06: 4c 09 ae    L..      ; Send it
 ; ***************************************************************************************
 ; Wait for a frame search to finish
@@ -9027,7 +9027,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &ad27 referenced 4 times by &ac49, &ad0c, &ad36, &ad53
 .clear_search_state
     stz video_timeout                                                 ; ad27: 9c 93 0d    ...      ; Clear the timeout
-    stz video_timeout + 1                                             ; ad2a: 9c 94 0d    ...   
+    stz video_timeout + 1                                             ; ad2a: 9c 94 0d    ...      ; and high
     stz search_pending                                                ; ad2d: 9c 3a 09    .:.      ; and the pending search
     clc                                                               ; ad30: 18          .        ; C clear
     rts                                                               ; ad31: 60          `        ; Return
@@ -9086,7 +9086,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &ad75 referenced 1 time by &ad6f
 .step_check_single
     tay                                                               ; ad75: a8          .        ; Plus one
-    iny                                                               ; ad76: c8          .     
+    iny                                                               ; ad76: c8          .        ; Index 0-2
     cpy #3                                                            ; ad77: c0 03       ..       ; Was 255, 0 or 1?
     bcs step_by_count                                                 ; ad79: b0 06       ..       ; No
     lda tbl_step_fcodes,y                                             ; ad7b: b9 97 ad    ...      ; Its F-code
@@ -9104,7 +9104,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &ad90 referenced 1 time by &ad83
 .step_backwards
     eor #&ff                                                          ; ad90: 49 ff       I.       ; Negate
-    inc a                                                             ; ad92: 1a          .     
+    inc a                                                             ; ad92: 1a          .        ; Two's complement
     ldy #&2d ; '-'                                                    ; ad93: a0 2d       .-       ; - steps backwards
     bne step_send_count                                               ; ad95: d0 f0       ..       ; Always
 ; ***************************************************************************************
@@ -9145,7 +9145,7 @@ tbl_unset_name = copy_default_name_next+1
 .parse_decimal_until
     sta zp_number_terminator                                          ; ad9c: 85 ae       ..       ; Remember the terminator
     lda #0                                                            ; ad9e: a9 00       ..       ; Value = 0
-    sta zp_number_value                                               ; ada0: 85 af       ..    
+    sta zp_number_value                                               ; ada0: 85 af       ..       ; Value
 ; &ada2 referenced 1 time by &adcb
 .parse_decimal_loop
     lda (zp_tmp_ptr),y                                                ; ada2: b1 a8       ..       ; Character
@@ -9155,9 +9155,9 @@ tbl_unset_name = copy_default_name_next+1
     beq parse_decimal_done                                            ; adaa: f0 22       ."       ; Yes: done
     jsr check_digit                                                   ; adac: 20 d4 ad     ..      ; Must be a digit
     and #&0f                                                          ; adaf: 29 0f       ).       ; Its value
-    pha                                                               ; adb1: 48          H     
+    pha                                                               ; adb1: 48          H        ; Save the digit
     lda zp_number_value                                               ; adb2: a5 af       ..       ; Value * 2
-    asl a                                                             ; adb4: 0a          .     
+    asl a                                                             ; adb4: 0a          .        ; Value * 2
     bcs bad_number_error                                              ; adb5: b0 26       .&       ; Overflow
     asl a                                                             ; adb7: 0a          .        ; - 4
     bcs bad_number_error                                              ; adb8: b0 23       .#       ; Overflow
@@ -9165,18 +9165,18 @@ tbl_unset_name = copy_default_name_next+1
     bcs bad_number_error                                              ; adbc: b0 1f       ..       ; Overflow
     asl a                                                             ; adbe: 0a          .        ; - 10
     bcs bad_number_error                                              ; adbf: b0 1c       ..       ; Overflow
-    sta zp_number_value                                               ; adc1: 85 af       ..    
+    sta zp_number_value                                               ; adc1: 85 af       ..       ; Value * 10
     pla                                                               ; adc3: 68          h        ; Plus the digit
-    adc zp_number_value                                               ; adc4: 65 af       e.    
+    adc zp_number_value                                               ; adc4: 65 af       e.       ; Plus the digit
     bcs bad_number_error                                              ; adc6: b0 15       ..       ; Overflow
-    sta zp_number_value                                               ; adc8: 85 af       ..    
+    sta zp_number_value                                               ; adc8: 85 af       ..       ; Store it
     iny                                                               ; adca: c8          .        ; Next character
     jmp parse_decimal_loop                                            ; adcb: 4c a2 ad    L..      ; Loop
 ; &adce referenced 2 times by &ada6, &adaa
 .parse_decimal_done
     jsr skip_separators                                               ; adce: 20 59 ae     Y.      ; Skip spaces and commas
     lda zp_number_value                                               ; add1: a5 af       ..       ; Return the value
-    rts                                                               ; add3: 60          `     
+    rts                                                               ; add3: 60          `        ; Return
 ; ***************************************************************************************
 ; Check for a decimal digit
 ;
@@ -9208,18 +9208,18 @@ tbl_unset_name = copy_default_name_next+1
 ; Send A0 or A1 for bit 0 of the argument and B0 or B1 for bit 1, switching the two audio
 ; channels off or on.
 .star_audio
-    jsr start_arguments                                               ; adef: 20 ba ac     ..   
+    jsr start_arguments                                               ; adef: 20 ba ac     ..      ; Y=0
     jsr parse_decimal                                                 ; adf2: 20 9a ad     ..      ; Parse the number
     cmp #4                                                            ; adf5: c9 04       ..       ; 0-3?
     bcs bad_number_error                                              ; adf7: b0 e4       ..       ; No: "Bad number"
     pha                                                               ; adf9: 48          H        ; Save it
     ldx #&41 ; 'A'                                                    ; adfa: a2 41       .A       ; F-code A: channel 1
-    stx fcode_buffer                                                  ; adfc: 8e 00 ce    ...   
+    stx fcode_buffer                                                  ; adfc: 8e 00 ce    ...      ; at the start
     and #1                                                            ; adff: 29 01       ).       ; Bit 0
     jsr send_fcode_digit                                              ; ae01: 20 09 ae     ..      ; Send A0 or A1
     inc fcode_buffer                                                  ; ae04: ee 00 ce    ...      ; Letter B: channel 2
     pla                                                               ; ae07: 68          h        ; Bit 1
-    lsr a                                                             ; ae08: 4a          J     
+    lsr a                                                             ; ae08: 4a          J        ; Bit 1 into bit 0
 ; ***************************************************************************************
 ; Send a two-character F-code ending in a digit
 ;
@@ -9233,14 +9233,14 @@ tbl_unset_name = copy_default_name_next+1
     ora #&30 ; '0'                                                    ; ae09: 09 30       .0       ; Make it a digit
     sta fcode_buffer + 1                                              ; ae0b: 8d 01 ce    ...      ; after the letter
     lda #&0d                                                          ; ae0e: a9 0d       ..       ; Then CR
-    sta fcode_buffer + 2                                              ; ae10: 8d 02 ce    ...   
+    sta fcode_buffer + 2                                              ; ae10: 8d 02 ce    ...      ; after the digit
     jmp send_fcode_buffer                                             ; ae13: 4c 7f ab    L..      ; Send it
 ; ***************************************************************************************
 ; *FAST <direction>
 ;
 ; Send W for a direction of 0-127 or Z for 128-255 (*HELP: "Cue or Review").
 .star_fast
-    jsr start_arguments                                               ; ae16: 20 ba ac     ..   
+    jsr start_arguments                                               ; ae16: 20 ba ac     ..      ; Y=0
     jsr parse_decimal                                                 ; ae19: 20 9a ad     ..      ; Parse the direction
     bpl fast_forward                                                  ; ae1c: 10 04       ..       ; 0-127
     lda #&5a ; 'Z'                                                    ; ae1e: a9 5a       .Z       ; Z: reverse
@@ -9257,7 +9257,7 @@ tbl_unset_name = copy_default_name_next+1
 ; Send S followed by 255 minus the speed as three digits; the speed must be 5-253. Then
 ; send U for a direction of 0-127 or V for 128-255.
 .star_slow
-    jsr start_arguments                                               ; ae27: 20 ba ac     ..   
+    jsr start_arguments                                               ; ae27: 20 ba ac     ..      ; Y=0
     lda #&2c ; ','                                                    ; ae2a: a9 2c       .,       ; Speed ends at a comma
     jsr parse_decimal_until                                           ; ae2c: 20 9c ad     ..      ; Parse it
     sty fcode_buffer + 16                                             ; ae2f: 8c 10 ce    ...      ; Save the offset of the direction
@@ -9268,7 +9268,7 @@ tbl_unset_name = copy_default_name_next+1
     bcs bad_number_error                                              ; ae3a: b0 a1       ..       ; Yes: "Bad number"
     jsr format_three_digits                                           ; ae3c: 20 67 ae     g.      ; Three digits
     lda #&53 ; 'S'                                                    ; ae3f: a9 53       .S       ; after S
-    sta fcode_buffer                                                  ; ae41: 8d 00 ce    ...   
+    sta fcode_buffer                                                  ; ae41: 8d 00 ce    ...      ; at the start
     jsr send_fcode_buffer                                             ; ae44: 20 7f ab     ..      ; Send it
     ldy fcode_buffer + 16                                             ; ae47: ac 10 ce    ...      ; Offset of the direction
     jsr parse_decimal                                                 ; ae4a: 20 9a ad     ..      ; Parse it
@@ -9314,21 +9314,21 @@ tbl_unset_name = copy_default_name_next+1
 ; &ae67 referenced 2 times by &ad8a, &ae3c
 .format_three_digits
     ldx #&64                                                          ; ae67: a2 64       .d       ; Hundreds
-    jsr divide_a_by_x                                                 ; ae69: 20 8a ae     ..   
+    jsr divide_a_by_x                                                 ; ae69: 20 8a ae     ..      ; Divide by 100
     pha                                                               ; ae6c: 48          H        ; Save the remainder
     tya                                                               ; ae6d: 98          .        ; Hundreds digit
     ora #&30 ; '0'                                                    ; ae6e: 09 30       .0    
-    sta fcode_buffer + 1                                              ; ae70: 8d 01 ce    ...   
+    sta fcode_buffer + 1                                              ; ae70: 8d 01 ce    ...      ; second
     pla                                                               ; ae73: 68          h        ; Remainder
     ldx #&0a                                                          ; ae74: a2 0a       ..       ; Tens
-    jsr divide_a_by_x                                                 ; ae76: 20 8a ae     ..   
+    jsr divide_a_by_x                                                 ; ae76: 20 8a ae     ..      ; Divide by 10
     ora #&30 ; '0'                                                    ; ae79: 09 30       .0       ; Units digit
-    sta fcode_buffer + 3                                              ; ae7b: 8d 03 ce    ...   
+    sta fcode_buffer + 3                                              ; ae7b: 8d 03 ce    ...      ; fourth
     tya                                                               ; ae7e: 98          .        ; Tens digit
     ora #&30 ; '0'                                                    ; ae7f: 09 30       .0    
-    sta fcode_buffer + 2                                              ; ae81: 8d 02 ce    ...   
+    sta fcode_buffer + 2                                              ; ae81: 8d 02 ce    ...      ; third
     lda #&0d                                                          ; ae84: a9 0d       ..       ; CR
-    sta fcode_buffer + 4                                              ; ae86: 8d 04 ce    ...   
+    sta fcode_buffer + 4                                              ; ae86: 8d 04 ce    ...      ; fifth
     rts                                                               ; ae89: 60          `        ; Return
 ; ***************************************************************************************
 ; Divide A by X
@@ -9366,13 +9366,13 @@ tbl_unset_name = copy_default_name_next+1
 ; the start frame as *FRAME, send F<end>S to set the frame to stop at, then send N if the
 ; end is at or after the start, or O to play backwards if it is before.
 .star_play
-    jsr start_arguments                                               ; aea2: 20 ba ac     ..   
+    jsr start_arguments                                               ; aea2: 20 ba ac     ..      ; Y=0
     lda (zp_tmp_ptr),y                                                ; aea5: b1 a8       ..       ; Argument
     cmp #&0d                                                          ; aea7: c9 0d       ..       ; None?
     beq play_from_current                                             ; aea9: f0 ef       ..       ; Yes: play from here
     jsr parse_frame_number                                            ; aeab: 20 33 af     3.      ; Parse the start frame
     stx play_start_frame                                              ; aeae: 8e 37 09    .7.      ; Save it
-    sty play_start_frame + 1                                          ; aeb1: 8c 38 09    .8.   
+    sty play_start_frame + 1                                          ; aeb1: 8c 38 09    .8.      ; high
     jsr start_arguments                                               ; aeb4: 20 ba ac     ..      ; Back to the start
     jsr skip_argument                                                 ; aeb7: 20 e5 ae     ..      ; Skip to the end frame
     jsr parse_frame_number                                            ; aeba: 20 33 af     3.      ; Parse it
@@ -9464,7 +9464,7 @@ tbl_unset_name = copy_default_name_next+1
     pla                                                               ; af26: 68          h        ; The letter
     sta fcode_buffer + 1,x                                            ; af27: 9d 01 ce    ...      ; after the digits
     lda #&0d                                                          ; af2a: a9 0d       ..       ; CR
-    sta fcode_buffer + 2,x                                            ; af2c: 9d 02 ce    ...   
+    sta fcode_buffer + 2,x                                            ; af2c: 9d 02 ce    ...      ; after the letter
     rts                                                               ; af2f: 60          `        ; Return
 ; &af30 referenced 3 times by &aeee, &af1c, &af36
 .frame_bad_number
@@ -9482,9 +9482,9 @@ tbl_unset_name = copy_default_name_next+1
     jsr parse_number16                                                ; af33: 20 04 b7     ..      ; Parse the number
     bcs frame_bad_number                                              ; af36: b0 f8       ..       ; Too big: "Bad number"
     pha                                                               ; af38: 48          H        ; Swap X and Y
-    txa                                                               ; af39: 8a          .     
-    tay                                                               ; af3a: a8          .     
-    plx                                                               ; af3b: fa          .     
+    txa                                                               ; af39: 8a          .        ; High byte
+    tay                                                               ; af3a: a8          .        ; into Y
+    plx                                                               ; af3b: fa          .        ; Low byte into X
     rts                                                               ; af3c: 60          `        ; Return
 ; ***************************************************************************************
 ; Turn the pointer driver off
@@ -9496,12 +9496,12 @@ tbl_unset_name = copy_default_name_next+1
     lda pointer_enabled                                               ; af3d: ad 92 0d    ...      ; Driver on?
     beq pointer_off_return                                            ; af40: f0 0b       ..       ; No: nothing to do
     lda #&18                                                          ; af42: a9 18       ..       ; Disable CB1 and CB2 interrupts
-    sta user_via_ier                                                  ; af44: 8d 6e fe    .n.   
+    sta user_via_ier                                                  ; af44: 8d 6e fe    .n.      ; IER: clear bits 3 and 4
     jsr hide_pointer                                                  ; af47: 20 22 b0     ".      ; Remove the pointer
     stz pointer_enabled                                               ; af4a: 9c 92 0d    ...      ; Driver off
 ; &af4d referenced 2 times by &af40, &af87
 .pointer_off_return
-    rts                                                               ; af4d: 60          `     
+    rts                                                               ; af4d: 60          `        ; Return
 ; &af4e referenced 1 time by &af8c
 .irq_indirected_error
     jsr pointer_leave                                                 ; af4e: 20 e3 b1     ..      ; Restore the user's zero page
@@ -9518,11 +9518,11 @@ tbl_unset_name = copy_default_name_next+1
 ; not yet identified and the pointer hidden, puts the pointer at (640,512) and sets the
 ; boundaries to &7F7F and 0.
 .star_trackerball
-    jsr start_arguments                                               ; af6c: 20 ba ac     ..   
+    jsr start_arguments                                               ; af6c: 20 ba ac     ..      ; Y=0
     jsr skip_separators                                               ; af6f: 20 59 ae     Y.      ; Skip spaces and commas
     lda (zp_tmp_ptr),y                                                ; af72: b1 a8       ..       ; Argument
     cmp #&0d                                                          ; af74: c9 0d       ..       ; None: turn on
-    beq pointer_on                                                    ; af76: f0 0c       ..    
+    beq pointer_on                                                    ; af76: f0 0c       ..       ; Yes
     jsr parse_number16                                                ; af78: 20 04 b7     ..      ; Parse it
     bcc trackerball_check_on                                          ; af7b: 90 03       ..       ; Valid
     jmp pointer_bad_number                                            ; af7d: 4c c6 b7    L..      ; "Bad number"
@@ -9542,30 +9542,30 @@ tbl_unset_name = copy_default_name_next+1
     stx pointer_enabled                                               ; af95: 8e 92 0d    ...      ; Driver on
     stx ptr_device                                                    ; af98: 8e 0a 09    ...      ; Device not yet identified
     lda user_via_pcr                                                  ; af9b: ad 6c fe    .l.      ; CB1 and CB2: negative edge, interrupt
-    and #&0f                                                          ; af9e: 29 0f       ).    
-    sta user_via_pcr                                                  ; afa0: 8d 6c fe    .l.   
-    lda user_via_acr                                                  ; afa3: ad 6b fe    .k.      ; Port B latching off
-    and #&fc                                                          ; afa6: 29 fc       ).    
-    sta user_via_acr                                                  ; afa8: 8d 6b fe    .k.      ; Store in NMI workspace
+    and #&0f                                                          ; af9e: 29 0f       ).       ; Keep the CA1/CA2 settings
+    sta user_via_pcr                                                  ; afa0: 8d 6c fe    .l.      ; CB1 and CB2: negative edge, interrupt
+    lda user_via_acr                                                  ; afa3: ad 6b fe    .k.      ; Auxiliary control register
+    and #&fc                                                          ; afa6: 29 fc       ).       ; Port A and B latching off  Port A and B latching off
+    sta user_via_acr                                                  ; afa8: 8d 6b fe    .k.      ; Store it
     lda #&98                                                          ; afab: a9 98       ..       ; Enable CB1 and CB2 interrupts
-    sta user_via_ier                                                  ; afad: 8d 6e fe    .n.      ; Store track count
+    sta user_via_ier                                                  ; afad: 8d 6e fe    .n.      ; IER: set bits 3 and 4
     lda #0                                                            ; afb0: a9 00       ..       ; Port B all inputs
-    sta user_via_ddrb                                                 ; afb2: 8d 62 fe    .b.      ; Store partial count
+    sta user_via_ddrb                                                 ; afb2: 8d 62 fe    .b.      ; Port B data direction
 .pointer_init_position
     lda #&80                                                          ; afb5: a9 80       ..       ; X = &0280 (640)
-    sta ptr_x                                                         ; afb7: 8d 04 09    ...      ; Store in NMI workspace
-    lda #2                                                            ; afba: a9 02       ..    
-    sta ptr_x + 1                                                     ; afbc: 8d 05 09    ...   
+    sta ptr_x                                                         ; afb7: 8d 04 09    ...      ; X low
+    lda #2                                                            ; afba: a9 02       ..       ; &02
+    sta ptr_x + 1                                                     ; afbc: 8d 05 09    ...      ; X high
     lda #0                                                            ; afbf: a9 00       ..       ; Y = &0200 (512)
-    sta ptr_y                                                         ; afc1: 8d 06 09    ...   
-    lda #2                                                            ; afc4: a9 02       ..    
-    sta ptr_y + 1                                                     ; afc6: 8d 07 09    ...   
+    sta ptr_y                                                         ; afc1: 8d 06 09    ...      ; Y low
+    lda #2                                                            ; afc4: a9 02       ..       ; &02
+    sta ptr_y + 1                                                     ; afc6: 8d 07 09    ...      ; Y high
     lda #&7f                                                          ; afc9: a9 7f       ..       ; Boundaries X = &7F7F
-    sta ptr_bound_x                                                   ; afcb: 8d 00 09    ...   
-    sta ptr_bound_x + 1                                               ; afce: 8d 01 09    ...   
+    sta ptr_bound_x                                                   ; afcb: 8d 00 09    ...      ; X boundary low
+    sta ptr_bound_x + 1                                               ; afce: 8d 01 09    ...      ; high
     lda #0                                                            ; afd1: a9 00       ..       ; Y = 0
-    sta ptr_bound_y                                                   ; afd3: 8d 02 09    ...   
-    sta ptr_bound_y + 1                                               ; afd6: 8d 03 09    ...   
+    sta ptr_bound_y                                                   ; afd3: 8d 02 09    ...      ; Y boundary low
+    sta ptr_bound_y + 1                                               ; afd6: 8d 03 09    ...      ; high
     rts                                                               ; afd9: 60          `        ; Return
 ; ***************************************************************************************
 ; *POINTER [0|1|2]
@@ -9574,11 +9574,11 @@ tbl_unset_name = copy_default_name_next+1
 ; 1 disables the user VIA CB1 and CB2 interrupts so the pointer stops moving ("hide &
 ; halt" in *HELP for 2); otherwise they are enabled. Showing needs the driver to be on.
 .star_pointer
-    jsr start_arguments                                               ; afda: 20 ba ac     ..   
+    jsr start_arguments                                               ; afda: 20 ba ac     ..      ; Y=0
     jsr skip_separators                                               ; afdd: 20 59 ae     Y.      ; Skip spaces and commas
     lda (zp_tmp_ptr),y                                                ; afe0: b1 a8       ..       ; Argument
     cmp #&0d                                                          ; afe2: c9 0d       ..       ; None?
-    bne pointer_parse_arg                                             ; afe4: d0 04       ..    
+    bne pointer_parse_arg                                             ; afe4: d0 04       ..       ; No
     lda #1                                                            ; afe6: a9 01       ..       ; Yes: 1, show
     bne pointer_set_mode                                              ; afe8: d0 08       ..       ; Always
 ; &afea referenced 1 time by &afe4
@@ -9589,12 +9589,12 @@ tbl_unset_name = copy_default_name_next+1
 ; &aff2 referenced 2 times by &afe8, &afed
 .pointer_set_mode
     ldy #&18                                                          ; aff2: a0 18       ..       ; Disable CB1 and CB2 interrupts
-    sty user_via_ier                                                  ; aff4: 8c 6e fe    .n.   
+    sty user_via_ier                                                  ; aff4: 8c 6e fe    .n.      ; IER: clear bits 3 and 4
     pha                                                               ; aff7: 48          H        ; Save the argument
     and #2                                                            ; aff8: 29 02       ).       ; Bit 1: halt?
     bne pointer_show_or_hide                                          ; affa: d0 05       ..       ; Yes: leave them disabled
     lda #&98                                                          ; affc: a9 98       ..       ; Enable them again
-    sta user_via_ier                                                  ; affe: 8d 6e fe    .n.   
+    sta user_via_ier                                                  ; affe: 8d 6e fe    .n.      ; IER: set bits 3 and 4
 ; &b001 referenced 1 time by &affa
 .pointer_show_or_hide
     pla                                                               ; b001: 68          h        ; Argument
@@ -9604,11 +9604,11 @@ tbl_unset_name = copy_default_name_next+1
     beq pointer_return                                                ; b009: f0 16       ..       ; No: return
     lda ptr_visible                                                   ; b00b: ad 09 09    ...      ; Already drawn?
     bne pointer_return                                                ; b00e: d0 11       ..       ; Yes: return
-    lda #&ff                                                          ; b010: a9 ff       ..       ; Draw at the current position
-    sta zp_ptr_old_addr + 1                                           ; b012: 85 8f       ..    
-    jsr build_pointer_shape                                           ; b014: 20 ed b2     ..   
+    lda #&ff                                                          ; b010: a9 ff       ..       ; No pointer drawn yet  No pointer drawn yet
+    sta zp_ptr_old_addr + 1                                           ; b012: 85 8f       ..       ; (old address high byte &FF)
+    jsr build_pointer_shape                                           ; b014: 20 ed b2     ..      ; Check the MODE and build shape 3
     ldy ptr_x                                                         ; b017: ac 04 09    ...      ; Make the drawn X differ
-    dey                                                               ; b01a: 88          .     
+    dey                                                               ; b01a: 88          .        ; minus 1
     sty ptr_drawn_x                                                   ; b01b: 8c 0e 09    ...      ; so that it is redrawn
     dec ptr_visible                                                   ; b01e: ce 09 09    ...      ; Mark the pointer drawn
 ; &b021 referenced 4 times by &b009, &b00e, &b025, &b063
@@ -9636,7 +9636,7 @@ tbl_unset_name = copy_default_name_next+1
     sta acccon                                                        ; b038: 8d 34 fe    .4.      ; CPU now sees the memory the VDU drivers use
     jsr erase_pointer                                                 ; b03b: 20 40 b2     @.      ; Erase the pointer
     lda ptr_saved_acccon                                              ; b03e: ad 32 09    .2.      ; Restore ACCCON
-    sta acccon                                                        ; b041: 8d 34 fe    .4.   
+    sta acccon                                                        ; b041: 8d 34 fe    .4.      ; Put it back
     rts                                                               ; b044: 60          `        ; Return
 ; ***************************************************************************************
 ; Redraw the pointer if it has moved
