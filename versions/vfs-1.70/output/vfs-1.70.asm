@@ -9545,7 +9545,7 @@ tbl_unset_name = copy_default_name_next+1
     and #&0f                                                          ; af9e: 29 0f       ).       ; Keep the CA1/CA2 settings
     sta user_via_pcr                                                  ; afa0: 8d 6c fe    .l.      ; CB1 and CB2: negative edge, interrupt
     lda user_via_acr                                                  ; afa3: ad 6b fe    .k.      ; Auxiliary control register
-    and #&fc                                                          ; afa6: 29 fc       ).       ; Port A and B latching off  Port A and B latching off
+    and #&fc                                                          ; afa6: 29 fc       ).       ; Port A and B latching off
     sta user_via_acr                                                  ; afa8: 8d 6b fe    .k.      ; Store it
     lda #&98                                                          ; afab: a9 98       ..       ; Enable CB1 and CB2 interrupts
     sta user_via_ier                                                  ; afad: 8d 6e fe    .n.      ; IER: set bits 3 and 4
@@ -9604,7 +9604,7 @@ tbl_unset_name = copy_default_name_next+1
     beq pointer_return                                                ; b009: f0 16       ..       ; No: return
     lda ptr_visible                                                   ; b00b: ad 09 09    ...      ; Already drawn?
     bne pointer_return                                                ; b00e: d0 11       ..       ; Yes: return
-    lda #&ff                                                          ; b010: a9 ff       ..       ; No pointer drawn yet  No pointer drawn yet
+    lda #&ff                                                          ; b010: a9 ff       ..       ; No pointer drawn yet
     sta zp_ptr_old_addr + 1                                           ; b012: 85 8f       ..       ; (old address high byte &FF)
     jsr build_pointer_shape                                           ; b014: 20 ed b2     ..      ; Check the MODE and build shape 3
     ldy ptr_x                                                         ; b017: ac 04 09    ...      ; Make the drawn X differ

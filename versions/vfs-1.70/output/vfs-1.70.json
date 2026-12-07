@@ -86094,7 +86094,7 @@
         41,
         252
       ],
-      "comment_inline": "Port A and B latching off Port A and B latching off",
+      "comment_inline": "Port A and B latching off",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&fc"
@@ -86750,7 +86750,7 @@
         169,
         255
       ],
-      "comment_inline": "No pointer drawn yet No pointer drawn yet",
+      "comment_inline": "No pointer drawn yet",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&ff"
