@@ -1,0 +1,17 @@
+# fantasm project configuration. See https://acornaeology.github.io/fantasm/
+# for the schema.
+
+[project]
+name = "acorn-vfs"
+
+[rom]
+# VFS runs on the BBC Master (AIV) and uses CMOS-only instructions
+# (STZ, PHY/PLY, TSB/TRB, INC A), so decode as 65C02.
+cpu = "65c02"
+base_address = 0x8000
+
+[versions]
+prefixes = ["vfs"]
+
+[[versions.entry]]
+id = "1.70"
