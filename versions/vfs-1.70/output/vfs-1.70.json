@@ -852,19 +852,72 @@
       "addr": 35289,
       "name": "not_found_error",
       "title": "Generate Not found error",
-      "description": "Check for special directory characters in path and\ngenerate either Bad name or Not found error.\n"
+      "description": "Check for special directory characters in path and\ngenerate either Bad name or Not found error.\n",
+      "fall_through": true
+    },
+    {
+      "addr": 35350,
+      "name": "osfile_load",
+      "title": "OSFILE &FF: load a file",
+      "description": "Find the named file, which must not be a directory and must have\nread access, and load it. Byte 6 of the control block (the low byte\nof the execution address field) chooses the load address: zero means\nuse the address in bytes 2-5 of the block, anything else means use\nthe file's own load address. Reached through the OSFILE dispatch\ntable; *RUN enters at load_file_to_memory with the file already\nfound.",
+      "on_entry": {
+        "zp_osfile_ptr": "OSFILE control block",
+        "zp_text_ptr": "file name"
+      },
+      "on_exit": {
+        "a": "object type (1, file)"
+      },
+      "fall_through": true
+    },
+    {
+      "addr": 35361,
+      "name": "load_file_to_memory",
+      "title": "Load the file at (zp_entry_ptr)",
+      "description": "Build a SCSI Read command for the whole of the directory entry at\n(zp_entry_ptr) and execute it: the transfer address is taken from the\nOSFILE block or the entry as osfile_load describes, the start sector\nfrom entry bytes &14-&16 and the length from bytes &12-&15. Then copy\nthe file's catalogue information into the OSFILE block (printing it\nfirst if *OPT1 is on) and return the object type.",
+      "on_entry": {
+        "zp_entry_ptr": "directory entry of the file",
+        "zp_osfile_ptr": "OSFILE control block"
+      },
+      "on_exit": {
+        "a": "object type"
+      }
     },
     {
       "addr": 35443,
-      "name": "search_dir_for_file",
-      "title": "Search directory for matching file",
-      "description": "Copy catalogue data from the entry at (zp_entry_ptr) to\nworkspace and the OSFILE control block, then extract the\nR/W/L access attributes from bit 7 of name bytes 0-2\ninto a standard OSFILE access byte (L0WRL0WR format).\nSearch the current directory for a matching filename.\n"
+      "name": "show_and_copy_cat_info",
+      "title": "Print and return catalogue information",
+      "description": "Print the entry's information if *OPT1 is on, then fall into\ncopy_cat_info_to_block.",
+      "on_entry": {
+        "zp_entry_ptr": "directory entry",
+        "zp_osfile_ptr": "OSFILE control block"
+      },
+      "fall_through": true
     },
     {
-      "addr": 35540,
-      "name": "check_existing_for_save",
-      "title": "Check for existing file before save",
-      "description": "Search directory using wildcards for an existing entry\nmatching the save filename.\n"
+      "addr": 35446,
+      "name": "copy_cat_info_to_block",
+      "title": "Copy catalogue information to the OSFILE block",
+      "description": "Copy the entry's load address, execution address and length (entry\nbytes &0A-&15) into bytes 2-13 of the OSFILE block, then build the\naccess byte in byte 14 from the R, W and L bits held in bit 7 of\nname bytes 0-2. The result is in L0WRL0WR form: the same R, W and L\nbits for owner and public.",
+      "on_entry": {
+        "zp_entry_ptr": "directory entry",
+        "zp_osfile_ptr": "OSFILE control block"
+      },
+      "on_exit": {
+        "a": "access byte",
+        "y": "&0E"
+      }
+    },
+    {
+      "addr": 35513,
+      "name": "osfile_read_cat_info",
+      "title": "OSFILE 5: read catalogue information",
+      "description": "Find the named object and copy its catalogue information into the\ncontrol block. Returns A=0 if there is no such object and A=1 or 2\nfor a file or directory. An object with the E (execute-only)\nattribute returns A=&FF without its information.",
+      "on_entry": {
+        "zp_osfile_ptr": "OSFILE control block"
+      },
+      "on_exit": {
+        "a": "object type, or &FF for an execute-only file"
+      }
     },
     {
       "addr": 35546,
@@ -1556,6 +1609,13 @@
       "name": "disc_op_tpl_read_fsm",
       "title": "Control blocks for reading the FSM and root directory",
       "description": "Two OSWORD &62-style control blocks used when a drive is first\naccessed. Each is a controller byte, a four-byte transfer address in\nthe I/O processor, and a six-byte SCSI command block (opcode, three\naddress bytes with the LUN in the top bits, sector count, control).\nThe first reads sectors 0-1 (the free space map) to &C000; the second\nreads sectors 2-6 (the root directory, $) to &C400.",
+      "align": "before_label"
+    },
+    {
+      "addr": 35872,
+      "name": "tbl_osfile_dispatch_lo",
+      "title": "OSFILE dispatch table",
+      "description": "Handler address minus 1, low byte first, for each OSFILE call from\n&FF (load) to 7, indexed by 2*A+2 and dispatched by RTS. VFS is\nread-only: only load (&FF) and read catalogue information (5) have\nhandlers. A zero high byte makes the dispatcher raise \"Disc read\nonly\" instead.",
       "align": "before_label"
     },
     {
@@ -19108,11 +19168,15 @@
       ],
       "comment_inline": "Save on stack",
       "xref_summaries": [
-        "&880d referenced 17 times by &8326, &8dd2, &8ead, &8f23, &9250, &92a7, &9713, &999a, &99ca, &9a7d, &9aa8, &9ab4, &9ac8, &9f3e, &a165, &a1a5, &a40c"
+        "&880d referenced 18 times by &8326, &8ad1, &8dd2, &8ead, &8f23, &9250, &92a7, &9713, &999a, &99ca, &9a7d, &9aa8, &9ab4, &9ac8, &9f3e, &a165, &a1a5, &a40c"
       ],
       "references": [
         {
           "addr": 33574,
+          "kind": "direct"
+        },
+        {
+          "addr": 35537,
           "kind": "direct"
         },
         {
@@ -21952,9 +22016,13 @@
       ],
       "comment_inline": "Search for file in directory",
       "xref_summaries": [
-        "&89c4 referenced 3 times by &99c5, &99d8, &9a2e"
+        "&89c4 referenced 4 times by &8a16, &99c5, &99d8, &9a2e"
       ],
       "references": [
+        {
+          "addr": 35350,
+          "kind": "direct"
+        },
         {
           "addr": 39365,
           "kind": "direct"
@@ -22151,9 +22219,13 @@
       ],
       "comment_inline": "Y=0: get first path char",
       "xref_summaries": [
-        "&89d9 referenced 1 time by &8ea2"
+        "&89d9 referenced 2 times by &8a19, &8ea2"
       ],
       "references": [
+        {
+          "addr": 35353,
+          "kind": "direct"
+        },
         {
           "addr": 36514,
           "kind": "direct"
@@ -22398,9 +22470,13 @@
         "validate_found_entry"
       ],
       "xref_summaries": [
-        "&8a01 referenced 2 times by &9a3b, &a0e2"
+        "&8a01 referenced 3 times by &8a1f, &9a3b, &a0e2"
       ],
       "references": [
+        {
+          "addr": 35359,
+          "kind": "direct"
+        },
         {
           "addr": 39483,
           "kind": "direct"
@@ -22458,12 +22534,15 @@
         196,
         137
       ],
-      "type": "byte",
-      "values": [
-        32,
-        196,
-        137
-      ]
+      "labels": [
+        "osfile_load"
+      ],
+      "comment_inline": "Find the file (not a directory)",
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "search_for_file",
+      "target": 35268,
+      "target_label": "search_for_file"
     },
     {
       "addr": 35353,
@@ -22471,12 +22550,12 @@
         208,
         190
       ],
-      "comment_inline": "Not found: report Not found error",
-      "type": "byte",
-      "values": [
-        208,
-        190
-      ]
+      "comment_inline": "Not found: raise \"Not found\" or \"Bad name\"",
+      "type": "code",
+      "mnemonic": "bne",
+      "operand": "not_found_error",
+      "target": 35289,
+      "target_label": "not_found_error"
     },
     {
       "addr": 35355,
@@ -22484,12 +22563,10 @@
         160,
         0
       ],
-      "comment_inline": "Y=0: check first entry name byte",
-      "type": "byte",
-      "values": [
-        160,
-        0
-      ]
+      "comment_inline": "Y=0: name byte 0 holds the R bit",
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "#0"
     },
     {
       "addr": 35357,
@@ -22497,12 +22574,12 @@
         177,
         182
       ],
-      "comment_inline": "Get first byte of found entry",
-      "type": "byte",
-      "values": [
-        177,
-        182
-      ]
+      "comment_inline": "Get it",
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "(zp_entry_ptr_lo),y",
+      "target": 182,
+      "target_label": "zp_entry_ptr_lo"
     },
     {
       "addr": 35359,
@@ -22510,12 +22587,12 @@
         16,
         224
       ],
-      "comment_inline": "Bit 7 clear: no read access, error",
-      "type": "byte",
-      "values": [
-        16,
-        224
-      ]
+      "comment_inline": "R clear: raise \"Access violation\"",
+      "type": "code",
+      "mnemonic": "bpl",
+      "operand": "validate_found_entry",
+      "target": 35329,
+      "target_label": "validate_found_entry"
     },
     {
       "addr": 35361,
@@ -22524,9 +22601,9 @@
         6
       ],
       "labels": [
-        "create_new_dir_entry"
+        "load_file_to_memory"
       ],
-      "comment_inline": "Y=6: check control block byte 6",
+      "comment_inline": "Block byte 6: execution address low",
       "xref_summaries": [
         "&8a21 referenced 1 time by &9a3e"
       ],
@@ -22559,19 +22636,19 @@
         208,
         13
       ],
-      "comment_inline": "Non-zero: use entry's load address",
+      "comment_inline": "Non-zero: load at the file's own address",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "allocate_space_for_file",
+      "operand": "use_file_load_addr",
       "target": 35380,
-      "target_label": "allocate_space_for_file"
+      "target_label": "use_file_load_addr"
     },
     {
       "addr": 35367,
       "bytes": [
         136
       ],
-      "comment_inline": "Y=5: copy bytes 2-5 from block",
+      "comment_inline": "Y=5: copy block bytes 5-2",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -22582,9 +22659,9 @@
         184
       ],
       "labels": [
-        "clear_osfile_block_loop"
+        "copy_block_load_addr_loop"
       ],
-      "comment_inline": "Get control block byte",
+      "comment_inline": "Get a load address byte from the block",
       "xref_summaries": [
         "&8a28 referenced 1 time by &8a30"
       ],
@@ -22607,7 +22684,7 @@
         20,
         194
       ],
-      "comment_inline": "Store in disc op workspace",
+      "comment_inline": "Store as the transfer address",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_disc_op_block,y",
@@ -22629,7 +22706,7 @@
         192,
         1
       ],
-      "comment_inline": "Past byte 1?",
+      "comment_inline": "Down to byte 2?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#1"
@@ -22643,9 +22720,9 @@
       "comment_inline": "No, continue copying",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "clear_osfile_block_loop",
+      "operand": "copy_block_load_addr_loop",
       "target": 35368,
-      "target_label": "clear_osfile_block_loop"
+      "target_label": "copy_block_load_addr_loop"
     },
     {
       "addr": 35378,
@@ -22653,12 +22730,12 @@
         240,
         13
       ],
-      "comment_inline": "Done: skip to sector setup",
+      "comment_inline": "Always taken: Y=1",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "write_dir_entry",
+      "operand": "build_read_command",
       "target": 35393,
-      "target_label": "write_dir_entry"
+      "target_label": "build_read_command"
     },
     {
       "addr": 35380,
@@ -22667,9 +22744,9 @@
         4
       ],
       "labels": [
-        "allocate_space_for_file"
+        "use_file_load_addr"
       ],
-      "comment_inline": "X=4: copy 4 bytes from dir entry",
+      "comment_inline": "X=4: four address bytes",
       "xref_summaries": [
         "&8a34 referenced 1 time by &8a25"
       ],
@@ -22689,7 +22766,7 @@
         160,
         13
       ],
-      "comment_inline": "Y=&0D: entry offset for load addr",
+      "comment_inline": "Y=&0D: top byte of the entry's load address",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&0d"
@@ -22701,7 +22778,7 @@
         182
       ],
       "labels": [
-        "copy_alloc_sector_loop"
+        "copy_file_load_addr_loop"
       ],
       "comment_inline": "Get byte from directory entry",
       "xref_summaries": [
@@ -22726,7 +22803,7 @@
         21,
         194
       ],
-      "comment_inline": "Store in disc op workspace",
+      "comment_inline": "Store as the transfer address",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_disc_op_result,x",
@@ -22738,7 +22815,7 @@
       "bytes": [
         136
       ],
-      "comment_inline": "Next entry byte",
+      "comment_inline": "Next entry byte down",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -22747,7 +22824,7 @@
       "bytes": [
         202
       ],
-      "comment_inline": "Next workspace byte",
+      "comment_inline": "Next transfer address byte down",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -22760,9 +22837,9 @@
       "comment_inline": "Loop for 4 bytes",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "copy_alloc_sector_loop",
+      "operand": "copy_file_load_addr_loop",
       "target": 35384,
-      "target_label": "copy_alloc_sector_loop"
+      "target_label": "copy_file_load_addr_loop"
     },
     {
       "addr": 35393,
@@ -22771,9 +22848,9 @@
         1
       ],
       "labels": [
-        "write_dir_entry"
+        "build_read_command"
       ],
-      "comment_inline": "Disc op result = 1",
+      "comment_inline": "Controller 1",
       "xref_summaries": [
         "&8a41 referenced 1 time by &8a32"
       ],
@@ -22807,7 +22884,7 @@
         169,
         8
       ],
-      "comment_inline": "SCSI read command = 8",
+      "comment_inline": "SCSI command &08: Read",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#8"
@@ -22857,7 +22934,7 @@
         160,
         22
       ],
-      "comment_inline": "Y=&16: entry offset for start sector",
+      "comment_inline": "Y=&16: top byte of the start sector",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&16"
@@ -22868,7 +22945,7 @@
         162,
         3
       ],
-      "comment_inline": "X=3: copy 3+1 sector bytes",
+      "comment_inline": "X=3: command bytes 3 down to 1",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#3"
@@ -22880,9 +22957,9 @@
         182
       ],
       "labels": [
-        "copy_name_byte_loop"
+        "copy_start_sector_loop"
       ],
-      "comment_inline": "Get sector byte from entry",
+      "comment_inline": "Get a start sector byte",
       "xref_summaries": [
         "&8a54 referenced 1 time by &8a5b"
       ],
@@ -22905,7 +22982,7 @@
         26,
         194
       ],
-      "comment_inline": "Store in disc op command block",
+      "comment_inline": "Store in the command block",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_disc_op_command,x",
@@ -22936,12 +23013,12 @@
         208,
         247
       ],
-      "comment_inline": "Loop for 3 bytes",
+      "comment_inline": "Loop for three bytes",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "copy_name_byte_loop",
+      "operand": "copy_start_sector_loop",
       "target": 35412,
-      "target_label": "copy_name_byte_loop"
+      "target_label": "copy_start_sector_loop"
     },
     {
       "addr": 35421,
@@ -22949,7 +23026,7 @@
         160,
         21
       ],
-      "comment_inline": "Y=&15: entry offset for length",
+      "comment_inline": "Y=&15: top byte of the file length",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&15"
@@ -22960,7 +23037,7 @@
         162,
         4
       ],
-      "comment_inline": "X=4: copy length bytes",
+      "comment_inline": "X=4: four length bytes",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#4"
@@ -22972,9 +23049,9 @@
         182
       ],
       "labels": [
-        "set_access_bits_loop"
+        "copy_file_length_loop"
       ],
-      "comment_inline": "Get length byte from entry",
+      "comment_inline": "Get a length byte",
       "xref_summaries": [
         "&8a61 referenced 1 time by &8a68"
       ],
@@ -22997,7 +23074,7 @@
         31,
         194
       ],
-      "comment_inline": "Store in control field",
+      "comment_inline": "Store in the transfer length (&C220-&C223)",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_disc_op_control,x",
@@ -23031,9 +23108,9 @@
       "comment_inline": "Loop for 4 bytes",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "set_access_bits_loop",
+      "operand": "copy_file_length_loop",
       "target": 35425,
-      "target_label": "set_access_bits_loop"
+      "target_label": "copy_file_length_loop"
     },
     {
       "addr": 35434,
@@ -23042,7 +23119,7 @@
         118,
         136
       ],
-      "comment_inline": "Calculate sector count from length",
+      "comment_inline": "Read the file, sector by sector as needed",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "multi_sector_disc_command",
@@ -23056,15 +23133,12 @@
         115,
         138
       ],
-      "labels": [
-        "store_length_and_sector"
-      ],
-      "comment_inline": "Validate checksum and flags",
+      "comment_inline": "Copy its information to the block",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "search_dir_for_file",
+      "operand": "show_and_copy_cat_info",
       "target": 35443,
-      "target_label": "search_dir_for_file"
+      "target_label": "show_and_copy_cat_info"
     },
     {
       "addr": 35440,
@@ -23073,7 +23147,7 @@
         10,
         136
       ],
-      "comment_inline": "Save workspace and return",
+      "comment_inline": "Restore the drive and return the type",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "get_object_type_result",
@@ -23088,9 +23162,9 @@
         142
       ],
       "labels": [
-        "search_dir_for_file"
+        "show_and_copy_cat_info"
       ],
-      "comment_inline": "Display info if *OPT1 verbose",
+      "comment_inline": "Print the information if *OPT1 is on",
       "xref_summaries": [
         "&8a73 referenced 1 time by &8a6d"
       ],
@@ -23113,9 +23187,9 @@
         21
       ],
       "labels": [
-        "search_dir_with_wildcards"
+        "copy_cat_info_to_block"
       ],
-      "comment_inline": "Y=&15: start of entry data in dir",
+      "comment_inline": "Y=&15: last of entry bytes &0A-&15",
       "xref_summaries": [
         "&8a76 referenced 1 time by &8ad4"
       ],
@@ -23135,7 +23209,7 @@
         162,
         11
       ],
-      "comment_inline": "X=&0B: copy 12 bytes to workspace",
+      "comment_inline": "X=&0B: 12 bytes",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&0b"
@@ -23147,9 +23221,9 @@
         182
       ],
       "labels": [
-        "scan_dir_entries_loop"
+        "copy_entry_info_loop"
       ],
-      "comment_inline": "Get entry data byte",
+      "comment_inline": "Get an entry byte",
       "xref_summaries": [
         "&8a7a referenced 1 time by &8a81"
       ],
@@ -23172,7 +23246,7 @@
         21,
         194
       ],
-      "comment_inline": "Store in disc op workspace",
+      "comment_inline": "Hold it in workspace",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_disc_op_result,x",
@@ -23206,9 +23280,9 @@
       "comment_inline": "Loop for 12 bytes",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "scan_dir_entries_loop",
+      "operand": "copy_entry_info_loop",
       "target": 35450,
-      "target_label": "scan_dir_entries_loop"
+      "target_label": "copy_entry_info_loop"
     },
     {
       "addr": 35459,
@@ -23216,7 +23290,7 @@
         160,
         13
       ],
-      "comment_inline": "Y=&0D: copy to OSFILE control block",
+      "comment_inline": "Y=&0D: block bytes 2-13",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&0d"
@@ -23240,9 +23314,9 @@
         194
       ],
       "labels": [
-        "compare_entry_names_loop"
+        "copy_info_to_block_loop"
       ],
-      "comment_inline": "Get byte from workspace",
+      "comment_inline": "Get a held byte",
       "xref_summaries": [
         "&8a87 referenced 1 time by &8a8e"
       ],
@@ -23298,9 +23372,9 @@
       "comment_inline": "Loop for 12 bytes",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "compare_entry_names_loop",
+      "operand": "copy_info_to_block_loop",
       "target": 35463,
-      "target_label": "compare_entry_names_loop"
+      "target_label": "copy_info_to_block_loop"
     },
     {
       "addr": 35472,
@@ -23592,14 +23666,12 @@
         0
       ],
       "labels": [
-        "osfile_save_handler"
+        "osfile_read_cat_info"
       ],
-      "comment_inline": "Y=0: get filename addr from block",
-      "type": "byte",
-      "values": [
-        160,
-        0
-      ]
+      "comment_inline": "Y=0: file name address from the block",
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "#0"
     },
     {
       "addr": 35515,
@@ -23607,27 +23679,33 @@
         177,
         184
       ],
-      "comment_inline": "Get filename address low",
-      "type": "byte",
-      "values": [
-        177,
-        184
-      ]
+      "comment_inline": "Low byte",
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "(zp_osfile_ptr_lo),y",
+      "target": 184,
+      "target_label": "zp_osfile_ptr_lo"
     },
     {
       "addr": 35517,
       "bytes": [
         133,
-        180,
+        180
+      ],
+      "comment_inline": "Into (zp_text_ptr)",
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "zp_text_ptr_lo",
+      "target": 180,
+      "target_label": "zp_text_ptr_lo"
+    },
+    {
+      "addr": 35519,
+      "bytes": [
         200
       ],
-      "comment_inline": "Store in (&B4)",
-      "type": "byte",
-      "values": [
-        133,
-        180,
-        200
-      ]
+      "type": "code",
+      "mnemonic": "iny"
     },
     {
       "addr": 35520,
@@ -23635,12 +23713,12 @@
         177,
         184
       ],
-      "comment_inline": "Get filename address high",
-      "type": "byte",
-      "values": [
-        177,
-        184
-      ]
+      "comment_inline": "High byte",
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "(zp_osfile_ptr_lo),y",
+      "target": 184,
+      "target_label": "zp_osfile_ptr_lo"
     },
     {
       "addr": 35522,
@@ -23649,11 +23727,11 @@
         181
       ],
       "comment_inline": "Store in (&B5)",
-      "type": "byte",
-      "values": [
-        133,
-        181
-      ]
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "zp_text_ptr_hi",
+      "target": 181,
+      "target_label": "zp_text_ptr_hi"
     },
     {
       "addr": 35524,
@@ -23662,13 +23740,12 @@
         95,
         139
       ],
-      "comment_inline": "Search for file in directory",
-      "type": "byte",
-      "values": [
-        32,
-        95,
-        139
-      ]
+      "comment_inline": "Search for the object",
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "find_first_matching_entry",
+      "target": 35679,
+      "target_label": "find_first_matching_entry"
     },
     {
       "addr": 35527,
@@ -23676,12 +23753,12 @@
         208,
         14
       ],
-      "comment_inline": "Found? Copy catalogue info",
-      "type": "byte",
-      "values": [
-        208,
-        14
-      ]
+      "comment_inline": "Not found: A=0",
+      "type": "code",
+      "mnemonic": "bne",
+      "operand": "return_object_type",
+      "target": 35543,
+      "target_label": "return_object_type"
     },
     {
       "addr": 35529,
@@ -23689,12 +23766,10 @@
         160,
         4
       ],
-      "comment_inline": "Y=4: check E attribute",
-      "type": "byte",
-      "values": [
-        160,
-        4
-      ]
+      "comment_inline": "Y=4: name byte 4 holds the E bit",
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "#4"
     },
     {
       "addr": 35531,
@@ -23702,12 +23777,12 @@
         177,
         182
       ],
-      "comment_inline": "Get E attribute byte",
-      "type": "byte",
-      "values": [
-        177,
-        182
-      ]
+      "comment_inline": "Get it",
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "(zp_entry_ptr_lo),y",
+      "target": 182,
+      "target_label": "zp_entry_ptr_lo"
     },
     {
       "addr": 35533,
@@ -23715,12 +23790,12 @@
         16,
         5
       ],
-      "comment_inline": "Bit 7 clear: not E, copy info",
-      "type": "byte",
-      "values": [
-        16,
-        5
-      ]
+      "comment_inline": "E clear: return the information",
+      "type": "code",
+      "mnemonic": "bpl",
+      "operand": "read_cat_info_found",
+      "target": 35540,
+      "target_label": "read_cat_info_found"
     },
     {
       "addr": 35535,
@@ -23728,12 +23803,10 @@
         169,
         255
       ],
-      "comment_inline": "E attribute: return A=&FF",
-      "type": "byte",
-      "values": [
-        169,
-        255
-      ]
+      "comment_inline": "Execute-only: A=&FF",
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "#&ff"
     },
     {
       "addr": 35537,
@@ -23742,13 +23815,12 @@
         13,
         136
       ],
-      "comment_inline": "Save workspace and return",
-      "type": "byte",
-      "values": [
-        76,
-        13,
-        136
-      ]
+      "comment_inline": "Restore the drive and return A",
+      "type": "code",
+      "mnemonic": "jmp",
+      "operand": "save_wksp_and_return",
+      "target": 34829,
+      "target_label": "save_wksp_and_return"
     },
     {
       "addr": 35540,
@@ -23758,14 +23830,23 @@
         138
       ],
       "labels": [
-        "check_existing_for_save"
+        "read_cat_info_found"
       ],
-      "comment_inline": "Copy catalogue info to block",
+      "comment_inline": "Copy the information to the block",
+      "xref_summaries": [
+        "&8ad4 referenced 1 time by &8acd"
+      ],
+      "references": [
+        {
+          "addr": 35533,
+          "kind": "direct"
+        }
+      ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "search_dir_with_wildcards",
+      "operand": "copy_cat_info_to_block",
       "target": 35446,
-      "target_label": "search_dir_with_wildcards"
+      "target_label": "copy_cat_info_to_block"
     },
     {
       "addr": 35543,
@@ -23775,9 +23856,18 @@
         136
       ],
       "labels": [
-        "delete_existing_before_save"
+        "return_object_type"
       ],
-      "comment_inline": "Save workspace and return",
+      "comment_inline": "Restore the drive and return the type",
+      "xref_summaries": [
+        "&8ad7 referenced 1 time by &8ac7"
+      ],
+      "references": [
+        {
+          "addr": 35527,
+          "kind": "direct"
+        }
+      ],
       "type": "code",
       "mnemonic": "jmp",
       "operand": "get_object_type_result",
@@ -24757,11 +24847,15 @@
       ],
       "comment_inline": "Parse filename from command line",
       "xref_summaries": [
-        "&8b5f referenced 4 times by &89f6, &8e9d, &9276, &a09d"
+        "&8b5f referenced 5 times by &89f6, &8ac4, &8e9d, &9276, &a09d"
       ],
       "references": [
         {
           "addr": 35318,
+          "kind": "direct"
+        },
+        {
+          "addr": 35524,
           "kind": "direct"
         },
         {
@@ -25965,9 +26059,9 @@
       "comment_inline": "Push dispatch address high byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8c21,x",
+      "operand": "tbl_osfile_dispatch_hi,x",
       "target": 35873,
-      "target_label": "l8c21"
+      "target_label": "tbl_osfile_dispatch_hi"
     },
     {
       "addr": 35848,
@@ -25975,11 +26069,12 @@
         208,
         3
       ],
+      "comment_inline": "Non-zero high byte: dispatch",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c8c0d",
+      "operand": "push_osfile_handler",
       "target": 35853,
-      "target_label": "c8c0d"
+      "target_label": "push_osfile_handler"
     },
     {
       "addr": 35850,
@@ -25988,6 +26083,7 @@
         195,
         130
       ],
+      "comment_inline": "Zero: raise \"Disc read only\"",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "store_error_sector",
@@ -26000,8 +26096,9 @@
         72
       ],
       "labels": [
-        "c8c0d"
+        "push_osfile_handler"
       ],
+      "comment_inline": "Push handler address high",
       "xref_summaries": [
         "&8c0d referenced 1 time by &8c08"
       ],
@@ -26021,17 +26118,19 @@
         32,
         140
       ],
+      "comment_inline": "Handler address low",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8c20,x",
+      "operand": "tbl_osfile_dispatch_lo,x",
       "target": 35872,
-      "target_label": "l8c20"
+      "target_label": "tbl_osfile_dispatch_lo"
     },
     {
       "addr": 35857,
       "bytes": [
         72
       ],
+      "comment_inline": "Push it",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -26040,6 +26139,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "Save the function code",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -26146,7 +26246,24 @@
         }
       ],
       "type": "code",
-      "mnemonic": "rts"
+      "mnemonic": "rts",
+      "expr": {
+        "text": "<(osfile_load - 1)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "op": "sub",
+            "left": {
+              "ref": 35350,
+              "name": "osfile_load"
+            },
+            "right": {
+              "int": 1,
+              "radix": "auto"
+            }
+          }
+        }
+      }
     },
     {
       "addr": 35872,
@@ -26154,8 +26271,9 @@
         21
       ],
       "labels": [
-        "l8c20"
+        "tbl_osfile_dispatch_lo"
       ],
+      "comment_inline": "A=&FF: load",
       "xref_summaries": [
         "&8c20 used as index base 1 time by &8c0e"
       ],
@@ -26168,31 +26286,34 @@
       "type": "byte",
       "values": [
         21
+      ],
+      "expressions": [
+        {
+          "text": "<(osfile_load - 1)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "op": "sub",
+              "left": {
+                "ref": 35350,
+                "name": "osfile_load"
+              },
+              "right": {
+                "int": 1,
+                "radix": "auto"
+              }
+            }
+          }
+        }
       ]
     },
     {
       "addr": 35873,
       "bytes": [
-        138,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        184,
-        138,
-        0,
-        0,
-        0,
-        0
+        138
       ],
       "labels": [
-        "l8c21"
+        "tbl_osfile_dispatch_hi"
       ],
       "xref_summaries": [
         "&8c21 used as index base 1 time by &8c05"
@@ -26205,21 +26326,174 @@
       ],
       "type": "byte",
       "values": [
-        138,
+        138
+      ],
+      "expressions": [
+        {
+          "text": ">(osfile_load - 1)",
+          "tree": {
+            "op": "highbyte",
+            "operand": {
+              "op": "sub",
+              "left": {
+                "ref": 35350,
+                "name": "osfile_load"
+              },
+              "right": {
+                "int": 1,
+                "radix": "auto"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 35874,
+      "bytes": [
         0,
+        0
+      ],
+      "comment_inline": "A=0: save (not supported)",
+      "type": "byte",
+      "values": [
         0,
+        0
+      ]
+    },
+    {
+      "addr": 35876,
+      "bytes": [
         0,
+        0
+      ],
+      "comment_inline": "A=1: write catalogue info (not supported)",
+      "type": "byte",
+      "values": [
         0,
+        0
+      ]
+    },
+    {
+      "addr": 35878,
+      "bytes": [
         0,
+        0
+      ],
+      "comment_inline": "A=2: write load address (not supported)",
+      "type": "byte",
+      "values": [
         0,
+        0
+      ]
+    },
+    {
+      "addr": 35880,
+      "bytes": [
         0,
+        0
+      ],
+      "comment_inline": "A=3: write execution address (not supported)",
+      "type": "byte",
+      "values": [
         0,
+        0
+      ]
+    },
+    {
+      "addr": 35882,
+      "bytes": [
         0,
+        0
+      ],
+      "comment_inline": "A=4: write attributes (not supported)",
+      "type": "byte",
+      "values": [
         0,
-        184,
-        138,
+        0
+      ]
+    },
+    {
+      "addr": 35884,
+      "bytes": [
+        184
+      ],
+      "comment_inline": "A=5: read catalogue information",
+      "type": "byte",
+      "values": [
+        184
+      ],
+      "expressions": [
+        {
+          "text": "<(osfile_read_cat_info - 1)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "op": "sub",
+              "left": {
+                "ref": 35513,
+                "name": "osfile_read_cat_info"
+              },
+              "right": {
+                "int": 1,
+                "radix": "auto"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 35885,
+      "bytes": [
+        138
+      ],
+      "type": "byte",
+      "values": [
+        138
+      ],
+      "expressions": [
+        {
+          "text": ">(osfile_read_cat_info - 1)",
+          "tree": {
+            "op": "highbyte",
+            "operand": {
+              "op": "sub",
+              "left": {
+                "ref": 35513,
+                "name": "osfile_read_cat_info"
+              },
+              "right": {
+                "int": 1,
+                "radix": "auto"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 35886,
+      "bytes": [
         0,
+        0
+      ],
+      "comment_inline": "A=6: delete (not supported)",
+      "type": "byte",
+      "values": [
         0,
+        0
+      ]
+    },
+    {
+      "addr": 35888,
+      "bytes": [
+        0,
+        0
+      ],
+      "comment_inline": "A=7: create (not supported)",
+      "type": "byte",
+      "values": [
         0,
         0
       ]
@@ -50587,9 +50861,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "create_new_dir_entry",
+      "operand": "load_file_to_memory",
       "target": 35361,
-      "target_label": "create_new_dir_entry"
+      "target_label": "load_file_to_memory"
     },
     {
       "addr": 39489,

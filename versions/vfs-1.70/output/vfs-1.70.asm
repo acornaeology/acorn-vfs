@@ -119,15 +119,15 @@ zp_mem_ptr_lo             = &b2  ; Pointer to the host memory address for the cu
 zp_mem_ptr_hi             = &b3  ; Pointer to the host memory address for the current data transfer, high byte.
 ; &b3 referenced 18 times by &80c4, &813f, &819d, &81ac, &8333, &843d, &8443, &8447, &84cc, &84d4, &84fd, &8515, &856e, &8575, &8967, &a546, &a55b, &a6b7
 zp_text_ptr_lo            = &b4  ; Pointer to the command / text string being parsed, low byte.
-; &b4 referenced 45 times by &857c, &858e, &8643, &87d0, &87d2, &89db, &8b2c, &8c17, &8e07, &8e29, &91d5, &91e6, &9270, &962a, &9630, &963b, &9647, &9655, &9657, &9701, &97ea, &97f1, &97f8, &9888, &997c, &9984, &998b, &99bd, &99cf, &99e0, &9ae7, &9ae9, &9af3, &9b0d, &9b0f, &9b18, &9e86, &a042, &a56d, &a5df, &a609, &a642, &a646, &a650, &a655
+; &b4 referenced 46 times by &857c, &858e, &8643, &87d0, &87d2, &89db, &8abd, &8b2c, &8c17, &8e07, &8e29, &91d5, &91e6, &9270, &962a, &9630, &963b, &9647, &9655, &9657, &9701, &97ea, &97f1, &97f8, &9888, &997c, &9984, &998b, &99bd, &99cf, &99e0, &9ae7, &9ae9, &9af3, &9b0d, &9b0f, &9b18, &9e86, &a042, &a56d, &a5df, &a609, &a642, &a646, &a650, &a655
 zp_text_ptr_hi            = &b5  ; Pointer to the command / text string being parsed, high byte.
-; &b5 referenced 21 times by &8580, &87d6, &8c1c, &91d7, &9274, &965b, &988c, &9979, &9991, &99c1, &99d3, &99e5, &9aed, &9b13, &9e9c, &a04b, &a062, &a18b, &a5e3, &a640, &a659
+; &b5 referenced 22 times by &8580, &87d6, &8ac2, &8c1c, &91d7, &9274, &965b, &988c, &9979, &9991, &99c1, &99d3, &99e5, &9aed, &9b13, &9e9c, &a04b, &a062, &a18b, &a5e3, &a640, &a659
 zp_entry_ptr_lo           = &b6  ; Pointer to the current directory entry being scanned in the directory buffer, low byte.
-; &b6 referenced 76 times by &85ba, &8662, &866d, &8671, &8767, &877f, &87a3, &87b0, &87b4, &87bc, &87c8, &87f8, &89d2, &89fd, &8a38, &8a54, &8a61, &8a7a, &8a97, &8c3a, &8c40, &8c58, &8c5f, &8c70, &8c7d, &8c8e, &8ca0, &8cbf, &8ce5, &8d14, &8d3a, &8d51, &8d6b, &8d7d, &8d94, &8daf, &8db3, &8df1, &8df9, &8dfd, &8e11, &8e1f, &8e3c, &8e6d, &8ebf, &8ec4, &8ed5, &927d, &928c, &929d, &99ec, &99f1, &99f9, &9a0e, &9a11, &9a14, &9a33, &9a37, &a0d2, &a0de, &a0e9, &a0ef, &a0f5, &a0fb, &a104, &a10a, &a110, &a116, &a11c, &a122, &a128, &a131, &ab3e, &ab53, &ab56, &ab58
+; &b6 referenced 78 times by &85ba, &8662, &866d, &8671, &8767, &877f, &87a3, &87b0, &87b4, &87bc, &87c8, &87f8, &89d2, &89fd, &8a1d, &8a38, &8a54, &8a61, &8a7a, &8a97, &8acb, &8c3a, &8c40, &8c58, &8c5f, &8c70, &8c7d, &8c8e, &8ca0, &8cbf, &8ce5, &8d14, &8d3a, &8d51, &8d6b, &8d7d, &8d94, &8daf, &8db3, &8df1, &8df9, &8dfd, &8e11, &8e1f, &8e3c, &8e6d, &8ebf, &8ec4, &8ed5, &927d, &928c, &929d, &99ec, &99f1, &99f9, &9a0e, &9a11, &9a14, &9a33, &9a37, &a0d2, &a0de, &a0e9, &a0ef, &a0f5, &a0fb, &a104, &a10a, &a110, &a116, &a11c, &a122, &a128, &a131, &ab3e, &ab53, &ab56, &ab58
 zp_entry_ptr_hi           = &b7  ; Pointer to the current directory entry being scanned in the directory buffer, high byte.
 ; &b7 referenced 22 times by &8675, &876b, &87b8, &8c35, &8c5b, &8c75, &8c80, &8c8b, &8ce9, &8d18, &8d3e, &8d55, &8d6f, &8d81, &8db7, &8e01, &8e15, &8e23, &8e79, &99fb, &ab41, &ab5c
 zp_osfile_ptr_lo          = &b8  ; Pointer to the OSFILE control block, low byte.
-; &b8 referenced 16 times by &8870, &8a23, &8a28, &8a8a, &8ab6, &8bf1, &8c15, &8c1a, &9614, &9a2a, &9f6d, &9f77, &9f83, &9f8b, &9f98, &9f9d
+; &b8 referenced 18 times by &8870, &8a23, &8a28, &8a8a, &8ab6, &8abb, &8ac0, &8bf1, &8c15, &8c1a, &9614, &9a2a, &9f6d, &9f77, &9f83, &9f8b, &9f98, &9f9d
 zp_osfile_ptr_hi          = &b9  ; Pointer to the OSFILE control block, high byte.
 ; &b9 referenced 6 times by &8872, &8bf3, &9618, &9a2c, &9f71, &9fa1
 zp_wksp_ptr_lo            = &ba  ; Saved pointer into ADFS workspace, low byte.
@@ -2568,7 +2568,7 @@ cpu 1
 ;     A: result value from entry (preserved)
 ;     X: corrupted
 ;     Y: corrupted
-; &880d referenced 17 times by &8326, &8dd2, &8ead, &8f23, &9250, &92a7, &9713, &999a, &99ca, &9a7d, &9aa8, &9ab4, &9ac8, &9f3e, &a165, &a1a5, &a40c
+; &880d referenced 18 times by &8326, &8ad1, &8dd2, &8ead, &8f23, &9250, &92a7, &9713, &999a, &99ca, &9a7d, &9aa8, &9ab4, &9ac8, &9f3e, &a165, &a1a5, &a40c
 .save_wksp_and_return
     pha                                                               ; 880d: 48          H        ; Save on stack
     lda wksp_saved_drive                                              ; 880e: ad 2f c2    ./.      ; Check if drive was changed
@@ -2857,7 +2857,7 @@ cpu 1
 ;     A: corrupted (Z set if found, (&B6) points to entry)
 ;     X: corrupted
 ;     Y: corrupted
-; &89c4 referenced 3 times by &99c5, &99d8, &9a2e
+; &89c4 referenced 4 times by &8a16, &99c5, &99d8, &9a2e
 .search_for_file
     jsr parse_filename_from_cmdline                                   ; 89c4: 20 bb 86     ..      ; Search for file in directory
     beq check_entry_is_file                                           ; 89c7: f0 07       ..       ; Found? Check if it's a directory
@@ -2882,7 +2882,7 @@ cpu 1
 ;
 ; Check for special directory characters in path and generate either Bad name or Not
 ; found error.
-; &89d9 referenced 1 time by &8ea2
+; &89d9 referenced 2 times by &8a19, &8ea2
 .not_found_error
     ldy #0                                                            ; 89d9: a0 00       ..       ; Y=0: get first path char
     lda (zp_text_ptr_lo),y                                            ; 89db: b1 b4       ..       ; Get first character
@@ -2906,101 +2906,147 @@ cpu 1
     ldy #4                                                            ; 89fb: a0 04       ..       ; Y=4: check E attribute byte
     lda (zp_entry_ptr_lo),y                                           ; 89fd: b1 b6       ..       ; Get access/E byte
     bpl return_found                                                  ; 89ff: 10 d5       ..       ; Bit 7 clear: not E, return found
-; &8a01 referenced 2 times by &9a3b, &a0e2
+; &8a01 referenced 3 times by &8a1f, &9a3b, &a0e2
 .validate_found_entry
     jsr reload_fsm_and_dir_then_brk                                   ; 8a01: 20 26 83     &.   
     equb &bd                                                          ; 8a04: bd          .        ; Error &BD: Access violation
     equs "Access violation", &00                                      ; 8a05: 41 63 63... Acc...
-    equb &20, &c4, &89                                                ; 8a16: 20 c4 89     ..   
-    equb &d0, &be                                                     ; 8a19: d0 be       ..       ; Not found: report Not found error
-    equb &a0, &00                                                     ; 8a1b: a0 00       ..       ; Y=0: check first entry name byte
-    equb &b1, &b6                                                     ; 8a1d: b1 b6       ..       ; Get first byte of found entry
-    equb &10, &e0                                                     ; 8a1f: 10 e0       ..       ; Bit 7 clear: no read access, error
+; ***************************************************************************************
+; OSFILE &FF: load a file
+;
+; Find the named file, which must not be a directory and must have read access, and load
+; it. Byte 6 of the control block (the low byte of the execution address field) chooses
+; the load address: zero means use the address in bytes 2-5 of the block, anything else
+; means use the file's own load address. Reached through the OSFILE dispatch table; *RUN
+; enters at load_file_to_memory with the file already found.
+;
+; On Entry:
+;     ZP_OSFILE_PTR: OSFILE control block
+;     ZP_TEXT_PTR: file name
+;
+; On Exit:
+;     A: object type (1, file)
+.osfile_load
+    jsr search_for_file                                               ; 8a16: 20 c4 89     ..      ; Find the file (not a directory)
+    bne not_found_error                                               ; 8a19: d0 be       ..       ; Not found: raise "Not found" or "Bad name"
+    ldy #0                                                            ; 8a1b: a0 00       ..       ; Y=0: name byte 0 holds the R bit
+    lda (zp_entry_ptr_lo),y                                           ; 8a1d: b1 b6       ..       ; Get it
+    bpl validate_found_entry                                          ; 8a1f: 10 e0       ..       ; R clear: raise "Access violation"
+; ***************************************************************************************
+; Load the file at (zp_entry_ptr)
+;
+; Build a SCSI Read command for the whole of the directory entry at (zp_entry_ptr) and
+; execute it: the transfer address is taken from the OSFILE block or the entry as
+; osfile_load describes, the start sector from entry bytes &14-&16 and the length from
+; bytes &12-&15. Then copy the file's catalogue information into the OSFILE block
+; (printing it first if *OPT1 is on) and return the object type.
+;
+; On Entry:
+;     ZP_ENTRY_PTR: directory entry of the file
+;     ZP_OSFILE_PTR: OSFILE control block
+;
+; On Exit:
+;     A: object type
 ; &8a21 referenced 1 time by &9a3e
-.create_new_dir_entry
-    ldy #6                                                            ; 8a21: a0 06       ..       ; Y=6: check control block byte 6
+.load_file_to_memory
+    ldy #6                                                            ; 8a21: a0 06       ..       ; Block byte 6: execution address low
     lda (zp_osfile_ptr_lo),y                                          ; 8a23: b1 b8       ..       ; Get byte 6
-    bne allocate_space_for_file                                       ; 8a25: d0 0d       ..       ; Non-zero: use entry's load address
-    dey                                                               ; 8a27: 88          .        ; Y=5: copy bytes 2-5 from block
+    bne use_file_load_addr                                            ; 8a25: d0 0d       ..       ; Non-zero: load at the file's own address
+    dey                                                               ; 8a27: 88          .        ; Y=5: copy block bytes 5-2
 ; &8a28 referenced 1 time by &8a30
-.clear_osfile_block_loop
-    lda (zp_osfile_ptr_lo),y                                          ; 8a28: b1 b8       ..       ; Get control block byte
-    sta wksp_disc_op_block,y                                          ; 8a2a: 99 14 c2    ...      ; Store in disc op workspace
+.copy_block_load_addr_loop
+    lda (zp_osfile_ptr_lo),y                                          ; 8a28: b1 b8       ..       ; Get a load address byte from the block
+    sta wksp_disc_op_block,y                                          ; 8a2a: 99 14 c2    ...      ; Store as the transfer address
     dey                                                               ; 8a2d: 88          .        ; Next byte
-    cpy #1                                                            ; 8a2e: c0 01       ..       ; Past byte 1?
-    bne clear_osfile_block_loop                                       ; 8a30: d0 f6       ..       ; No, continue copying
-    beq write_dir_entry                                               ; 8a32: f0 0d       ..       ; Done: skip to sector setup
+    cpy #1                                                            ; 8a2e: c0 01       ..       ; Down to byte 2?
+    bne copy_block_load_addr_loop                                     ; 8a30: d0 f6       ..       ; No, continue copying
+    beq build_read_command                                            ; 8a32: f0 0d       ..       ; Always taken: Y=1
 ; &8a34 referenced 1 time by &8a25
-.allocate_space_for_file
-    ldx #4                                                            ; 8a34: a2 04       ..       ; X=4: copy 4 bytes from dir entry
-    ldy #&0d                                                          ; 8a36: a0 0d       ..       ; Y=&0D: entry offset for load addr
+.use_file_load_addr
+    ldx #4                                                            ; 8a34: a2 04       ..       ; X=4: four address bytes
+    ldy #&0d                                                          ; 8a36: a0 0d       ..       ; Y=&0D: top byte of the entry's load address
 ; &8a38 referenced 1 time by &8a3f
-.copy_alloc_sector_loop
+.copy_file_load_addr_loop
     lda (zp_entry_ptr_lo),y                                           ; 8a38: b1 b6       ..       ; Get byte from directory entry
-    sta wksp_disc_op_result,x                                         ; 8a3a: 9d 15 c2    ...      ; Store in disc op workspace
-    dey                                                               ; 8a3d: 88          .        ; Next entry byte
-    dex                                                               ; 8a3e: ca          .        ; Next workspace byte
-    bne copy_alloc_sector_loop                                        ; 8a3f: d0 f7       ..       ; Loop for 4 bytes
+    sta wksp_disc_op_result,x                                         ; 8a3a: 9d 15 c2    ...      ; Store as the transfer address
+    dey                                                               ; 8a3d: 88          .        ; Next entry byte down
+    dex                                                               ; 8a3e: ca          .        ; Next transfer address byte down
+    bne copy_file_load_addr_loop                                      ; 8a3f: d0 f7       ..       ; Loop for 4 bytes
 ; &8a41 referenced 1 time by &8a32
-.write_dir_entry
-    lda #1                                                            ; 8a41: a9 01       ..       ; Disc op result = 1
+.build_read_command
+    lda #1                                                            ; 8a41: a9 01       ..       ; Controller 1
     sta wksp_disc_op_result                                           ; 8a43: 8d 15 c2    ...      ; Store result
-    lda #8                                                            ; 8a46: a9 08       ..       ; SCSI read command = 8
+    lda #8                                                            ; 8a46: a9 08       ..       ; SCSI command &08: Read
     sta wksp_disc_op_command                                          ; 8a48: 8d 1a c2    ...      ; Store command byte
     lda #0                                                            ; 8a4b: a9 00       ..       ; Clear control byte
     sta wksp_disc_op_control                                          ; 8a4d: 8d 1f c2    ...      ; Store control
-    ldy #&16                                                          ; 8a50: a0 16       ..       ; Y=&16: entry offset for start sector
-    ldx #3                                                            ; 8a52: a2 03       ..       ; X=3: copy 3+1 sector bytes
+    ldy #&16                                                          ; 8a50: a0 16       ..       ; Y=&16: top byte of the start sector
+    ldx #3                                                            ; 8a52: a2 03       ..       ; X=3: command bytes 3 down to 1
 ; &8a54 referenced 1 time by &8a5b
-.copy_name_byte_loop
-    lda (zp_entry_ptr_lo),y                                           ; 8a54: b1 b6       ..       ; Get sector byte from entry
-    sta wksp_disc_op_command,x                                        ; 8a56: 9d 1a c2    ...      ; Store in disc op command block
+.copy_start_sector_loop
+    lda (zp_entry_ptr_lo),y                                           ; 8a54: b1 b6       ..       ; Get a start sector byte
+    sta wksp_disc_op_command,x                                        ; 8a56: 9d 1a c2    ...      ; Store in the command block
     iny                                                               ; 8a59: c8          .        ; Next entry byte
     dex                                                               ; 8a5a: ca          .        ; Next command byte
-    bne copy_name_byte_loop                                           ; 8a5b: d0 f7       ..       ; Loop for 3 bytes
-    ldy #&15                                                          ; 8a5d: a0 15       ..       ; Y=&15: entry offset for length
-    ldx #4                                                            ; 8a5f: a2 04       ..       ; X=4: copy length bytes
+    bne copy_start_sector_loop                                        ; 8a5b: d0 f7       ..       ; Loop for three bytes
+    ldy #&15                                                          ; 8a5d: a0 15       ..       ; Y=&15: top byte of the file length
+    ldx #4                                                            ; 8a5f: a2 04       ..       ; X=4: four length bytes
 ; &8a61 referenced 1 time by &8a68
-.set_access_bits_loop
-    lda (zp_entry_ptr_lo),y                                           ; 8a61: b1 b6       ..       ; Get length byte from entry
-    sta wksp_disc_op_control,x                                        ; 8a63: 9d 1f c2    ...      ; Store in control field
+.copy_file_length_loop
+    lda (zp_entry_ptr_lo),y                                           ; 8a61: b1 b6       ..       ; Get a length byte
+    sta wksp_disc_op_control,x                                        ; 8a63: 9d 1f c2    ...      ; Store in the transfer length (&C220-&C223)
     dey                                                               ; 8a66: 88          .        ; Next byte
     dex                                                               ; 8a67: ca          .        ; Next control byte
-    bne set_access_bits_loop                                          ; 8a68: d0 f7       ..       ; Loop for 4 bytes
-    jsr multi_sector_disc_command                                     ; 8a6a: 20 76 88     v.      ; Calculate sector count from length
-.store_length_and_sector
-    jsr search_dir_for_file                                           ; 8a6d: 20 73 8a     s.      ; Validate checksum and flags
-    jmp get_object_type_result                                        ; 8a70: 4c 0a 88    L..      ; Save workspace and return
+    bne copy_file_length_loop                                         ; 8a68: d0 f7       ..       ; Loop for 4 bytes
+    jsr multi_sector_disc_command                                     ; 8a6a: 20 76 88     v.      ; Read the file, sector by sector as needed
+    jsr show_and_copy_cat_info                                        ; 8a6d: 20 73 8a     s.      ; Copy its information to the block
+    jmp get_object_type_result                                        ; 8a70: 4c 0a 88    L..      ; Restore the drive and return the type
 ; ***************************************************************************************
-; Search directory for matching file
+; Print and return catalogue information
 ;
-; Copy catalogue data from the entry at (zp_entry_ptr) to workspace and the OSFILE
-; control block, then extract the R/W/L access attributes from bit 7 of name bytes 0-2
-; into a standard OSFILE access byte (L0WRL0WR format). Search the current directory for
-; a matching filename.
+; Print the entry's information if *OPT1 is on, then fall into copy_cat_info_to_block.
+;
+; On Entry:
+;     ZP_ENTRY_PTR: directory entry
+;     ZP_OSFILE_PTR: OSFILE control block
 ; &8a73 referenced 1 time by &8a6d
-.search_dir_for_file
-    jsr conditional_info_display                                      ; 8a73: 20 b0 8e     ..      ; Display info if *OPT1 verbose
+.show_and_copy_cat_info
+    jsr conditional_info_display                                      ; 8a73: 20 b0 8e     ..      ; Print the information if *OPT1 is on
+; ***************************************************************************************
+; Copy catalogue information to the OSFILE block
+;
+; Copy the entry's load address, execution address and length (entry bytes &0A-&15) into
+; bytes 2-13 of the OSFILE block, then build the access byte in byte 14 from the R, W and
+; L bits held in bit 7 of name bytes 0-2. The result is in L0WRL0WR form: the same R, W
+; and L bits for owner and public.
+;
+; On Entry:
+;     ZP_ENTRY_PTR: directory entry
+;     ZP_OSFILE_PTR: OSFILE control block
+;
+; On Exit:
+;     A: access byte
+;     Y: &0E
 ; &8a76 referenced 1 time by &8ad4
-.search_dir_with_wildcards
-    ldy #&15                                                          ; 8a76: a0 15       ..       ; Y=&15: start of entry data in dir
-    ldx #&0b                                                          ; 8a78: a2 0b       ..       ; X=&0B: copy 12 bytes to workspace
+.copy_cat_info_to_block
+    ldy #&15                                                          ; 8a76: a0 15       ..       ; Y=&15: last of entry bytes &0A-&15
+    ldx #&0b                                                          ; 8a78: a2 0b       ..       ; X=&0B: 12 bytes
 ; &8a7a referenced 1 time by &8a81
-.scan_dir_entries_loop
-    lda (zp_entry_ptr_lo),y                                           ; 8a7a: b1 b6       ..       ; Get entry data byte
-    sta wksp_disc_op_result,x                                         ; 8a7c: 9d 15 c2    ...      ; Store in disc op workspace
+.copy_entry_info_loop
+    lda (zp_entry_ptr_lo),y                                           ; 8a7a: b1 b6       ..       ; Get an entry byte
+    sta wksp_disc_op_result,x                                         ; 8a7c: 9d 15 c2    ...      ; Hold it in workspace
     dey                                                               ; 8a7f: 88          .        ; Next entry byte (decreasing)
     dex                                                               ; 8a80: ca          .        ; Next workspace byte (decreasing)
-    bpl scan_dir_entries_loop                                         ; 8a81: 10 f7       ..       ; Loop for 12 bytes
-    ldy #&0d                                                          ; 8a83: a0 0d       ..       ; Y=&0D: copy to OSFILE control block
+    bpl copy_entry_info_loop                                          ; 8a81: 10 f7       ..       ; Loop for 12 bytes
+    ldy #&0d                                                          ; 8a83: a0 0d       ..       ; Y=&0D: block bytes 2-13
     ldx #&0b                                                          ; 8a85: a2 0b       ..       ; X=&0B: 12 bytes
 ; &8a87 referenced 1 time by &8a8e
-.compare_entry_names_loop
-    lda wksp_disc_op_result,x                                         ; 8a87: bd 15 c2    ...      ; Get byte from workspace
+.copy_info_to_block_loop
+    lda wksp_disc_op_result,x                                         ; 8a87: bd 15 c2    ...      ; Get a held byte
     sta (zp_osfile_ptr_lo),y                                          ; 8a8a: 91 b8       ..       ; Store in OSFILE control block
     dey                                                               ; 8a8c: 88          .        ; Next control block byte
     dex                                                               ; 8a8d: ca          .        ; Next workspace byte
-    bpl compare_entry_names_loop                                      ; 8a8e: 10 f7       ..       ; Loop for 12 bytes
+    bpl copy_info_to_block_loop                                       ; 8a8e: 10 f7       ..       ; Loop for 12 bytes
 ; Extract access attributes from entry name bytes. Bit 7 of each name byte stores one access attribute: byte 0 bit 7 = R (read) byte 1 bit 7 = W (write) byte 2 bit 7 = L (locked) The loop collects these into 00000LWR, then the bit-shuffling below produces the OSFILE access byte format L0WRL0WR, duplicating the same R/W/L bits into both the owner (bits 3,1,0) and public (bits 7,5,4) nibbles. ADFS does not distinguish owner from public.
     lda #0                                                            ; 8a90: a9 00       ..       ; Clear access accumulator
     sta wksp_csd_sector_temp                                          ; 8a92: 8d 2b c2    .+.      ; Store zero in workspace
@@ -3029,27 +3075,38 @@ cpu 1
     ldy #&0e                                                          ; 8ab4: a0 0e       ..       ; Y=&0E: OSFILE access byte position
     sta (zp_osfile_ptr_lo),y                                          ; 8ab6: 91 b8       ..       ; Store access byte in control block
     rts                                                               ; 8ab8: 60          `        ; Return
-.osfile_save_handler
-    equb &a0, &00                                                     ; 8ab9: a0 00       ..       ; Y=0: get filename addr from block
-    equb &b1, &b8                                                     ; 8abb: b1 b8       ..       ; Get filename address low
-    equb &85, &b4, &c8                                                ; 8abd: 85 b4 c8    ...      ; Store in (&B4)
-    equb &b1, &b8                                                     ; 8ac0: b1 b8       ..       ; Get filename address high
-    equb &85, &b5                                                     ; 8ac2: 85 b5       ..       ; Store in (&B5)
-    equb &20, &5f, &8b                                                ; 8ac4: 20 5f 8b     _.      ; Search for file in directory
-    equb &d0, &0e                                                     ; 8ac7: d0 0e       ..       ; Found? Copy catalogue info
-    equb &a0, &04                                                     ; 8ac9: a0 04       ..       ; Y=4: check E attribute
-    equb &b1, &b6                                                     ; 8acb: b1 b6       ..       ; Get E attribute byte
-    equb &10, &05                                                     ; 8acd: 10 05       ..       ; Bit 7 clear: not E, copy info
-    equb &a9, &ff                                                     ; 8acf: a9 ff       ..       ; E attribute: return A=&FF
-    equb &4c, &0d, &88                                                ; 8ad1: 4c 0d 88    L..      ; Save workspace and return
 ; ***************************************************************************************
-; Check for existing file before save
+; OSFILE 5: read catalogue information
 ;
-; Search directory using wildcards for an existing entry matching the save filename.
-.check_existing_for_save
-    jsr search_dir_with_wildcards                                     ; 8ad4: 20 76 8a     v.      ; Copy catalogue info to block
-.delete_existing_before_save
-    jmp get_object_type_result                                        ; 8ad7: 4c 0a 88    L..      ; Save workspace and return
+; Find the named object and copy its catalogue information into the control block.
+; Returns A=0 if there is no such object and A=1 or 2 for a file or directory. An object
+; with the E (execute-only) attribute returns A=&FF without its information.
+;
+; On Entry:
+;     ZP_OSFILE_PTR: OSFILE control block
+;
+; On Exit:
+;     A: object type, or &FF for an execute-only file
+.osfile_read_cat_info
+    ldy #0                                                            ; 8ab9: a0 00       ..       ; Y=0: file name address from the block
+    lda (zp_osfile_ptr_lo),y                                          ; 8abb: b1 b8       ..       ; Low byte
+    sta zp_text_ptr_lo                                                ; 8abd: 85 b4       ..       ; Into (zp_text_ptr)
+    iny                                                               ; 8abf: c8          .     
+    lda (zp_osfile_ptr_lo),y                                          ; 8ac0: b1 b8       ..       ; High byte
+    sta zp_text_ptr_hi                                                ; 8ac2: 85 b5       ..       ; Store in (&B5)
+    jsr find_first_matching_entry                                     ; 8ac4: 20 5f 8b     _.      ; Search for the object
+    bne return_object_type                                            ; 8ac7: d0 0e       ..       ; Not found: A=0
+    ldy #4                                                            ; 8ac9: a0 04       ..       ; Y=4: name byte 4 holds the E bit
+    lda (zp_entry_ptr_lo),y                                           ; 8acb: b1 b6       ..       ; Get it
+    bpl read_cat_info_found                                           ; 8acd: 10 05       ..       ; E clear: return the information
+    lda #&ff                                                          ; 8acf: a9 ff       ..       ; Execute-only: A=&FF
+    jmp save_wksp_and_return                                          ; 8ad1: 4c 0d 88    L..      ; Restore the drive and return A
+; &8ad4 referenced 1 time by &8acd
+.read_cat_info_found
+    jsr copy_cat_info_to_block                                        ; 8ad4: 20 76 8a     v.      ; Copy the information to the block
+; &8ad7 referenced 1 time by &8ac7
+.return_object_type
+    jmp get_object_type_result                                        ; 8ad7: 4c 0a 88    L..      ; Restore the drive and return the type
 ; ***************************************************************************************
 ; Parse filename from OSFILE block and search
 ;
@@ -3188,7 +3245,7 @@ cpu 1
 ;     A: corrupted (Z set if found, (&B6) points to entry)
 ;     X: corrupted
 ;     Y: corrupted
-; &8b5f referenced 4 times by &89f6, &8e9d, &9276, &a09d
+; &8b5f referenced 5 times by &89f6, &8ac4, &8e9d, &9276, &a09d
 .find_first_matching_entry
     jsr parse_filename_from_cmdline                                   ; 8b5f: 20 bb 86     ..      ; Parse filename from command line
     php                                                               ; 8b62: 08          .        ; Save flags across FSM validation
@@ -3330,15 +3387,15 @@ cpu 1
     bmi return_17                                                     ; 8bff: 30 1e       0.       ; Function < 0? Invalid
     cpx #&12                                                          ; 8c01: e0 12       ..       ; Function >= 8? Invalid
     bcs return_17                                                     ; 8c03: b0 1a       ..       ; Function >= 8: unsupported
-    lda l8c21,x                                                       ; 8c05: bd 21 8c    .!.      ; Push dispatch address high byte
-    bne c8c0d                                                         ; 8c08: d0 03       ..    
-    jmp store_error_sector                                            ; 8c0a: 4c c3 82    L..   
+    lda tbl_osfile_dispatch_hi,x                                      ; 8c05: bd 21 8c    .!.      ; Push dispatch address high byte
+    bne push_osfile_handler                                           ; 8c08: d0 03       ..       ; Non-zero high byte: dispatch
+    jmp store_error_sector                                            ; 8c0a: 4c c3 82    L..      ; Zero: raise "Disc read only"
 ; &8c0d referenced 1 time by &8c08
-.c8c0d
-    pha                                                               ; 8c0d: 48          H     
-    lda l8c20,x                                                       ; 8c0e: bd 20 8c    . .   
-    pha                                                               ; 8c11: 48          H     
-    phy                                                               ; 8c12: 5a          Z     
+.push_osfile_handler
+    pha                                                               ; 8c0d: 48          H        ; Push handler address high
+    lda tbl_osfile_dispatch_lo,x                                      ; 8c0e: bd 20 8c    . .      ; Handler address low
+    pha                                                               ; 8c11: 48          H        ; Push it
+    phy                                                               ; 8c12: 5a          Z        ; Save the function code
     ldy #0                                                            ; 8c13: a0 00       ..       ; Y=0: read filename pointer from block
     lda (zp_osfile_ptr_lo),y                                          ; 8c15: b1 b8       ..       ; Filename address low byte
     sta zp_text_ptr_lo                                                ; 8c17: 85 b4       ..       ; Store in (&B4)
@@ -3349,13 +3406,28 @@ cpu 1
 ; &8c1f referenced 2 times by &8bff, &8c03
 .return_17
     rts                                                               ; 8c1f: 60          `        ; RTS-dispatch to function handler
+; ***************************************************************************************
+; OSFILE dispatch table
+;
+; Handler address minus 1, low byte first, for each OSFILE call from &FF (load) to 7,
+; indexed by 2*A+2 and dispatched by RTS. VFS is read-only: only load (&FF) and read
+; catalogue information (5) have handlers. A zero high byte makes the dispatcher raise
+; "Disc read only" instead.
 ; &8c20 used as index base 1 time by &8c0e
-.l8c20
-    equb &15                                                          ; 8c20: 15          .     
+.tbl_osfile_dispatch_lo
+    equb <(osfile_load - 1)                                           ; 8c20: 15          .        ; A=&FF: load
 ; &8c21 used as index base 1 time by &8c05
-.l8c21
-    equb &8a, &00, &00, &00, &00, &00, &00, &00, &00, &00, &00, &b8   ; 8c21: 8a 00 00... ......
-    equb &8a, &00, &00, &00, &00                                      ; 8c2d: 8a 00 00... ......
+.tbl_osfile_dispatch_hi
+    equb >(osfile_load - 1)                                           ; 8c21: 8a          .     
+    equb &00, &00                                                     ; 8c22: 00 00       ..       ; A=0: save (not supported)
+    equb &00, &00                                                     ; 8c24: 00 00       ..       ; A=1: write catalogue info (not supported)
+    equb &00, &00                                                     ; 8c26: 00 00       ..       ; A=2: write load address (not supported)
+    equb &00, &00                                                     ; 8c28: 00 00       ..       ; A=3: write execution address (not supported)
+    equb &00, &00                                                     ; 8c2a: 00 00       ..       ; A=4: write attributes (not supported)
+    equb <(osfile_read_cat_info - 1)                                  ; 8c2c: b8          .        ; A=5: read catalogue information
+    equb >(osfile_read_cat_info - 1)                                  ; 8c2d: 8a          .     
+    equb &00, &00                                                     ; 8c2e: 00 00       ..       ; A=6: delete (not supported)
+    equb &00, &00                                                     ; 8c30: 00 00       ..       ; A=7: create (not supported)
 ; &8c32 referenced 2 times by &95bc, &95c2
 .sub_c8c32
     tax                                                               ; 8c32: aa          .     
@@ -5796,7 +5868,7 @@ l9847 = c9846+1
     jmp validate_found_entry                                          ; 9a3b: 4c 01 8a    L..      ; Host address: jump directly
 ; &9a3e referenced 1 time by &9a39
 .run_set_exec_addr
-    jsr create_new_dir_entry                                          ; 9a3e: 20 21 8a     !.      ; Set up Tube transfer
+    jsr load_file_to_memory                                           ; 9a3e: 20 21 8a     !.      ; Set up Tube transfer
     lda wksp_copy_dest_sector                                         ; 9a41: ad ab c2    ...      ; Check exec addr for &FFxx (Tube)
     cmp #&ff                                                          ; 9a44: c9 ff       ..       ; High byte = &FF (Tube address)?
     bne run_jump_to_file                                              ; 9a46: d0 0c       ..       ; No, check further
@@ -10496,9 +10568,9 @@ lb8aa = tbl_video_commands+1
 save pydis_start, pydis_end
 
 ; Label references by decreasing frequency:
-;     zp_entry_ptr_lo:                 76
+;     zp_entry_ptr_lo:                 78
 ;     l00a8:                           55
-;     zp_text_ptr_lo:                  45
+;     zp_text_ptr_lo:                  46
 ;     wksp_current_drive:              40
 ;     zp_vfs_flags:                    34
 ;     l008a:                           32
@@ -10508,16 +10580,17 @@ save pydis_start, pydis_end
 ;     romsel_copy:                     24
 ;     l008c:                           23
 ;     zp_entry_ptr_hi:                 22
+;     zp_text_ptr_hi:                  22
 ;     reload_fsm_and_dir_then_brk:     21
 ;     scsi_data:                       21
-;     zp_text_ptr_hi:                  21
 ;     os_text_ptr:                     20
 ;     wksp_saved_drive:                20
 ;     zp_ctrl_blk_lo:                  20
 ;     zp_mem_ptr_lo:                   19
+;     save_wksp_and_return:            18
 ;     zp_mem_ptr_hi:                   18
+;     zp_osfile_ptr_lo:                18
 ;     print_inline_string:             17
-;     save_wksp_and_return:            17
 ;     scsi_wait_for_req:               17
 ;     wksp_buf_flag:                   17
 ;     wksp_ch_flags:                   17
@@ -10525,7 +10598,6 @@ save pydis_start, pydis_end
 ;     check_char_is_terminator:        16
 ;     rom_wksp_table:                  16
 ;     wksp_disc_op_result:             16
-;     zp_osfile_ptr_lo:                16
 ;     caddd:                           15
 ;     l0089:                           15
 ;     lce00:                           15
@@ -10638,6 +10710,7 @@ save pydis_start, pydis_end
 ;     check_set_channel_y:              5
 ;     dir_master_sequence:              5
 ;     exec_disc_command:                5
+;     find_first_matching_entry:        5
 ;     fsm_sector_1:                     5
 ;     invalidate_fsm_and_dir:           5
 ;     l090b:                            5
@@ -10683,7 +10756,6 @@ save pydis_start, pydis_end
 ;     convert_drive_to_slot:            4
 ;     copy_default_dir_name:            4
 ;     exec_disc_transfer_batched:       4
-;     find_first_matching_entry:        4
 ;     fsm_s0_disc_size_mid:             4
 ;     fsm_s1_boot_option:               4
 ;     fsm_sector_0 - 3:                 4
@@ -10709,6 +10781,7 @@ save pydis_start, pydis_end
 ;     return_38:                        4
 ;     return_40:                        4
 ;     return_47:                        4
+;     search_for_file:                  4
 ;     set_acccon_for_transfer:          4
 ;     setup_osgbpb_output_buffer:       4
 ;     star_match_succeeded:             4
@@ -10785,7 +10858,6 @@ save pydis_start, pydis_end
 ;     return_35:                        3
 ;     return_9:                         3
 ;     scsi_start_command:               3
-;     search_for_file:                  3
 ;     set_acccon_done:                  3
 ;     step_ensure_offset_loop:          3
 ;     sub_c8f5d:                        3
@@ -10796,6 +10868,7 @@ save pydis_start, pydis_end
 ;     transfer_sector_bytes:            3
 ;     tube_delay2:                      3
 ;     unrecoverable_scsi_error:         3
+;     validate_found_entry:             3
 ;     wksp_buf_sec_hi:                  3
 ;     wksp_buf_sec_lo:                  3
 ;     wksp_buf_sec_mid:                 3
@@ -10945,6 +11018,7 @@ save pydis_start, pydis_end
 ;     mount_read_root_dir:              2
 ;     multi_sector_disc_command:        2
 ;     next_command_entry:               2
+;     not_found_error:                  2
 ;     not_found_error_raise:            2
 ;     osfind_handler:                   2
 ;     output_dir_entry_name:            2
@@ -11030,7 +11104,6 @@ save pydis_start, pydis_end
 ;     tube_start_xfer_sei:              2
 ;     user_via_acr:                     2
 ;     user_via_pcr:                     2
-;     validate_found_entry:             2
 ;     validate_fsm_checksums:           2
 ;     verify_dir_and_list:              2
 ;     verify_dir_integrity:             2
@@ -11072,7 +11145,6 @@ save pydis_start, pydis_end
 ;     advance_pattern_index:            1
 ;     advance_write_page:               1
 ;     allocate_new_buffer_slot:         1
-;     allocate_space_for_file:          1
 ;     append_channel_suffix_loop:       1
 ;     append_drive_sector_suffix:       1
 ;     append_sector_bytes_loop:         1
@@ -11084,6 +11156,7 @@ save pydis_start, pydis_end
 ;     brk_error_block_3:                1
 ;     brk_error_block_4:                1
 ;     buffer_sector_match:              1
+;     build_read_command:               1
 ;     c8054:                            1
 ;     c80e8:                            1
 ;     c810a:                            1
@@ -11097,7 +11170,6 @@ save pydis_start, pydis_end
 ;     c86f5:                            1
 ;     c86f8:                            1
 ;     c8824:                            1
-;     c8c0d:                            1
 ;     c8fb7:                            1
 ;     c8fb9:                            1
 ;     c8fc0:                            1
@@ -11300,7 +11372,6 @@ save pydis_start, pydis_end
 ;     clear_accumulators_loop:          1
 ;     clear_bcd_digits_loop:            1
 ;     clear_fsm_flag_after_load:        1
-;     clear_osfile_block_loop:          1
 ;     close_all_complete:               1
 ;     close_all_scan_loop:              1
 ;     close_and_update_dir:             1
@@ -11309,7 +11380,6 @@ save pydis_start, pydis_end
 ;     close_next_channel_loop:          1
 ;     close_single_channel:             1
 ;     compare_buffer_sector_loop:       1
-;     compare_entry_names_loop:         1
 ;     compare_entry_sector_loop:        1
 ;     compare_entry_sequence:           1
 ;     compare_entry_size:               1
@@ -11321,13 +11391,14 @@ save pydis_start, pydis_end
 ;     compare_with_next_entry_loop:     1
 ;     conditional_info_display:         1
 ;     copy_adjusted_bytes_loop:         1
-;     copy_alloc_sector_loop:           1
 ;     copy_allocated_sector_loop:       1
 ;     copy_alt_wksp_template_loop:      1
 ;     copy_at_string_loop:              1
+;     copy_block_load_addr_loop:        1
 ;     copy_boot_command_loop:           1
 ;     copy_brk_block_loop:              1
 ;     copy_byte_loop:                   1
+;     copy_cat_info_to_block:           1
 ;     copy_csd_name_loop:               1
 ;     copy_csd_sector_after_descent:    1
 ;     copy_csd_sector_loop:             1
@@ -11342,6 +11413,7 @@ save pydis_start, pydis_end
 ;     copy_disc_op_params_loop:         1
 ;     copy_disc_op_template:            1
 ;     copy_drive_info_loop:             1
+;     copy_entry_info_loop:             1
 ;     copy_entry_name_loop:             1
 ;     copy_entry_sector_loop:           1
 ;     copy_error_msg_loop:              1
@@ -11349,21 +11421,23 @@ save pydis_start, pydis_end
 ;     copy_exact_match_addr_loop:       1
 ;     copy_exec_addr_loop:              1
 ;     copy_ext_from_entry:              1
+;     copy_file_length_loop:            1
+;     copy_file_load_addr_loop:         1
+;     copy_info_to_block_loop:          1
 ;     copy_lib_name_loop:               1
 ;     copy_lib_sector_loop:             1
-;     copy_name_byte_loop:              1
 ;     copy_new_ptr_loop:                1
 ;     copy_prev_dir_name_loop:          1
 ;     copy_result_loop:                 1
 ;     copy_result_sector_loop:          1
 ;     copy_run_params_loop:             1
+;     copy_start_sector_loop:           1
 ;     copy_subdir_sector_loop:          1
 ;     copy_subdir_template_loop:        1
 ;     copy_template_loop:               1
 ;     copy_transfer_count_loop:         1
 ;     copy_tube_addr_loop:              1
 ;     count_partial_byte:               1
-;     create_new_dir_entry:             1
 ;     dabble_digit_loop:                1
 ;     default_workspace_data:           1
 ;     descend_into_subdir:              1
@@ -11413,8 +11487,6 @@ save pydis_start, pydis_end
 ;     l0d9b:                            1
 ;     l0d9c:                            1
 ;     l0d9e:                            1
-;     l8c20:                            1
-;     l8c21:                            1
 ;     l8dd5:                            1
 ;     l8f79:                            1
 ;     l8f82:                            1
@@ -11446,6 +11518,7 @@ save pydis_start, pydis_end
 ;     lffb7:                            1
 ;     lffb8:                            1
 ;     load_dir_and_list_entries:        1
+;     load_file_to_memory:              1
 ;     load_root_directory:              1
 ;     load_sector_check_result:         1
 ;     loop_c8fef:                       1
@@ -11509,7 +11582,6 @@ save pydis_start, pydis_end
 ;     next_partial_byte:                1
 ;     no_channels_on_drive:             1
 ;     no_match_cleanup_loop:            1
-;     not_found_error:                  1
 ;     not_open_for_update:              1
 ;     open_for_read_channel:            1
 ;     osargs:                           1
@@ -11555,11 +11627,13 @@ save pydis_start, pydis_end
 ;     print_newline_return:             1
 ;     print_used_space:                 1
 ;     propagate_borrow_loop:            1
+;     push_osfile_handler:              1
 ;     push_valid_drive:                 1
 ;     raise_bad_name_for_path:          1
 ;     raise_brk_error:                  1
 ;     read_256_via_hd:                  1
 ;     read_byte_from_tube:              1
+;     read_cat_info_found:              1
 ;     read_csd_name_handler:            1
 ;     read_dir_title_handler:           1
 ;     read_filenames_handler:           1
@@ -11616,6 +11690,7 @@ save pydis_start, pydis_end
 ;     return_eof_result:                1
 ;     return_eof_status:                1
 ;     return_found:                     1
+;     return_object_type:               1
 ;     return_scsi_result:               1
 ;     run_exec_or_spool:                1
 ;     run_set_exec_addr:                1
@@ -11633,7 +11708,6 @@ save pydis_start, pydis_end
 ;     scan_channel_buffers:             1
 ;     scan_channels_loop:               1
 ;     scan_component_chars_loop:        1
-;     scan_dir_entries_loop:            1
 ;     scan_drive_channels_loop:         1
 ;     scan_filename_loop:               1
 ;     scan_for_best_fit:                1
@@ -11649,8 +11723,6 @@ save pydis_start, pydis_end
 ;     scsi_start_command2:              1
 ;     scsi_wait_for_req_no_cli:         1
 ;     search_current_dir:               1
-;     search_dir_for_file:              1
-;     search_dir_with_wildcards:        1
 ;     search_for_dir_entry:             1
 ;     search_for_input_file:            1
 ;     search_lib_for_command:           1
@@ -11661,7 +11733,6 @@ save pydis_start, pydis_end
 ;     send_scsi_command_bytes:          1
 ;     send_zero_bytes_loop:             1
 ;     service_handler:                  1
-;     set_access_bits_loop:             1
 ;     set_buffer_dirty_and_flush:       1
 ;     set_buffer_flush_flag:            1
 ;     set_channel_and_dispatch:         1
@@ -11678,6 +11749,7 @@ save pydis_start, pydis_end
 ;     setup_tube_write_256:             1
 ;     shift_binary_bit:                 1
 ;     shift_drive_mask_loop:            1
+;     show_and_copy_cat_info:           1
 ;     shrink_list_after_exact:          1
 ;     skip_directory_entry:             1
 ;     skip_dot_in_path:                 1
@@ -11728,6 +11800,8 @@ save pydis_start, pydis_end
 ;     tbl_access_chars:                 1
 ;     tbl_forbidden_chars:              1
 ;     tbl_help_param_ptrs:              1
+;     tbl_osfile_dispatch_hi:           1
+;     tbl_osfile_dispatch_lo:           1
 ;     tbl_step_fcodes:                  1
 ;     try_star_position_loop:           1
 ;     tube_byte_transfer:               1
@@ -11736,6 +11810,7 @@ save pydis_start, pydis_end
 ;     tube_write_sector_loop:           1
 ;     update_control_block_addr_loop:   1
 ;     use_best_fit_entry:               1
+;     use_file_load_addr:               1
 ;     use_free_slot:                    1
 ;     user_via_ddrb:                    1
 ;     user_via_ifr:                     1
@@ -11776,7 +11851,6 @@ save pydis_start, pydis_end
 ;     wksp_tube_xfer_addr_2:            1
 ;     wksp_tube_xfer_addr_3:            1
 ;     write_byte_from_memory:           1
-;     write_dir_entry:                  1
 ;     write_scsi_data_byte:             1
 ;     write_sector_byte_loop:           1
 ;     write_tube_to_scsi:               1
@@ -11801,7 +11875,6 @@ save pydis_start, pydis_end
 ;     c877b
 ;     c8824
 ;     c8b17
-;     c8c0d
 ;     c8fb7
 ;     c8fb9
 ;     c8fc0
@@ -12108,8 +12181,6 @@ save pydis_start, pydis_end
 ;     l0d9c
 ;     l0d9d
 ;     l0d9e
-;     l8c20
-;     l8c21
 ;     l8dd5
 ;     l8f77
 ;     l8f79
@@ -12311,11 +12382,11 @@ save pydis_start, pydis_end
 
 ; Stats:
 ;     Total size (Code + Data) = 16384 bytes
-;     Code                     = 12530 bytes (76%)
-;     Data                     = 3854 bytes (24%)
+;     Code                     = 12568 bytes (77%)
+;     Data                     = 3816 bytes (23%)
 ;
-;     Number of instructions   = 5986
-;     Number of data bytes     = 2011 bytes
+;     Number of instructions   = 6004
+;     Number of data bytes     = 1973 bytes
 ;     Number of data words     = 0 bytes
 ;     Number of string bytes   = 1843 bytes
 ;     Number of strings        = 121
