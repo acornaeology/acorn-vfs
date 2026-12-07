@@ -3620,7 +3620,7 @@
       "addr": 657,
       "name": "mos_tv_interlace",
       "length": 1,
-      "group": "ram_workspace",
+      "group": "mos_workspace",
       "access": [
         "r"
       ],

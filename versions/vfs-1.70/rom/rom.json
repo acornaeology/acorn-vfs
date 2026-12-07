@@ -1,0 +1,31 @@
+{
+    "title": "Acorn VFS 1.70",
+    "size": 16384,
+    "md5": "80c76697f7148353aafb5a7292beeb06",
+    "sha256": "92d683612409312186d843bd9983f17091f492526a4bc3b8200a8fa0b2e54564",
+    "memory_map_groups": {
+        "zero_page": "Zero page used by VFS's pointer driver and *commands (&00–&03, &84–&90, &A8–&AF)",
+        "fs_workspace_temp": "Filing-system scratch space (&B0–&BF)",
+        "fs_workspace_persistent": "Filing-system workspace (&C0–&CF)",
+        "mos_zero_page": "MOS zero-page locations (&EF–&FF)",
+        "os_vectors": "MOS vector table (page 2)",
+        "mos_workspace": "MOS workspace read by VFS",
+        "ram_workspace": "VFS workspace (&0900–&093E, &0D92–&0D9E, &C200–&C3FF, &CE00–&CEFF)",
+        "rom_wksp_table": "Sideways-ROM private workspace table (&0DF0–&0DFF)",
+        "free_space_map": "Free space map image (&C000–&C1FF)",
+        "dir_buffer": "Directory buffer (&C400–&C8FF)",
+        "mmio": "Memory-mapped I/O"
+    },
+    "links": [
+        {
+            "label": "Disassembly source on GitHub",
+            "url": "https://github.com/acornaeology/acorn-vfs/blob/master/versions/vfs-1.70/output/vfs-1.70.asm",
+            "icon": "github"
+        },
+        {
+            "label": "VFS 1.70 EPROM image on Domesday86",
+            "url": "https://www.domesday86.com/wp-content/uploads/2017/01/VFS170-EPROM-Image.zip",
+            "icon": "chip"
+        }
+    ]
+}

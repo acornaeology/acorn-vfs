@@ -1,0 +1,74 @@
+{
+    "slug": "acorn-vfs",
+    "name": "Acorn VFS",
+    "description": "VFS (Videodisc Filing System) is the filing system of the BBC Master AIV (Advanced Interactive Video) system, best known as the platform for the BBC Domesday Project. It reads files from the data area of a LaserVision videodisc in a Philips VP415 player, attached through a SCSI host adapter on the Master's internal 1 MHz bus. VFS is derived from ADFS and keeps its directory and free space map formats, but it is read-only: the commands that would write to the disc are gone. In their place it adds *commands to control the player (frame search, play, still, step, audio and video overlay) by sending it F-codes, and a driver for a trackerball or mouse on the user port, which draws a pointer in MODEs 0-2 and reports its position through ADVAL.",
+    "glossary": "GLOSSARY.md",
+    "versions": ["1.70"],
+    "references": [
+        {
+            "label": "Domesday86: Acorn VFS ROM",
+            "url": "https://www.domesday86.com/?page_id=70",
+            "category": "source",
+            "icon": "ref",
+            "note": "Overview of the VFS ROM on the Domesday86 tribute and analysis site.",
+            "id": "domesday86-vfs"
+        },
+        {
+            "label": "Domesday86: Acorn SCSI Host Adapter",
+            "url": "https://www.domesday86.com/?page_id=64",
+            "category": "related",
+            "icon": "doc",
+            "note": "Schematics and description of the SCSI host adapter that connects the BBC Master to the VP415 player."
+        },
+        {
+            "label": "Domesday86: Philips VP415",
+            "url": "https://www.domesday86.com/?page_id=316",
+            "category": "related",
+            "icon": "doc",
+            "note": "Information about the Philips VP415 LaserVision player controlled by VFS."
+        },
+        {
+            "label": "Domesday86: BBC Master AIV",
+            "url": "https://www.domesday86.com/?page_id=67",
+            "category": "related",
+            "icon": "doc",
+            "note": "The Acorn BBC Master AIV hardware."
+        },
+        {
+            "label": "Domesday86: Marconi RB2 trackerball",
+            "url": "https://www.domesday86.com/?page_id=61",
+            "category": "related",
+            "icon": "doc",
+            "note": "The trackerball supplied with the AIV system, one of the pointing devices the VFS pointer driver supports."
+        },
+        {
+            "label": "BBC Master AIV VFS Cartridge User Instructions (PDF)",
+            "url": "https://www.domesday86.com/wp-content/uploads/2017/01/BBC-Master-AIV-VFS-Cartridge-User-Instructions.pdf",
+            "category": "source",
+            "icon": "doc",
+            "note": "User instructions for VFS, describing its *commands."
+        },
+        {
+            "label": "BBC Master AIV User Guide (PDF)",
+            "url": "https://www.domesday86.com/wp-content/uploads/2017/01/BBC-Master-AIV-User-Guide-1.pdf",
+            "category": "source",
+            "icon": "doc",
+            "note": "User guide for the AIV system, including the VFS commands and OSWORD calls."
+        },
+        {
+            "label": "Acorn ADFS annotated disassembly",
+            "url": "https://github.com/acornaeology/acorn-adfs",
+            "category": "related",
+            "icon": "github",
+            "note": "The acornaeology disassembly of ADFS 1.30, from which much of the VFS filing-system code and its annotation is derived."
+        },
+        {
+            "label": "tobylobster's BBC Micro MOS disassembly",
+            "url": "https://tobylobster.github.io/mos/",
+            "category": "source",
+            "icon": "ref",
+            "note": "A reference for the OSBYTE / OSWORD / OSFILE vector semantics and the zero-page and workspace names VFS relies on.",
+            "id": "mos"
+        }
+    ]
+}

@@ -350,7 +350,7 @@ d.label(0x0900, 'ptr_bound_x', length=2, group='ram_workspace', access='rw', des
 d.label(0x0902, 'ptr_bound_y', length=2, group='ram_workspace', access='rw', description='Pointer Y boundary set by *TMAX, read by ADVAL(6). The pointer changes shape when ptr_y reaches it.')
 d.label(0x0000, 'zp_osargs_value', length=4, group='zero_page', access='rw', description='Base for the four-byte OSARGS value at zero page X.')
 d.label(0x00FC, 'zp_irq_a_save', length=1, group='mos_zero_page', access='r', description='The MOS copy of A on entry to the interrupt handler.')
-d.label(0x0291, 'mos_tv_interlace', length=1, group='ram_workspace', access='r', description='MOS *TV interlace setting: 0 for interlace on.')
+d.label(0x0291, 'mos_tv_interlace', length=1, group='mos_workspace', access='r', description='MOS *TV interlace setting: 0 for interlace on.')
 d.comment(0x8003, 'Service entry', align=Align.INLINE)
 d.format_hint(0x8034, FormatHint.HEX)
 d.format_hint(0x8049, FormatHint.HEX)
