@@ -962,7 +962,7 @@ cpu 1
 ; &80f0 referenced 1 time by &80eb
 .send_next_cmd_byte
     jsr scsi_send_byte_a                                              ; 80f0: 20 f7 82     ..      ; Send command byte to target
-    jsr sub_c82ea                                                     ; 80f3: 20 ea 82     ..      ; Wait for SCSI REQ signal
+    jsr scsi_wait_for_req                                             ; 80f3: 20 ea 82     ..      ; Wait for SCSI REQ signal
     bpl check_256_byte_transfer                                       ; 80f6: 10 05       ..       ; Status phase? Done sending command
     bvs check_256_byte_transfer                                       ; 80f8: 70 03       p.       ; Message phase? Done sending command
     iny                                                               ; 80fa: c8          .        ; Next command byte
@@ -977,7 +977,7 @@ cpu 1
     jmp hd_data_transfer_256                                          ; 8107: 4c 86 81    L..   
 ; &810a referenced 1 time by &8105
 .c810a
-    jsr sub_c82ea                                                     ; 810a: 20 ea 82     ..      ; Wait for data phase
+    jsr scsi_wait_for_req                                             ; 810a: 20 ea 82     ..      ; Wait for data phase
     clc                                                               ; 810d: 18          .        ; C=0: write direction
     bvc start_byte_transfer                                           ; 810e: 50 01       P.       ; I/O bit clear? Writing
     sec                                                               ; 8110: 38          8        ; C=1: read direction
@@ -995,7 +995,7 @@ cpu 1
     plp                                                               ; 8122: 28          (        ; Restore processor flags
 ; &8123 referenced 5 times by &8115, &813d, &8141, &814e, &8156
 .wait_data_phase
-    jsr sub_c82ea                                                     ; 8123: 20 ea 82     ..      ; Wait for SCSI REQ
+    jsr scsi_wait_for_req                                             ; 8123: 20 ea 82     ..      ; Wait for SCSI REQ
     bmi command_done                                                  ; 8126: 30 30       00       ; Status phase, transfer done
     bit zp_vfs_flags                                                  ; 8128: 24 cd       $.       ; Tube in use?
     bvs read_scsi_via_tube                                            ; 812a: 70 18       p.       ; Yes, use Tube path
@@ -1041,9 +1041,9 @@ cpu 1
     jsr release_tube                                                  ; 8158: 20 3f 80     ?.      ; Release Tube and restore ACCCON
 ; &815b referenced 1 time by &816a
 .wait_status_phase
-    jsr sub_c82ea                                                     ; 815b: 20 ea 82     ..      ; Wait for SCSI REQ (status phase)
+    jsr scsi_wait_for_req                                             ; 815b: 20 ea 82     ..      ; Wait for SCSI REQ (status phase)
     lda scsi_data                                                     ; 815e: ad 80 fe    ...      ; Read a status-phase byte
-    jsr sub_c82ea                                                     ; 8161: 20 ea 82     ..      ; Wait for the next REQ
+    jsr scsi_wait_for_req                                             ; 8161: 20 ea 82     ..      ; Wait for the next REQ
     tay                                                               ; 8164: a8          .        ; Keep the status byte in Y
     jsr scsi_get_status                                               ; 8165: 20 74 80     t.      ; Read the bus phase lines
     and #1                                                            ; 8168: 29 01       ).       ; Bit 0: MSG
@@ -1079,7 +1079,7 @@ cpu 1
     bvs setup_tube_write_256                                          ; 818a: 70 43       pC       ; Yes: transfer through Tube register 3
 ; &818c referenced 2 times by &819f, &81ae
 .wait_req_and_transfer
-    jsr sub_c82ea                                                     ; 818c: 20 ea 82     ..      ; Wait for REQ
+    jsr scsi_wait_for_req                                             ; 818c: 20 ea 82     ..      ; Wait for REQ
     bmi command_done                                                  ; 818f: 30 c7       0.       ; Status phase: transfer over
     bvs read_sector_byte_loop                                         ; 8191: 70 0e       p.       ; I/O set: target is sending, read
 ; &8193 referenced 1 time by &819b
@@ -1093,7 +1093,7 @@ cpu 1
     bra wait_req_and_transfer                                         ; 819f: 80 eb       ..       ; Back for the next sector or status
 ; &81a1 referenced 2 times by &8191, &81aa
 .read_sector_byte_loop
-    jsr sub_c82ea                                                     ; 81a1: 20 ea 82     ..      ; Wait for REQ before each byte
+    jsr scsi_wait_for_req                                             ; 81a1: 20 ea 82     ..      ; Wait for REQ before each byte
     lda scsi_data                                                     ; 81a4: ad 80 fe    ...      ; Read byte from the target
     sta (zp_mem_ptr_lo),y                                             ; 81a7: 91 b2       ..       ; Store in memory
     iny                                                               ; 81a9: c8          .        ; Next byte
@@ -1148,7 +1148,7 @@ cpu 1
     ldy #&c2                                                          ; 81d1: a0 c2       ..       ; Y=&C2: Tube workspace page
 ; &81d3 referenced 2 times by &81f2, &820a
 .wait_tube_data_phase
-    jsr sub_c82ea                                                     ; 81d3: 20 ea 82     ..      ; Wait for SCSI REQ
+    jsr scsi_wait_for_req                                             ; 81d3: 20 ea 82     ..      ; Wait for SCSI REQ
     bpl set_tube_write_direction                                      ; 81d6: 10 03       ..       ; Data phase?
     jmp command_done                                                  ; 81d8: 4c 58 81    LX.      ; No, status phase - done
 ; &81db referenced 1 time by &81d6
@@ -1174,7 +1174,7 @@ cpu 1
     jsr tube_start_xfer_sei                                           ; 81f7: 20 c2 81     ..      ; Start Tube transfer with SEI
 ; &81fa referenced 1 time by &8204
 .tube_read_sector_loop
-    jsr sub_c82ea                                                     ; 81fa: 20 ea 82     ..      ; Wait for REQ before each byte
+    jsr scsi_wait_for_req                                             ; 81fa: 20 ea 82     ..      ; Wait for REQ before each byte
     lda scsi_data                                                     ; 81fd: ad 80 fe    ...      ; Read byte from the target
     sta tube_data_register_3                                          ; 8200: 8d e5 fe    ...      ; Pass it to the second processor
     iny                                                               ; 8203: c8          .        ; Next byte
@@ -1209,7 +1209,7 @@ cpu 1
     bpl send_zero_bytes_loop                                          ; 8222: 10 fa       ..       ; Loop for 3 bytes
 ; &8224 referenced 1 time by &822e
 .receive_sense_data_loop
-    jsr sub_c82ea                                                     ; 8224: 20 ea 82     ..      ; Receive sense data bytes
+    jsr scsi_wait_for_req                                             ; 8224: 20 ea 82     ..      ; Receive sense data bytes
     lda scsi_data                                                     ; 8227: ad 80 fe    ...      ; Read sense data from SCSI bus
     sta wksp_err_sector,x                                             ; 822a: 9d d0 c2    ...      ; Store in error workspace
     dex                                                               ; 822d: ca          .        ; Next byte
@@ -1222,10 +1222,10 @@ cpu 1
     sta wksp_err_sector_hi                                            ; 823c: 8d d2 c2    ...      ; Store back
 ; &823f referenced 1 time by &8235
 .read_sense_status
-    jsr sub_c82ea                                                     ; 823f: 20 ea 82     ..      ; Wait for status phase
+    jsr scsi_wait_for_req                                             ; 823f: 20 ea 82     ..      ; Wait for status phase
     ldx wksp_err_code                                                 ; 8242: ae d3 c2    ...      ; Get error code from workspace
     lda scsi_data                                                     ; 8245: ad 80 fe    ...      ; Read status byte
-    jsr sub_c82ea                                                     ; 8248: 20 ea 82     ..      ; Wait for message phase
+    jsr scsi_wait_for_req                                             ; 8248: 20 ea 82     ..      ; Wait for message phase
     ldy scsi_data                                                     ; 824b: ac 80 fe    ...      ; Read message byte
     bne unrecoverable_scsi_error                                      ; 824e: d0 08       ..       ; Message byte non-zero? Error
     and #2                                                            ; 8250: 29 02       ).       ; Check status error bit
@@ -1263,7 +1263,7 @@ cpu 1
 .restore_drive_after_op
     lda wksp_saved_drive                                              ; 8267: ad 2f c2    ./.      ; Restore saved drive number
     sta wksp_current_drive                                            ; 826a: 8d 17 c3    ...      ; Set current drive
-    jmp bad_parms_error                                               ; 826d: 4c e8 89    L..      ; Restore drive and raise error
+    jmp not_found_error_raise                                         ; 826d: 4c e8 89    L..      ; Restore drive and raise error
 ; ***************************************************************************************
 ; Generate a BRK error
 ;
@@ -1344,23 +1344,25 @@ cpu 1
     bit zp_vfs_flags                                                  ; 82e5: 24 cd       $.       ; Bit 0 set (ensuring)?
     bne wait_ensuring                                                 ; 82e7: d0 f7       ..       ; Yes, keep waiting
     rts                                                               ; 82e9: 60          `        ; Return
-; &82ea referenced 17 times by &80f3, &810a, &8123, &815b, &8161, &818c, &81a1, &81d3, &81fa, &8224, &823f, &8248, &82f7, &89a0, &89a5, &9e00, &9e07
-.sub_c82ea
-    cli                                                               ; 82ea: 58          X     
 ; ***************************************************************************************
-; Wait for SCSI REQ signal
+; Wait for SCSI REQ
 ;
-; Poll the SCSI status register until the REQ bit is asserted, indicating the target is
-; ready for the next bus phase. Preserves A; N and V flags reflect SCSI bus phase.
+; Enable interrupts, then poll the status register until the target asserts REQ, showing
+; that it is ready for the next byte of the current bus phase. On return BIT has copied
+; the phase bits of the status into the flags: N is C/D (set for command, status and
+; message phases) and V is I/O (set when the target is sending to the host).
 ;
 ; On Exit:
 ;     A: preserved
 ;     X: preserved
 ;     Y: preserved
-;     N: C/D bit from SCSI status (set = command phase)
-;     V: MSG bit from SCSI status (set = message phase)
-; &82eb referenced 1 time by &9d1c
+;     N: C/D: set in command, status or message phase
+;     V: I/O: set when the target is sending
+; &82ea referenced 17 times by &80f3, &810a, &8123, &815b, &8161, &818c, &81a1, &81d3, &81fa, &8224, &823f, &8248, &82f7, &89a0, &89a5, &9e00, &9e07
 .scsi_wait_for_req
+    cli                                                               ; 82ea: 58          X     
+; &82eb referenced 1 time by &9d1c
+.scsi_wait_for_req_no_cli
     pha                                                               ; 82eb: 48          H        ; Save A on stack
 ; &82ec referenced 1 time by &82f1
 .poll_req_loop
@@ -1368,7 +1370,7 @@ cpu 1
     and #&20 ; ' '                                                    ; 82ef: 29 20       )        ; Check REQ bit (bit 5)
     beq poll_req_loop                                                 ; 82f1: f0 f9       ..       ; Loop until REQ asserted
     pla                                                               ; 82f3: 68          h        ; Restore A
-    bit zp_scsi_status                                                ; 82f4: 24 cc       $.       ; Test C/D and MSG bits via BIT
+    bit zp_scsi_status                                                ; 82f4: 24 cc       $.       ; N=C/D, V=I/O from the status
     rts                                                               ; 82f6: 60          `        ; Return
 ; ***************************************************************************************
 ; Send byte A on SCSI bus after REQ
@@ -1380,17 +1382,17 @@ cpu 1
 ;     A: byte to send on SCSI bus
 ; &82f7 referenced 7 times by &80da, &80f0, &8213, &821b, &821e, &82dc, &8987
 .scsi_send_byte_a
-    jsr sub_c82ea                                                     ; 82f7: 20 ea 82     ..      ; Wait for SCSI REQ
-    bvs write_scsi_data_byte                                          ; 82fa: 70 08       p.       ; MSG phase? Abort command
+    jsr scsi_wait_for_req                                             ; 82f7: 20 ea 82     ..      ; Wait for SCSI REQ
+    bvs write_scsi_data_byte                                          ; 82fa: 70 08       p.       ; Target sending (I/O set): command phase over
     eor #&ff                                                          ; 82fc: 49 ff       I.    
     sta scsi_data                                                     ; 82fe: 8d 80 fe    ...      ; Write data byte to SCSI bus
     lda #0                                                            ; 8301: a9 00       ..       ; A=0: success
     rts                                                               ; 8303: 60          `        ; Return (byte sent OK)
 ; &8304 referenced 1 time by &82fa
 .write_scsi_data_byte
-    pla                                                               ; 8304: 68          h        ; Pop 2 return addresses from stack
-    pla                                                               ; 8305: 68          h        ; Pop one return address
-    jmp command_done                                                  ; 8306: 4c 58 81    LX.      ; Jump to status/message phase handler
+    pla                                                               ; 8304: 68          h        ; Discard scsi_send_byte_a's return
+    pla                                                               ; 8305: 68          h        ; and its caller's
+    jmp command_done                                                  ; 8306: 4c 58 81    LX.      ; Finish with the status and message phases
 ; ***************************************************************************************
 ; Generate disc error with state recovery
 ;
@@ -1521,12 +1523,12 @@ cpu 1
     jsr osbyte_y_ff_x_00                                              ; 83b7: 20 83 84     ..      ; Read the *EXEC file handle (and *SPOOL in Y)
     cpx wksp_cur_channel                                              ; 83ba: ec d5 c2    ...      ; Is EXEC on this channel?
     php                                                               ; 83bd: 08          .        ; Save flags for comparison result
-    ldx #&7c ; '|'                                                    ; 83be: a2 7c       .|       ; X=&7C: "E." string at &847C
+    ldx #<(str_exec_abbrev)                                           ; 83be: a2 7c       .|       ; X=&7C: "E." string at &847C
     plp                                                               ; 83c0: 28          (        ; Restore flags
     beq close_exec_or_spool                                           ; 83c1: f0 07       ..       ; Yes, close EXEC file
     cpy wksp_cur_channel                                              ; 83c3: cc d5 c2    ...      ; Is SPOOL on this channel?
     bne c83cd                                                         ; 83c6: d0 05       ..       ; No, skip
-    ldx #&7f                                                          ; 83c8: a2 7f       ..       ; X=&7F: "SP." string at &847F
+    ldx #<(str_spool_abbrev)                                          ; 83c8: a2 7f       ..       ; X=&7F: "SP." string at &847F
 ; &83ca referenced 1 time by &83c1
 .close_exec_or_spool
     jsr oscli_at_x                                                    ; 83ca: 20 92 84     ..      ; Execute close via OSCLI
@@ -1551,10 +1553,10 @@ cpu 1
     jsr osbyte_y_ff_x_00                                              ; 83e9: 20 83 84     ..      ; X=EXEC handle, Y=SPOOL handle
     phy                                                               ; 83ec: 5a          Z        ; Save SPOOL handle
     txa                                                               ; 83ed: 8a          .        ; EXEC handle to A
-    ldx #&7c ; '|'                                                    ; 83ee: a2 7c       .|       ; X=&7C: "E." string
+    ldx #<(str_exec_abbrev)                                           ; 83ee: a2 7c       .|       ; X=&7C: "E." string
     jsr close_if_vfs_handle                                           ; 83f0: 20 8a 84     ..      ; Stop *EXEC if it uses a VFS handle
     pla                                                               ; 83f3: 68          h        ; SPOOL handle to A
-    ldx #&7f                                                          ; 83f4: a2 7f       ..       ; X=&7F: "SP." string
+    ldx #<(str_spool_abbrev)                                          ; 83f4: a2 7f       ..       ; X=&7F: "SP." string
     jsr close_if_vfs_handle                                           ; 83f6: 20 8a 84     ..      ; Stop *SPOOL if it uses a VFS handle
     jsr invalidate_fsm_and_dir                                        ; 83f9: 20 59 84     Y.      ; Invalidate FSM/dir after disc error
 ; &83fc referenced 1 time by &83e6
@@ -1766,7 +1768,7 @@ cpu 1
 ;     Y: corrupted
 ; &8492 referenced 1 time by &83ca
 .oscli_at_x
-    ldy #&84                                                          ; 8492: a0 84       ..       ; Y=&84: command string is in this page
+    ldy #>(str_exec_abbrev)                                           ; 8492: a0 84       ..       ; Y=&84: command string is in this page
     jmp oscli                                                         ; 8494: 4c f7 ff    L..      ; Run it and return
 .str_yes
     equb &0d                                                          ; 8497: 0d          .        ; Reversed "YES" + CR
@@ -2360,8 +2362,8 @@ cpu 1
 .c86f8
     lda #&10                                                          ; 86f8: a9 10       ..       ; Bit 4: FSM inconsistent while loading
     tsb zp_vfs_flags                                                  ; 86fa: 04 cd       ..       ; Mark the FSM as being loaded
-    ldx #&7c ; '|'                                                    ; 86fc: a2 7c       .|       ; X=&7C: FSM read control block low
-    ldy #&86                                                          ; 86fe: a0 86       ..       ; Y=&86: control block high
+    ldx #<(disc_op_tpl_read_fsm)                                      ; 86fc: a2 7c       .|       ; X=&7C: FSM read control block low
+    ldy #>(disc_op_tpl_read_fsm)                                      ; 86fe: a0 86       ..       ; Y=&86: control block high
     jsr exec_disc_command                                             ; 8700: 20 61 82     a.      ; Read sectors 0-1 into the FSM buffers
     lda #&10                                                          ; 8703: a9 10       ..       ; Bit 4: FSM inconsistent
     trb zp_vfs_flags                                                  ; 8705: 14 cd       ..       ; FSM loaded: clear the flag
@@ -2376,8 +2378,8 @@ cpu 1
     bpl copy_csd_to_root_loop                                         ; 8715: 10 f7       ..       ; Loop for 3 bytes
 ; &8717 referenced 1 time by &870a
 .load_root_directory
-    ldy #&86                                                          ; 8717: a0 86       ..       ; Load root directory (sector 2)
-    ldx #&87                                                          ; 8719: a2 87       ..       ; X=&17: directory read block offset
+    ldy #>(disc_op_tpl_read_dir)                                      ; 8717: a0 86       ..       ; Y=&86: root directory read block high
+    ldx #<(disc_op_tpl_read_dir)                                      ; 8719: a2 87       ..       ; X=&87: block low
     jsr exec_disc_command                                             ; 871b: 20 61 82     a.      ; Read directory from disc
     lda #2                                                            ; 871e: a9 02       ..       ; Set root sector = 2
     sta wksp_csd_sector_lo                                            ; 8720: 8d 14 c3    ...      ; Store root sector low
@@ -2414,9 +2416,9 @@ cpu 1
     sta wksp_object_name                                              ; 875d: 8d 62 c2    .b.      ; Store '$' as object name
     lda #&0d                                                          ; 8760: a9 0d       ..       ; CR padding
     sta wksp_object_name_1                                            ; 8762: 8d 63 c2    .c.      ; Store CR after name
-    lda #&82                                                          ; 8765: a9 82       ..       ; Point to dummy dir entry at &8E82
+    lda #<(dummy_root_dir_entry)                                      ; 8765: a9 82       ..       ; Point (&B6) at the dummy '$' entry
     sta zp_entry_ptr_lo                                               ; 8767: 85 b6       ..       ; Store pointer low
-    lda #&8e                                                          ; 8769: a9 8e       ..       ; Pointer high = &94
+    lda #>(dummy_root_dir_entry)                                      ; 8769: a9 8e       ..       ; Pointer high byte
     sta zp_entry_ptr_hi                                               ; 876b: 85 b7       ..       ; Store pointer high
     lda #2                                                            ; 876d: a9 02       ..       ; A=2: root sector number
     sta wksp_search_flag                                              ; 876f: 8d c0 c2    ...      ; Store as found sector
@@ -2511,7 +2513,7 @@ cpu 1
 ; &87d8 referenced 1 time by &87d4
 .check_alt_workspace_set
     lda wksp_alt_sector_hi                                            ; 87d8: ad 2e c2    ...      ; Check if alt workspace is set
-    inc a                                                             ; 87db: 1a          .     
+    inc a                                                             ; 87db: 1a          .        ; &FF+1=0: no alternative directory
     bne copy_disc_op_for_subdir                                       ; 87dc: d0 0b       ..       ; Set: skip CSD copy
     ldy #2                                                            ; 87de: a0 02       ..       ; Y=2: copy CSD sector
 ; &87e0 referenced 1 time by &87e7
@@ -2573,16 +2575,16 @@ cpu 1
     cmp #&ff                                                          ; 8811: c9 ff       ..       ; Saved drive = &FF (not changed)?
     beq c8824                                                         ; 8813: f0 0f       ..       ; Not changed: skip drive restore
     sta wksp_current_drive                                            ; 8815: 8d 17 c3    ...      ; Restore original drive
-    ldx #&ff                                                          ; 8818: a2 ff       ..    
+    ldx #&ff                                                          ; 8818: a2 ff       ..       ; X=&FF: mark the drive as not saved
     stx wksp_saved_drive                                              ; 881a: 8e 2f c2    ./.   
-    ldx #&7c ; '|'                                                    ; 881d: a2 7c       .|    
-    ldy #&86                                                          ; 881f: a0 86       ..    
-    jsr exec_disc_command                                             ; 8821: 20 61 82     a.   
+    ldx #<(disc_op_tpl_read_fsm)                                      ; 881d: a2 7c       .|       ; Reload the FSM for the restored drive
+    ldy #>(disc_op_tpl_read_fsm)                                      ; 881f: a0 86       ..       ; (control block disc_op_tpl_read_fsm)
+    jsr exec_disc_command                                             ; 8821: 20 61 82     a.      ; Read sectors 0-1 into the FSM buffers
 ; &8824 referenced 1 time by &8813
 .c8824
-    ldx wksp_alt_sector_hi                                            ; 8824: ae 2e c2    ...   
-    cpx #&ff                                                          ; 8827: e0 ff       ..    
-    beq save_workspace_checksum                                       ; 8829: f0 2b       .+    
+    ldx wksp_alt_sector_hi                                            ; 8824: ae 2e c2    ...      ; Is an alternative directory pending?
+    cpx #&ff                                                          ; 8827: e0 ff       ..       ; &FF: none
+    beq save_workspace_checksum                                       ; 8829: f0 2b       .+       ; None: just save the workspace
     ldy #&0a                                                          ; 882b: a0 0a       ..       ; Y=&0A: copy 11-byte template
 ; &882d referenced 1 time by &8834
 .copy_alt_wksp_template_loop
@@ -2645,7 +2647,7 @@ cpu 1
 ; &887e referenced 2 times by &8876, &94c9
 .check_disc_command_type
     lda wksp_disc_op_command                                          ; 887e: ad 1a c2    ...      ; Get disc op command
-    and #&1f                                                          ; 8881: 29 1f       ).    
+    and #&1f                                                          ; 8881: 29 1f       ).       ; Ignore the LUN bits: command number only
     cmp #8                                                            ; 8883: c9 08       ..       ; Command 8 (read)?
     beq exec_disc_transfer_batched                                    ; 8885: f0 17       ..       ; Yes: check sector count
     lda wksp_disc_op_transfer_len                                     ; 8887: ad 20 c2    . .      ; Get partial transfer count
@@ -2665,7 +2667,7 @@ cpu 1
 ; &889e referenced 4 times by &8885, &888a, &8894, &8899
 .exec_disc_transfer_batched
     ldx #&15                                                          ; 889e: a2 15       ..       ; X=&15: disc op block offset
-    ldy #&c2                                                          ; 88a0: a0 c2       ..       ; Y=&10: disc op block page
+    ldy #&c2                                                          ; 88a0: a0 c2       ..       ; Y=&C2: disc op block page
     lda #&ff                                                          ; 88a2: a9 ff       ..       ; Set sector count to &FF (max)
     sta wksp_disc_op_sector_count                                     ; 88a4: 8d 1e c2    ...      ; Store max sector count
 ; &88a7 referenced 2 times by &88e3, &88f0
@@ -2706,7 +2708,7 @@ cpu 1
 ; &88ed referenced 1 time by &88e8
 .exec_partial_sector_op
     dec wksp_disc_op_xfer_len_2                                       ; 88ed: ce 22 c2    .".      ; Decrement mid byte
-    bra single_sector_read                                            ; 88f0: 80 b5       ..    
+    bra single_sector_read                                            ; 88f0: 80 b5       ..       ; Go round for the next batch
 ; &88f2 referenced 1 time by &88ad
 .partial_sector_complete
     lda wksp_disc_op_xfer_len_1                                       ; 88f2: ad 21 c2    .!.      ; Get remaining sector count
@@ -2744,94 +2746,108 @@ cpu 1
     inc wksp_disc_op_mem_addr_3                                       ; 892d: ee 19 c2    ...      ; Wrap: increment highest
 ; &8930 referenced 2 times by &8926, &892b
 .copy_sector_to_transfer
-    jsr wait_ensuring                                                 ; 8930: 20 e0 82     ..   
-    jsr sub_c8938                                                     ; 8933: 20 38 89     8.   
-    beq return_13                                                     ; 8936: f0 cc       ..    
+    jsr wait_ensuring                                                 ; 8930: 20 e0 82     ..      ; Wait for any ensure to finish
+    jsr read_partial_sector                                           ; 8933: 20 38 89     8.      ; Read the final partial sector
+    beq return_13                                                     ; 8936: f0 cc       ..       ; Success (Z set): return
+; ***************************************************************************************
+; Read part of one sector
+;
+; Read a single sector through the data phase but keep only its first N bytes: the
+; remainder of the 256 are read from the bus and discarded. Used to finish a transfer
+; whose length is not a whole number of sectors. The control block at &C215 supplies the
+; drive, sector and transfer address, with the number of bytes wanted in its sector count
+; field; that field is set to 1 before the command is sent. Data goes to the Tube
+; (register 3) when the transfer address is in the second processor, otherwise to I/O
+; processor memory through (zp_mem_ptr), with ACCCON set for the target.
+;
+; On Exit:
+;     A: SCSI result (0 for success)
+;     X: corrupted
+;     Y: corrupted
 ; &8938 referenced 1 time by &8933
-.sub_c8938
-    ldx #&15                                                          ; 8938: a2 15       ..    
-    ldy #&c2                                                          ; 893a: a0 c2       ..    
-    stx zp_ctrl_blk_lo                                                ; 893c: 86 b0       ..    
+.read_partial_sector
+    ldx #&15                                                          ; 8938: a2 15       ..       ; X=&15: control block at &C215
+    ldy #&c2                                                          ; 893a: a0 c2       ..       ; Y=&C2
+    stx zp_ctrl_blk_lo                                                ; 893c: 86 b0       ..       ; Point (zp_ctrl_blk) at the block
     sty zp_ctrl_blk_hi                                                ; 893e: 84 b1       ..    
-    ldx wksp_disc_op_mem_addr_3                                       ; 8940: ae 19 c2    ...   
+    ldx wksp_disc_op_mem_addr_3                                       ; 8940: ae 19 c2    ...      ; Transfer address bytes 3 and 2
     lda wksp_disc_op_mem_addr_2                                       ; 8943: ad 18 c2    ...   
-    jsr set_acccon_for_transfer                                       ; 8946: 20 58 80     X.   
-    lda wksp_current_drive                                            ; 8949: ad 17 c3    ...   
-    inc a                                                             ; 894c: 1a          .     
-    beq c8950                                                         ; 894d: f0 01       ..    
-    dec a                                                             ; 894f: 3a          :     
+    jsr set_acccon_for_transfer                                       ; 8946: 20 58 80     X.      ; Set ACCCON for an I/O-processor target
+    lda wksp_current_drive                                            ; 8949: ad 17 c3    ...      ; Current drive
+    inc a                                                             ; 894c: 1a          .        ; &FF (none selected)?
+    beq merge_drive_into_sector                                       ; 894d: f0 01       ..       ; Yes: use drive 0 (A=0)
+    dec a                                                             ; 894f: 3a          :        ; No: drive in bits 5-7
 ; &8950 referenced 1 time by &894d
-.c8950
-    ora wksp_disc_op_sector                                           ; 8950: 0d 1b c2    ...   
-    sta wksp_disc_op_sector                                           ; 8953: 8d 1b c2    ...   
-    sta wksp_current_drive_hi                                         ; 8956: 8d 33 c3    .3.   
-    lda wksp_current_drive_hi                                         ; 8959: ad 33 c3    .3.   
-    jsr scsi_start_command                                            ; 895c: 20 87 80     ..      ; Select SCSI target
+.merge_drive_into_sector
+    ora wksp_disc_op_sector                                           ; 8950: 0d 1b c2    ...      ; Merge the drive into the sector high byte
+    sta wksp_disc_op_sector                                           ; 8953: 8d 1b c2    ...      ; Store in the command block
+    sta wksp_current_drive_hi                                         ; 8956: 8d 33 c3    .3.      ; Remember as the drive in use
+    lda wksp_current_drive_hi                                         ; 8959: ad 33 c3    .3.      ; Drive and LUN byte for selection
+    jsr scsi_start_command                                            ; 895c: 20 87 80     ..      ; Select the player and start the command
     lda wksp_disc_op_mem_addr                                         ; 895f: ad 16 c2    ...      ; Get transfer address low from blk
     sta zp_mem_ptr_lo                                                 ; 8962: 85 b2       ..       ; Store in (&B2)
     lda wksp_disc_op_mem_addr_1                                       ; 8964: ad 17 c2    ...      ; Get transfer address mid
     sta zp_mem_ptr_hi                                                 ; 8967: 85 b3       ..       ; Store in (&B3)
     lda wksp_disc_op_mem_addr_2                                       ; 8969: ad 18 c2    ...      ; Get transfer address high
     cmp #&fe                                                          ; 896c: c9 fe       ..       ; Address >= &FE00?
-    bcc c8976                                                         ; 896e: 90 06       ..       ; Below: might need Tube claim
+    bcc claim_tube_for_transfer                                       ; 896e: 90 06       ..       ; Below: might need Tube claim
     lda wksp_disc_op_mem_addr_3                                       ; 8970: ad 19 c2    ...      ; Get next address byte
     inc a                                                             ; 8973: 1a          .     
-    beq c8979                                                         ; 8974: f0 03       ..    
+    beq send_partial_read_command                                     ; 8974: f0 03       ..    
 ; &8976 referenced 1 time by &896e
-.c8976
+.claim_tube_for_transfer
     jsr claim_tube                                                    ; 8976: 20 25 80     %.   
 ; &8979 referenced 1 time by &8974
-.c8979
+.send_partial_read_command
     lda wksp_disc_op_sector_count                                     ; 8979: ad 1e c2    ...   
-    tax                                                               ; 897c: aa          .     
-    lda #1                                                            ; 897d: a9 01       ..       ; SCSI read command = 8
+    tax                                                               ; 897c: aa          .        ; X=number of bytes wanted
+    lda #1                                                            ; 897d: a9 01       ..       ; Count field = 1: read one sector
     sta wksp_disc_op_sector_count                                     ; 897f: 8d 1e c2    ...      ; Store command byte
-    ldy #0                                                            ; 8982: a0 00       ..       ; Y=0: start of 6-byte command
+    ldy #0                                                            ; 8982: a0 00       ..       ; Y=0: send the 6-byte command
 ; &8984 referenced 1 time by &898d
-.copy_partial_sector_loop
+.send_partial_cmd_loop
     lda wksp_disc_op_command,y                                        ; 8984: b9 1a c2    ...      ; Get SCSI command byte
-    jsr scsi_send_byte_a                                              ; 8987: 20 f7 82     ..   
+    jsr scsi_send_byte_a                                              ; 8987: 20 f7 82     ..      ; Send command byte
     iny                                                               ; 898a: c8          .        ; Next command byte
     cpy #6                                                            ; 898b: c0 06       ..       ; Sent all 6 bytes?
-    bne copy_partial_sector_loop                                      ; 898d: d0 f5       ..       ; No, send next
+    bne send_partial_cmd_loop                                         ; 898d: d0 f5       ..       ; No, send next
     bit zp_vfs_flags                                                  ; 898f: 24 cd       $.       ; Tube in use?
-    bvc c899e                                                         ; 8991: 50 0b       P.       ; No Tube: skip Tube transfer setup
-    phx                                                               ; 8993: da          .     
-    ldx #&27                                                          ; 8994: a2 27       .'    
+    bvc wait_for_data_phase                                           ; 8991: 50 0b       P.       ; No Tube: skip Tube transfer setup
+    phx                                                               ; 8993: da          .        ; Save the byte count
+    ldx #&27                                                          ; 8994: a2 27       .'       ; X,Y=&C227: Tube transfer address
     ldy #&c2                                                          ; 8996: a0 c2       ..    
-    lda #1                                                            ; 8998: a9 01       ..    
-    jsr tube_entry                                                    ; 899a: 20 06 04     ..   
-    plx                                                               ; 899d: fa          .     
+    lda #1                                                            ; 8998: a9 01       ..       ; A=1: Tube transfer, initiator to host
+    jsr tube_entry                                                    ; 899a: 20 06 04     ..      ; Start the Tube transfer
+    plx                                                               ; 899d: fa          .        ; Restore the byte count
 ; &899e referenced 1 time by &8991
-.c899e
-    ldy #0                                                            ; 899e: a0 00       ..    
-    jsr sub_c82ea                                                     ; 89a0: 20 ea 82     ..   
-    bmi execute_partial_disc_op                                       ; 89a3: 30 1c       0.    
+.wait_for_data_phase
+    ldy #0                                                            ; 899e: a0 00       ..       ; Y=0: index into the sector
+    jsr scsi_wait_for_req                                             ; 89a0: 20 ea 82     ..      ; Wait for REQ: first data byte
+    bmi partial_read_done                                             ; 89a3: 30 1c       0.       ; C/D set: no data phase, go to status
 ; &89a5 referenced 1 time by &89bf
-.loop_c89a5
-    jsr sub_c82ea                                                     ; 89a5: 20 ea 82     ..   
-.copy_write_data_loop
-    lda scsi_data                                                     ; 89a8: ad 80 fe    ...      ; Read byte from SCSI data bus
-    cpx #0                                                            ; 89ab: e0 00       ..       ; Byte count exhausted?
-    beq partial_read_from_disc                                        ; 89ad: f0 0f       ..       ; Yes: discard remaining bytes
+.partial_read_byte_loop
+    jsr scsi_wait_for_req                                             ; 89a5: 20 ea 82     ..      ; Wait for REQ: next data byte
+    lda scsi_data                                                     ; 89a8: ad 80 fe    ...      ; Read a data byte
+    cpx #0                                                            ; 89ab: e0 00       ..       ; No more wanted?
+    beq next_partial_byte                                             ; 89ad: f0 0f       ..       ; Yes: discard it
     bit zp_vfs_flags                                                  ; 89af: 24 cd       $.       ; Tube in use?
-    bvc check_write_or_read                                           ; 89b1: 50 08       P.       ; No Tube: store in memory
-    jsr tube_delay2                                                   ; 89b3: 20 cb 81     ..      ; Tube timing delay
-    sta tube_data_register_3                                          ; 89b6: 8d e5 fe    ...      ; Write byte to Tube R3
-    bvs partial_write_to_disc                                         ; 89b9: 70 02       p.       ; Always branch (V always set here)
+    bvc store_partial_byte_in_memory                                  ; 89b1: 50 08       P.       ; No Tube: store in memory
+    jsr tube_delay2                                                   ; 89b3: 20 cb 81     ..      ; Wait for the second processor
+    sta tube_data_register_3                                          ; 89b6: 8d e5 fe    ...      ; Send it through Tube R3
+    bvs count_partial_byte                                            ; 89b9: 70 02       p.       ; Always taken: V set
 ; &89bb referenced 1 time by &89b1
-.check_write_or_read
-    sta (zp_mem_ptr_lo),y                                             ; 89bb: 91 b2       ..       ; Store byte in memory buffer
+.store_partial_byte_in_memory
+    sta (zp_mem_ptr_lo),y                                             ; 89bb: 91 b2       ..       ; Store it in I/O processor memory
 ; &89bd referenced 1 time by &89b9
-.partial_write_to_disc
-    dex                                                               ; 89bd: ca          .        ; Decrement remaining byte count
+.count_partial_byte
+    dex                                                               ; 89bd: ca          .        ; One fewer byte wanted
 ; &89be referenced 1 time by &89ad
-.partial_read_from_disc
-    iny                                                               ; 89be: c8          .        ; Next transfer position
-    bne loop_c89a5                                                    ; 89bf: d0 e4       ..       ; Loop for 256 bytes (full sector)
+.next_partial_byte
+    iny                                                               ; 89be: c8          .        ; Next of the 256 bytes
+    bne partial_read_byte_loop                                        ; 89bf: d0 e4       ..       ; Until a whole sector is read
 ; &89c1 referenced 1 time by &89a3
-.execute_partial_disc_op
-    jmp command_done                                                  ; 89c1: 4c 58 81    LX.      ; Status phase: get SCSI result
+.partial_read_done
+    jmp command_done                                                  ; 89c1: 4c 58 81    LX.      ; Read status and message bytes
 ; ***************************************************************************************
 ; Search for non-directory file
 ;
@@ -2844,19 +2860,19 @@ cpu 1
 ; &89c4 referenced 3 times by &99c5, &99d8, &9a2e
 .search_for_file
     jsr parse_filename_from_cmdline                                   ; 89c4: 20 bb 86     ..      ; Search for file in directory
-    beq complete_partial_op                                           ; 89c7: f0 07       ..       ; Found? Check if it's a directory
+    beq check_entry_is_file                                           ; 89c7: f0 07       ..       ; Found? Check if it's a directory
     bne return_14                                                     ; 89c9: d0 0d       ..       ; Not found: return Z clear
 ; &89cb referenced 1 time by &89d4
-.copy_partial_read_loop
+.skip_directory_entry
     jsr advance_dir_entry_ptr                                         ; 89cb: 20 af 87     ..      ; Skip directory entries
     bne return_14                                                     ; 89ce: d0 08       ..       ; Not found after dirs: return Z clear
 ; &89d0 referenced 1 time by &89c7
-.complete_partial_op
+.check_entry_is_file
     ldy #3                                                            ; 89d0: a0 03       ..       ; Y=3: check access byte
     lda (zp_entry_ptr_lo),y                                           ; 89d2: b1 b6       ..       ; Get access byte from entry
-    bmi copy_partial_read_loop                                        ; 89d4: 30 f5       0.       ; Bit 7: is a directory, skip it
+    bmi skip_directory_entry                                          ; 89d4: 30 f5       0.       ; Bit 7: is a directory, skip it
 ; &89d6 referenced 1 time by &89ff
-.check_partial_sectors_done
+.return_found
     lda #0                                                            ; 89d6: a9 00       ..       ; A=0: return Z set (found)
 ; &89d8 referenced 3 times by &89c9, &89ce, &89f9
 .return_14
@@ -2871,17 +2887,17 @@ cpu 1
     ldy #0                                                            ; 89d9: a0 00       ..       ; Y=0: get first path char
     lda (zp_text_ptr_lo),y                                            ; 89db: b1 b4       ..       ; Get first character
     cmp #&5e ; '^'                                                    ; 89dd: c9 5e       .^       ; Is it '^' (parent)?
-    bne file_is_locked_error                                          ; 89df: d0 03       ..       ; No, check '@'
+    bne check_for_at_specifier                                        ; 89df: d0 03       ..       ; No, check '@'
 ; &89e1 referenced 1 time by &89e6
-.check_locked_loop
-    jmp bad_name_error                                                ; 89e1: 4c ab 85    L..      ; Bad name error (^ or @ in context)
+.raise_bad_name_for_path
+    jmp bad_name_error                                                ; 89e1: 4c ab 85    L..      ; '^' or '@': raise "Bad name"
 ; &89e4 referenced 1 time by &89df
-.file_is_locked_error
-    cmp #&40 ; '@'                                                    ; 89e4: c9 40       .@       ; Is it '@' (current dir)?
-    beq check_locked_loop                                             ; 89e6: f0 f9       ..       ; Yes: Bad name error
+.check_for_at_specifier
+    cmp #&40 ; '@'                                                    ; 89e4: c9 40       .@       ; '@'?
+    beq raise_bad_name_for_path                                       ; 89e6: f0 f9       ..       ; Yes: raise "Bad name"
 ; &89e8 referenced 2 times by &826d, &8e45
-.bad_parms_error
-    jsr reload_fsm_and_dir_then_brk                                   ; 89e8: 20 26 83     &.   
+.not_found_error_raise
+    jsr reload_fsm_and_dir_then_brk                                   ; 89e8: 20 26 83     &.      ; Otherwise raise "Not found"
     equb &d6                                                          ; 89eb: d6          .        ; Error &D6: Not found
     equs "Not found", &00                                             ; 89ec: 4e 6f 74... Not...
 .find_file_and_validate
@@ -2889,7 +2905,7 @@ cpu 1
     bne return_14                                                     ; 89f9: d0 dd       ..       ; Not found: return
     ldy #4                                                            ; 89fb: a0 04       ..       ; Y=4: check E attribute byte
     lda (zp_entry_ptr_lo),y                                           ; 89fd: b1 b6       ..       ; Get access/E byte
-    bpl check_partial_sectors_done                                    ; 89ff: 10 d5       ..       ; Bit 7 clear: not E, return found
+    bpl return_found                                                  ; 89ff: 10 d5       ..       ; Bit 7 clear: not E, return found
 ; &8a01 referenced 2 times by &9a3b, &a0e2
 .validate_found_entry
     jsr reload_fsm_and_dir_then_brk                                   ; 8a01: 20 26 83     &.   
@@ -3743,7 +3759,7 @@ cpu 1
     beq search_for_dir_entry                                          ; 8e43: f0 f5       ..       ; Found directory: loop complete
 ; &8e45 referenced 1 time by &8e4b
 .path_not_found
-    jmp bad_parms_error                                               ; 8e45: 4c e8 89    L..      ; Not found: raise error
+    jmp not_found_error_raise                                         ; 8e45: 4c e8 89    L..      ; Not found: raise error
 ; &8e48 referenced 1 time by &8e38
 .check_special_dir
     jsr check_special_dir_char                                        ; 8e48: 20 05 8e     ..      ; Check for '^' or '@' specifier
@@ -5468,7 +5484,7 @@ l9847 = c9846+1
     lda wksp_drive_number                                             ; 9867: ad 6f c2    .o.   
     sta wksp_current_drive                                            ; 986a: 8d 17 c3    ...   
     jsr sub_c9851                                                     ; 986d: 20 51 98     Q.   
-    ldx #&b7                                                          ; 9870: a2 b7       ..    
+    ldx #<(scsi_cmd_start_unit)                                       ; 9870: a2 b7       ..    
     ldy #&98                                                          ; 9872: a0 98       ..    
     jsr command_exec_xy                                               ; 9874: 20 a7 80     ..   
     beq c9886                                                         ; 9877: f0 0d       ..    
@@ -6328,7 +6344,7 @@ l9847 = c9846+1
     lda #1                                                            ; 9d15: a9 01       ..    
     trb zp_vfs_flags                                                  ; 9d17: 14 cd       ..    
     lda scsi_data                                                     ; 9d19: ad 80 fe    ...   
-    jsr scsi_wait_for_req                                             ; 9d1c: 20 eb 82     ..   
+    jsr scsi_wait_for_req_no_cli                                      ; 9d1c: 20 eb 82     ..   
     ora scsi_data                                                     ; 9d1f: 0d 80 fe    ...   
     sta wksp_scsi_status                                              ; 9d22: 8d 31 c3    .1.   
     jmp service_claim_and_return                                      ; 9d25: 4c d0 94    L..   
@@ -6480,12 +6496,12 @@ l9847 = c9846+1
 .hd_bget_read_sector
     lda #8                                                            ; 9dfb: a9 08       ..       ; SCSI: read command = 8
     jsr hd_command_bget_bput_sector                                   ; 9dfd: 20 d3 9c     ..   
-    jsr sub_c82ea                                                     ; 9e00: 20 ea 82     ..   
+    jsr scsi_wait_for_req                                             ; 9e00: 20 ea 82     ..   
     bmi store_read_result                                             ; 9e03: 30 0d       0.       ; Status phase: read complete
     ldy #0                                                            ; 9e05: a0 00       ..       ; Y=0: read data byte index
 ; &9e07 referenced 1 time by &9e10
 .loop_c9e07
-    jsr sub_c82ea                                                     ; 9e07: 20 ea 82     ..   
+    jsr scsi_wait_for_req                                             ; 9e07: 20 ea 82     ..   
 .read_complete_check
     lda scsi_data                                                     ; 9e0a: ad 80 fe    ...      ; Read byte from SCSI data bus
     sta (zp_buf_dest_lo),y                                            ; 9e0d: 91 be       ..       ; Store in buffer
@@ -10502,7 +10518,7 @@ save pydis_start, pydis_end
 ;     zp_mem_ptr_hi:                   18
 ;     print_inline_string:             17
 ;     save_wksp_and_return:            17
-;     sub_c82ea:                       17
+;     scsi_wait_for_req:               17
 ;     wksp_buf_flag:                   17
 ;     wksp_ch_flags:                   17
 ;     zp_wksp_ptr_lo:                  17
@@ -10808,7 +10824,6 @@ save pydis_start, pydis_end
 ;     advance_to_next_dir_entry:        2
 ;     apply_writable_mask:              2
 ;     bad_command_error:                2
-;     bad_parms_error:                  2
 ;     begin_dir_entry_search:           2
 ;     broken_directory_error:           2
 ;     bytev:                            2
@@ -10930,6 +10945,7 @@ save pydis_start, pydis_end
 ;     mount_read_root_dir:              2
 ;     multi_sector_disc_command:        2
 ;     next_command_entry:               2
+;     not_found_error_raise:            2
 ;     osfind_handler:                   2
 ;     output_dir_entry_name:            2
 ;     output_printable_char:            2
@@ -11081,10 +11097,6 @@ save pydis_start, pydis_end
 ;     c86f5:                            1
 ;     c86f8:                            1
 ;     c8824:                            1
-;     c8950:                            1
-;     c8976:                            1
-;     c8979:                            1
-;     c899e:                            1
 ;     c8c0d:                            1
 ;     c8fb7:                            1
 ;     c8fb9:                            1
@@ -11254,20 +11266,20 @@ save pydis_start, pydis_end
 ;     check_disc_changed:               1
 ;     check_dot_separator:              1
 ;     check_drive_initialised:          1
+;     check_entry_is_file:              1
 ;     check_escape_condition:           1
 ;     check_ext_vs_allocation:          1
 ;     check_field_boundary:             1
+;     check_for_at_specifier:           1
 ;     check_for_on_channel:             1
 ;     check_fsm_entry_loop:             1
 ;     check_fsm_ordering:               1
 ;     check_if_dir_entry:               1
 ;     check_if_first_fit:               1
 ;     check_leading_zero:               1
-;     check_locked_loop:                1
 ;     check_more_commands:              1
 ;     check_name_char_loop:             1
 ;     check_open_conflict_loop:         1
-;     check_partial_sectors_done:       1
 ;     check_pattern_exhausted:          1
 ;     check_random_access_mode:         1
 ;     check_read_allocation:            1
@@ -11281,10 +11293,10 @@ save pydis_start, pydis_end
 ;     check_transfer_complete:          1
 ;     check_workspace_initialised:      1
 ;     check_write_ext:                  1
-;     check_write_or_read:              1
 ;     check_write_ptr:                  1
 ;     checksum_s0_loop:                 1
 ;     checksum_s1_loop:                 1
+;     claim_tube_for_transfer:          1
 ;     clear_accumulators_loop:          1
 ;     clear_bcd_digits_loop:            1
 ;     clear_fsm_flag_after_load:        1
@@ -11307,7 +11319,6 @@ save pydis_start, pydis_end
 ;     compare_size_bytes_loop:          1
 ;     compare_total_vs_requested:       1
 ;     compare_with_next_entry_loop:     1
-;     complete_partial_op:              1
 ;     conditional_info_display:         1
 ;     copy_adjusted_bytes_loop:         1
 ;     copy_alloc_sector_loop:           1
@@ -11342,8 +11353,6 @@ save pydis_start, pydis_end
 ;     copy_lib_sector_loop:             1
 ;     copy_name_byte_loop:              1
 ;     copy_new_ptr_loop:                1
-;     copy_partial_read_loop:           1
-;     copy_partial_sector_loop:         1
 ;     copy_prev_dir_name_loop:          1
 ;     copy_result_loop:                 1
 ;     copy_result_sector_loop:          1
@@ -11353,6 +11362,7 @@ save pydis_start, pydis_end
 ;     copy_template_loop:               1
 ;     copy_transfer_count_loop:         1
 ;     copy_tube_addr_loop:              1
+;     count_partial_byte:               1
 ;     create_new_dir_entry:             1
 ;     dabble_digit_loop:                1
 ;     default_workspace_data:           1
@@ -11368,9 +11378,7 @@ save pydis_start, pydis_end
 ;     exec_partial_sector_op:           1
 ;     execute_loaded_file:              1
 ;     execute_osword_disc_op:           1
-;     execute_partial_disc_op:          1
 ;     extract_entry_access_loop:        1
-;     file_is_locked_error:             1
 ;     filev:                            1
 ;     find_empty_channel_slot:          1
 ;     find_free_slot_loop:              1
@@ -11441,7 +11449,6 @@ save pydis_start, pydis_end
 ;     load_dir_and_list_entries:        1
 ;     load_root_directory:              1
 ;     load_sector_check_result:         1
-;     loop_c89a5:                       1
 ;     loop_c8fef:                       1
 ;     loop_c903c:                       1
 ;     loop_c921f:                       1
@@ -11494,11 +11501,13 @@ save pydis_start, pydis_end
 ;     loop_cb897:                       1
 ;     match_command_loop:               1
 ;     match_osword_block_loop:          1
+;     merge_drive_into_sector:          1
 ;     mount_set_boot_option:            1
 ;     name_length_ok:                   1
 ;     next_digit:                       1
 ;     next_entry_byte:                  1
 ;     next_entry_not_found:             1
+;     next_partial_byte:                1
 ;     no_channels_on_drive:             1
 ;     no_match_cleanup_loop:            1
 ;     not_found_error:                  1
@@ -11520,9 +11529,9 @@ save pydis_start, pydis_end
 ;     output_title_length:              1
 ;     pad_command_name_loop:            1
 ;     parse_pathname_entry:             1
-;     partial_read_from_disc:           1
+;     partial_read_byte_loop:           1
+;     partial_read_done:                1
 ;     partial_sector_complete:          1
-;     partial_write_to_disc:            1
 ;     path_not_found:                   1
 ;     poll_req_loop:                    1
 ;     prepare_dir_read:                 1
@@ -11548,6 +11557,7 @@ save pydis_start, pydis_end
 ;     print_used_space:                 1
 ;     propagate_borrow_loop:            1
 ;     push_valid_drive:                 1
+;     raise_bad_name_for_path:          1
 ;     raise_brk_error:                  1
 ;     read_256_via_hd:                  1
 ;     read_byte_from_tube:              1
@@ -11555,6 +11565,7 @@ save pydis_start, pydis_end
 ;     read_dir_title_handler:           1
 ;     read_filenames_handler:           1
 ;     read_lib_name_handler:            1
+;     read_partial_sector:              1
 ;     read_scsi_to_memory:              1
 ;     read_scsi_via_tube:               1
 ;     read_sense_status:                1
@@ -11605,6 +11616,7 @@ save pydis_start, pydis_end
 ;     return_8:                         1
 ;     return_eof_result:                1
 ;     return_eof_status:                1
+;     return_found:                     1
 ;     return_scsi_result:               1
 ;     run_exec_or_spool:                1
 ;     run_set_exec_addr:                1
@@ -11636,7 +11648,7 @@ save pydis_start, pydis_end
 ;     scsi_select:                      1
 ;     scsi_send_byte_wrapper:           1
 ;     scsi_start_command2:              1
-;     scsi_wait_for_req:                1
+;     scsi_wait_for_req_no_cli:         1
 ;     search_current_dir:               1
 ;     search_dir_for_file:              1
 ;     search_dir_with_wildcards:        1
@@ -11645,6 +11657,8 @@ save pydis_start, pydis_end
 ;     search_lib_for_command:           1
 ;     send_cmd_byte_loop:               1
 ;     send_next_cmd_byte:               1
+;     send_partial_cmd_loop:            1
+;     send_partial_read_command:        1
 ;     send_scsi_command_bytes:          1
 ;     send_zero_bytes_loop:             1
 ;     service_handler:                  1
@@ -11666,6 +11680,7 @@ save pydis_start, pydis_end
 ;     shift_binary_bit:                 1
 ;     shift_drive_mask_loop:            1
 ;     shrink_list_after_exact:          1
+;     skip_directory_entry:             1
 ;     skip_dot_in_path:                 1
 ;     skip_leading_zero:                1
 ;     skip_spaces_before_args:          1
@@ -11684,12 +11699,12 @@ save pydis_start, pydis_end
 ;     store_digit:                      1
 ;     store_hex_nibble:                 1
 ;     store_osword_result:              1
+;     store_partial_byte_in_memory:     1
 ;     store_read_result:                1
 ;     store_remaining_count:            1
 ;     str_at:                           1
 ;     str_hugo:                         1
 ;     str_on_channel:                   1
-;     sub_c8938:                        1
 ;     sub_c8d7b:                        1
 ;     sub_c8f4f:                        1
 ;     sub_c9083:                        1
@@ -11729,6 +11744,7 @@ save pydis_start, pydis_end
 ;     validate_fsm_entries:             1
 ;     verify_disc_id_unchanged:         1
 ;     wait_bus_free_loop:               1
+;     wait_for_data_phase:              1
 ;     wait_read_data_phase:             1
 ;     wait_status_phase:                1
 ;     wait_target_bsy_loop:             1
@@ -11784,10 +11800,6 @@ save pydis_start, pydis_end
 ;     c86f8
 ;     c877b
 ;     c8824
-;     c8950
-;     c8976
-;     c8979
-;     c899e
 ;     c8b17
 ;     c8c0d
 ;     c8fb7
@@ -12142,7 +12154,6 @@ save pydis_start, pydis_end
 ;     lff4e
 ;     lffb7
 ;     lffb8
-;     loop_c89a5
 ;     loop_c8fef
 ;     loop_c903c
 ;     loop_c921f
@@ -12245,8 +12256,6 @@ save pydis_start, pydis_end
 ;     return_7
 ;     return_8
 ;     return_9
-;     sub_c82ea
-;     sub_c8938
 ;     sub_c8c32
 ;     sub_c8d7b
 ;     sub_c8f4f

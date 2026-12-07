@@ -496,20 +496,19 @@
       "addr": 33504,
       "name": "wait_ensuring",
       "title": "Wait while files are being ensured",
-      "description": "If zp_flags bit 0 (ensuring) is set, loop until it clears.\nThis prevents disc operations during file ensure operations.\n",
-      "fall_through": true
+      "description": "If zp_flags bit 0 (ensuring) is set, loop until it clears.\nThis prevents disc operations during file ensure operations.\n"
     },
     {
-      "addr": 33515,
+      "addr": 33514,
       "name": "scsi_wait_for_req",
-      "title": "Wait for SCSI REQ signal",
-      "description": "Poll the SCSI status register until the REQ bit is asserted,\nindicating the target is ready for the next bus phase.\nPreserves A; N and V flags reflect SCSI bus phase.\n",
+      "title": "Wait for SCSI REQ",
+      "description": "Enable interrupts, then poll the status register until the target\nasserts REQ, showing that it is ready for the next byte of the current\nbus phase. On return BIT has copied the phase bits of the status into\nthe flags: N is C/D (set for command, status and message phases) and\nV is I/O (set when the target is sending to the host).",
       "on_exit": {
         "a": "preserved",
         "x": "preserved",
         "y": "preserved",
-        "n": "C/D bit from SCSI status (set = command phase)",
-        "v": "MSG bit from SCSI status (set = message phase)"
+        "n": "C/D: set in command, status or message phase",
+        "v": "I/O: set when the target is sending"
       }
     },
     {
@@ -824,7 +823,19 @@
       "addr": 34974,
       "name": "exec_disc_transfer_batched",
       "title": "Execute disc transfer in batches",
-      "description": "For transfers exceeding 255 sectors, loop with full\nbatches. For the final batch, use the remaining count.\n"
+      "description": "For transfers exceeding 255 sectors, loop with full\nbatches. For the final batch, use the remaining count.\n",
+      "fall_through": true
+    },
+    {
+      "addr": 35128,
+      "name": "read_partial_sector",
+      "title": "Read part of one sector",
+      "description": "Read a single sector through the data phase but keep only its\nfirst N bytes: the remainder of the 256 are read from the bus and\ndiscarded. Used to finish a transfer whose length is not a whole\nnumber of sectors. The control block at &C215 supplies the drive,\nsector and transfer address, with the number of bytes wanted in its\nsector count field; that field is set to 1 before the command is sent.\nData goes to the Tube (register 3) when the transfer address is in\nthe second processor, otherwise to I/O processor memory through\n(zp_mem_ptr), with ACCCON set for the target.",
+      "on_exit": {
+        "a": "SCSI result (0 for success)",
+        "x": "corrupted",
+        "y": "corrupted"
+      }
     },
     {
       "addr": 35268,
@@ -5958,9 +5969,9 @@
       "comment_inline": "Wait for SCSI REQ signal",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33014,
@@ -6119,9 +6130,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33037,
@@ -6315,9 +6326,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33062,
@@ -6720,9 +6731,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33118,
@@ -6748,9 +6759,9 @@
       "comment_inline": "Wait for the next REQ",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33124,
@@ -7068,9 +7079,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33167,
@@ -7222,9 +7233,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33188,
@@ -7626,9 +7637,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33238,
@@ -7893,9 +7904,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33277,
@@ -8161,9 +8172,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33319,
@@ -8314,9 +8325,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33346,
@@ -8356,9 +8367,9 @@
       "comment_inline": "Wait for message phase",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33355,
@@ -8639,9 +8650,9 @@
       "comment_inline": "Restore drive and raise error",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "bad_parms_error",
+      "operand": "not_found_error_raise",
       "target": 35304,
-      "target_label": "bad_parms_error"
+      "target_label": "not_found_error_raise"
     },
     {
       "addr": 33392,
@@ -9366,7 +9377,7 @@
         88
       ],
       "labels": [
-        "sub_c82ea"
+        "scsi_wait_for_req"
       ],
       "xref_summaries": [
         "&82ea referenced 17 times by &80f3, &810a, &8123, &815b, &8161, &818c, &81a1, &81d3, &81fa, &8224, &823f, &8248, &82f7, &89a0, &89a5, &9e00, &9e07"
@@ -9450,7 +9461,7 @@
         72
       ],
       "labels": [
-        "scsi_wait_for_req"
+        "scsi_wait_for_req_no_cli"
       ],
       "comment_inline": "Save A on stack",
       "xref_summaries": [
@@ -9530,7 +9541,7 @@
         36,
         204
       ],
-      "comment_inline": "Test C/D and MSG bits via BIT",
+      "comment_inline": "N=C/D, V=I/O from the status",
       "type": "code",
       "mnemonic": "bit",
       "operand": "zp_scsi_status",
@@ -9592,9 +9603,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 33530,
@@ -9602,7 +9613,7 @@
         112,
         8
       ],
-      "comment_inline": "MSG phase? Abort command",
+      "comment_inline": "Target sending (I/O set): command phase over",
       "type": "code",
       "mnemonic": "bvs",
       "operand": "write_scsi_data_byte",
@@ -9661,7 +9672,7 @@
       "labels": [
         "write_scsi_data_byte"
       ],
-      "comment_inline": "Pop 2 return addresses from stack",
+      "comment_inline": "Discard scsi_send_byte_a's return",
       "xref_summaries": [
         "&8304 referenced 1 time by &82fa"
       ],
@@ -9679,7 +9690,7 @@
       "bytes": [
         104
       ],
-      "comment_inline": "Pop one return address",
+      "comment_inline": "and its caller's",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -9690,7 +9701,7 @@
         88,
         129
       ],
-      "comment_inline": "Jump to status/message phase handler",
+      "comment_inline": "Finish with the status and message phases",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "command_done",
@@ -11034,7 +11045,17 @@
       "comment_inline": "X=&7C: \"E.\" string at &847C",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&7c"
+      "operand": "#<(str_exec_abbrev)",
+      "expr": {
+        "text": "<(str_exec_abbrev)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 33916,
+            "name": "str_exec_abbrev"
+          }
+        }
+      }
     },
     {
       "addr": 33728,
@@ -11094,7 +11115,17 @@
       "comment_inline": "X=&7F: \"SP.\" string at &847F",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&7f"
+      "operand": "#<(str_spool_abbrev)",
+      "expr": {
+        "text": "<(str_spool_abbrev)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 33919,
+            "name": "str_spool_abbrev"
+          }
+        }
+      }
     },
     {
       "addr": 33738,
@@ -11349,7 +11380,17 @@
       "comment_inline": "X=&7C: \"E.\" string",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&7c"
+      "operand": "#<(str_exec_abbrev)",
+      "expr": {
+        "text": "<(str_exec_abbrev)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 33916,
+            "name": "str_exec_abbrev"
+          }
+        }
+      }
     },
     {
       "addr": 33776,
@@ -11383,7 +11424,17 @@
       "comment_inline": "X=&7F: \"SP.\" string",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&7f"
+      "operand": "#<(str_spool_abbrev)",
+      "expr": {
+        "text": "<(str_spool_abbrev)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 33919,
+            "name": "str_spool_abbrev"
+          }
+        }
+      }
     },
     {
       "addr": 33782,
@@ -12546,7 +12597,17 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&84"
+      "operand": "#>(str_exec_abbrev)",
+      "expr": {
+        "text": ">(str_exec_abbrev)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 33916,
+            "name": "str_exec_abbrev"
+          }
+        }
+      }
     },
     {
       "addr": 33940,
@@ -17127,7 +17188,17 @@
       "comment_inline": "X=&7C: FSM read control block low",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&7c"
+      "operand": "#<(disc_op_tpl_read_fsm)",
+      "expr": {
+        "text": "<(disc_op_tpl_read_fsm)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 34428,
+            "name": "disc_op_tpl_read_fsm"
+          }
+        }
+      }
     },
     {
       "addr": 34558,
@@ -17138,7 +17209,17 @@
       "comment_inline": "Y=&86: control block high",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&86"
+      "operand": "#>(disc_op_tpl_read_fsm)",
+      "expr": {
+        "text": ">(disc_op_tpl_read_fsm)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 34428,
+            "name": "disc_op_tpl_read_fsm"
+          }
+        }
+      }
     },
     {
       "addr": 34560,
@@ -17287,7 +17368,7 @@
       "labels": [
         "load_root_directory"
       ],
-      "comment_inline": "Load root directory (sector 2)",
+      "comment_inline": "Y=&86: root directory read block high",
       "xref_summaries": [
         "&8717 referenced 1 time by &870a"
       ],
@@ -17299,7 +17380,17 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&86"
+      "operand": "#>(disc_op_tpl_read_dir)",
+      "expr": {
+        "text": ">(disc_op_tpl_read_dir)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 34439,
+            "name": "disc_op_tpl_read_dir"
+          }
+        }
+      }
     },
     {
       "addr": 34585,
@@ -17307,10 +17398,20 @@
         162,
         135
       ],
-      "comment_inline": "X=&17: directory read block offset",
+      "comment_inline": "X=&87: block low",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&87"
+      "operand": "#<(disc_op_tpl_read_dir)",
+      "expr": {
+        "text": "<(disc_op_tpl_read_dir)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 34439,
+            "name": "disc_op_tpl_read_dir"
+          }
+        }
+      }
     },
     {
       "addr": 34587,
@@ -17735,10 +17836,20 @@
         169,
         130
       ],
-      "comment_inline": "Point to dummy dir entry at &8E82",
+      "comment_inline": "Point (&B6) at the dummy '$' entry",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&82"
+      "operand": "#<(dummy_root_dir_entry)",
+      "expr": {
+        "text": "<(dummy_root_dir_entry)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 36482,
+            "name": "dummy_root_dir_entry"
+          }
+        }
+      }
     },
     {
       "addr": 34663,
@@ -17759,10 +17870,20 @@
         169,
         142
       ],
-      "comment_inline": "Pointer high = &94",
+      "comment_inline": "Pointer high byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&8e"
+      "operand": "#>(dummy_root_dir_entry)",
+      "expr": {
+        "text": ">(dummy_root_dir_entry)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 36482,
+            "name": "dummy_root_dir_entry"
+          }
+        }
+      }
     },
     {
       "addr": 34667,
@@ -18638,6 +18759,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "&FF+1=0: no alternative directory",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -19119,6 +19241,7 @@
         162,
         255
       ],
+      "comment_inline": "X=&FF: mark the drive as not saved",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&ff"
@@ -19142,9 +19265,20 @@
         162,
         124
       ],
+      "comment_inline": "Reload the FSM for the restored drive",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&7c"
+      "operand": "#<(disc_op_tpl_read_fsm)",
+      "expr": {
+        "text": "<(disc_op_tpl_read_fsm)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 34428,
+            "name": "disc_op_tpl_read_fsm"
+          }
+        }
+      }
     },
     {
       "addr": 34847,
@@ -19152,9 +19286,20 @@
         160,
         134
       ],
+      "comment_inline": "(control block disc_op_tpl_read_fsm)",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&86"
+      "operand": "#>(disc_op_tpl_read_fsm)",
+      "expr": {
+        "text": ">(disc_op_tpl_read_fsm)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 34428,
+            "name": "disc_op_tpl_read_fsm"
+          }
+        }
+      }
     },
     {
       "addr": 34849,
@@ -19163,6 +19308,7 @@
         97,
         130
       ],
+      "comment_inline": "Read sectors 0-1 into the FSM buffers",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "exec_disc_command",
@@ -19179,6 +19325,7 @@
       "labels": [
         "c8824"
       ],
+      "comment_inline": "Is an alternative directory pending?",
       "xref_summaries": [
         "&8824 referenced 1 time by &8813"
       ],
@@ -19200,6 +19347,7 @@
         224,
         255
       ],
+      "comment_inline": "&FF: none",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&ff"
@@ -19210,6 +19358,7 @@
         240,
         43
       ],
+      "comment_inline": "None: just save the workspace",
       "type": "code",
       "mnemonic": "beq",
       "operand": "save_workspace_checksum",
@@ -19757,6 +19906,7 @@
         41,
         31
       ],
+      "comment_inline": "Ignore the LUN bits: command number only",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&1f"
@@ -19946,7 +20096,7 @@
         160,
         194
       ],
-      "comment_inline": "Y=&10: disc op block page",
+      "comment_inline": "Y=&C2: disc op block page",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -20429,6 +20579,7 @@
         128,
         181
       ],
+      "comment_inline": "Go round for the next batch",
       "type": "code",
       "mnemonic": "bra",
       "operand": "single_sector_read",
@@ -20844,6 +20995,7 @@
       "labels": [
         "copy_sector_to_transfer"
       ],
+      "comment_inline": "Wait for any ensure to finish",
       "xref_summaries": [
         "&8930 referenced 2 times by &8926, &892b"
       ],
@@ -20870,11 +21022,12 @@
         56,
         137
       ],
+      "comment_inline": "Read the final partial sector",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8938",
+      "operand": "read_partial_sector",
       "target": 35128,
-      "target_label": "sub_c8938"
+      "target_label": "read_partial_sector"
     },
     {
       "addr": 35126,
@@ -20882,6 +21035,7 @@
         240,
         204
       ],
+      "comment_inline": "Success (Z set): return",
       "type": "code",
       "mnemonic": "beq",
       "operand": "return_13",
@@ -20895,8 +21049,9 @@
         21
       ],
       "labels": [
-        "sub_c8938"
+        "read_partial_sector"
       ],
+      "comment_inline": "X=&15: control block at &C215",
       "xref_summaries": [
         "&8938 referenced 1 time by &8933"
       ],
@@ -20916,6 +21071,7 @@
         160,
         194
       ],
+      "comment_inline": "Y=&C2",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -20926,6 +21082,7 @@
         134,
         176
       ],
+      "comment_inline": "Point (zp_ctrl_blk) at the block",
       "type": "code",
       "mnemonic": "stx",
       "operand": "zp_ctrl_blk_lo",
@@ -20951,6 +21108,7 @@
         25,
         194
       ],
+      "comment_inline": "Transfer address bytes 3 and 2",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "wksp_disc_op_mem_addr_3",
@@ -20977,6 +21135,7 @@
         88,
         128
       ],
+      "comment_inline": "Set ACCCON for an I/O-processor target",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "set_acccon_for_transfer",
@@ -20990,6 +21149,7 @@
         23,
         195
       ],
+      "comment_inline": "Current drive",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_current_drive",
@@ -21001,6 +21161,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "&FF (none selected)?",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -21010,17 +21171,19 @@
         240,
         1
       ],
+      "comment_inline": "Yes: use drive 0 (A=0)",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c8950",
+      "operand": "merge_drive_into_sector",
       "target": 35152,
-      "target_label": "c8950"
+      "target_label": "merge_drive_into_sector"
     },
     {
       "addr": 35151,
       "bytes": [
         58
       ],
+      "comment_inline": "No: drive in bits 5-7",
       "type": "code",
       "mnemonic": "dec"
     },
@@ -21032,8 +21195,9 @@
         194
       ],
       "labels": [
-        "c8950"
+        "merge_drive_into_sector"
       ],
+      "comment_inline": "Merge the drive into the sector high byte",
       "xref_summaries": [
         "&8950 referenced 1 time by &894d"
       ],
@@ -21056,6 +21220,7 @@
         27,
         194
       ],
+      "comment_inline": "Store in the command block",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_disc_op_sector",
@@ -21069,6 +21234,7 @@
         51,
         195
       ],
+      "comment_inline": "Remember as the drive in use",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_current_drive_hi",
@@ -21082,6 +21248,7 @@
         51,
         195
       ],
+      "comment_inline": "Drive and LUN byte for selection",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_current_drive_hi",
@@ -21095,7 +21262,7 @@
         135,
         128
       ],
-      "comment_inline": "Select SCSI target",
+      "comment_inline": "Select the player and start the command",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_start_command",
@@ -21190,9 +21357,9 @@
       "comment_inline": "Below: might need Tube claim",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "c8976",
+      "operand": "claim_tube_for_transfer",
       "target": 35190,
-      "target_label": "c8976"
+      "target_label": "claim_tube_for_transfer"
     },
     {
       "addr": 35184,
@@ -21224,9 +21391,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c8979",
+      "operand": "send_partial_read_command",
       "target": 35193,
-      "target_label": "c8979"
+      "target_label": "send_partial_read_command"
     },
     {
       "addr": 35190,
@@ -21236,7 +21403,7 @@
         128
       ],
       "labels": [
-        "c8976"
+        "claim_tube_for_transfer"
       ],
       "xref_summaries": [
         "&8976 referenced 1 time by &896e"
@@ -21261,7 +21428,7 @@
         194
       ],
       "labels": [
-        "c8979"
+        "send_partial_read_command"
       ],
       "xref_summaries": [
         "&8979 referenced 1 time by &8974"
@@ -21283,6 +21450,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "X=number of bytes wanted",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -21292,7 +21460,7 @@
         169,
         1
       ],
-      "comment_inline": "SCSI read command = 8",
+      "comment_inline": "Count field = 1: read one sector",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#1"
@@ -21317,7 +21485,7 @@
         160,
         0
       ],
-      "comment_inline": "Y=0: start of 6-byte command",
+      "comment_inline": "Y=0: send the 6-byte command",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -21330,7 +21498,7 @@
         194
       ],
       "labels": [
-        "copy_partial_sector_loop"
+        "send_partial_cmd_loop"
       ],
       "comment_inline": "Get SCSI command byte",
       "xref_summaries": [
@@ -21355,6 +21523,7 @@
         247,
         130
       ],
+      "comment_inline": "Send command byte",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_send_byte_a",
@@ -21390,9 +21559,9 @@
       "comment_inline": "No, send next",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "copy_partial_sector_loop",
+      "operand": "send_partial_cmd_loop",
       "target": 35204,
-      "target_label": "copy_partial_sector_loop"
+      "target_label": "send_partial_cmd_loop"
     },
     {
       "addr": 35215,
@@ -21416,15 +21585,16 @@
       "comment_inline": "No Tube: skip Tube transfer setup",
       "type": "code",
       "mnemonic": "bvc",
-      "operand": "c899e",
+      "operand": "wait_for_data_phase",
       "target": 35230,
-      "target_label": "c899e"
+      "target_label": "wait_for_data_phase"
     },
     {
       "addr": 35219,
       "bytes": [
         218
       ],
+      "comment_inline": "Save the byte count",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -21434,6 +21604,7 @@
         162,
         39
       ],
+      "comment_inline": "X,Y=&C227: Tube transfer address",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&27"
@@ -21454,6 +21625,7 @@
         169,
         1
       ],
+      "comment_inline": "A=1: Tube transfer, initiator to host",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#1"
@@ -21465,6 +21637,7 @@
         6,
         4
       ],
+      "comment_inline": "Start the Tube transfer",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "tube_entry",
@@ -21476,6 +21649,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "Restore the byte count",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -21486,8 +21660,9 @@
         0
       ],
       "labels": [
-        "c899e"
+        "wait_for_data_phase"
       ],
+      "comment_inline": "Y=0: index into the sector",
       "xref_summaries": [
         "&899e referenced 1 time by &8991"
       ],
@@ -21508,11 +21683,12 @@
         234,
         130
       ],
+      "comment_inline": "Wait for REQ: first data byte",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 35235,
@@ -21520,11 +21696,12 @@
         48,
         28
       ],
+      "comment_inline": "C/D set: no data phase, go to status",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "execute_partial_disc_op",
+      "operand": "partial_read_done",
       "target": 35265,
-      "target_label": "execute_partial_disc_op"
+      "target_label": "partial_read_done"
     },
     {
       "addr": 35237,
@@ -21534,8 +21711,9 @@
         130
       ],
       "labels": [
-        "loop_c89a5"
+        "partial_read_byte_loop"
       ],
+      "comment_inline": "Wait for REQ: next data byte",
       "xref_summaries": [
         "&89a5 referenced 1 time by &89bf"
       ],
@@ -21547,9 +21725,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 35240,
@@ -21558,10 +21736,7 @@
         128,
         254
       ],
-      "labels": [
-        "copy_write_data_loop"
-      ],
-      "comment_inline": "Read byte from SCSI data bus",
+      "comment_inline": "Read a data byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "scsi_data",
@@ -21574,7 +21749,7 @@
         224,
         0
       ],
-      "comment_inline": "Byte count exhausted?",
+      "comment_inline": "No more wanted?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#0"
@@ -21585,12 +21760,12 @@
         240,
         15
       ],
-      "comment_inline": "Yes: discard remaining bytes",
+      "comment_inline": "Yes: discard it",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "partial_read_from_disc",
+      "operand": "next_partial_byte",
       "target": 35262,
-      "target_label": "partial_read_from_disc"
+      "target_label": "next_partial_byte"
     },
     {
       "addr": 35247,
@@ -21614,9 +21789,9 @@
       "comment_inline": "No Tube: store in memory",
       "type": "code",
       "mnemonic": "bvc",
-      "operand": "check_write_or_read",
+      "operand": "store_partial_byte_in_memory",
       "target": 35259,
-      "target_label": "check_write_or_read"
+      "target_label": "store_partial_byte_in_memory"
     },
     {
       "addr": 35251,
@@ -21625,7 +21800,7 @@
         203,
         129
       ],
-      "comment_inline": "Tube timing delay",
+      "comment_inline": "Wait for the second processor",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "tube_delay2",
@@ -21639,7 +21814,7 @@
         229,
         254
       ],
-      "comment_inline": "Write byte to Tube R3",
+      "comment_inline": "Send it through Tube R3",
       "type": "code",
       "mnemonic": "sta",
       "operand": "tube_data_register_3",
@@ -21652,12 +21827,12 @@
         112,
         2
       ],
-      "comment_inline": "Always branch (V always set here)",
+      "comment_inline": "Always taken: V set",
       "type": "code",
       "mnemonic": "bvs",
-      "operand": "partial_write_to_disc",
+      "operand": "count_partial_byte",
       "target": 35261,
-      "target_label": "partial_write_to_disc"
+      "target_label": "count_partial_byte"
     },
     {
       "addr": 35259,
@@ -21666,9 +21841,9 @@
         178
       ],
       "labels": [
-        "check_write_or_read"
+        "store_partial_byte_in_memory"
       ],
-      "comment_inline": "Store byte in memory buffer",
+      "comment_inline": "Store it in I/O processor memory",
       "xref_summaries": [
         "&89bb referenced 1 time by &89b1"
       ],
@@ -21690,9 +21865,9 @@
         202
       ],
       "labels": [
-        "partial_write_to_disc"
+        "count_partial_byte"
       ],
-      "comment_inline": "Decrement remaining byte count",
+      "comment_inline": "One fewer byte wanted",
       "xref_summaries": [
         "&89bd referenced 1 time by &89b9"
       ],
@@ -21711,9 +21886,9 @@
         200
       ],
       "labels": [
-        "partial_read_from_disc"
+        "next_partial_byte"
       ],
-      "comment_inline": "Next transfer position",
+      "comment_inline": "Next of the 256 bytes",
       "xref_summaries": [
         "&89be referenced 1 time by &89ad"
       ],
@@ -21732,12 +21907,12 @@
         208,
         228
       ],
-      "comment_inline": "Loop for 256 bytes (full sector)",
+      "comment_inline": "Until a whole sector is read",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_c89a5",
+      "operand": "partial_read_byte_loop",
       "target": 35237,
-      "target_label": "loop_c89a5"
+      "target_label": "partial_read_byte_loop"
     },
     {
       "addr": 35265,
@@ -21747,9 +21922,9 @@
         129
       ],
       "labels": [
-        "execute_partial_disc_op"
+        "partial_read_done"
       ],
-      "comment_inline": "Status phase: get SCSI result",
+      "comment_inline": "Read status and message bytes",
       "xref_summaries": [
         "&89c1 referenced 1 time by &89a3"
       ],
@@ -21808,9 +21983,9 @@
       "comment_inline": "Found? Check if it's a directory",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "complete_partial_op",
+      "operand": "check_entry_is_file",
       "target": 35280,
-      "target_label": "complete_partial_op"
+      "target_label": "check_entry_is_file"
     },
     {
       "addr": 35273,
@@ -21833,7 +22008,7 @@
         135
       ],
       "labels": [
-        "copy_partial_read_loop"
+        "skip_directory_entry"
       ],
       "comment_inline": "Skip directory entries",
       "xref_summaries": [
@@ -21871,7 +22046,7 @@
         3
       ],
       "labels": [
-        "complete_partial_op"
+        "check_entry_is_file"
       ],
       "comment_inline": "Y=3: check access byte",
       "xref_summaries": [
@@ -21909,9 +22084,9 @@
       "comment_inline": "Bit 7: is a directory, skip it",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "copy_partial_read_loop",
+      "operand": "skip_directory_entry",
       "target": 35275,
-      "target_label": "copy_partial_read_loop"
+      "target_label": "skip_directory_entry"
     },
     {
       "addr": 35286,
@@ -21920,7 +22095,7 @@
         0
       ],
       "labels": [
-        "check_partial_sectors_done"
+        "return_found"
       ],
       "comment_inline": "A=0: return Z set (found)",
       "xref_summaries": [
@@ -22021,9 +22196,9 @@
       "comment_inline": "No, check '@'",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "file_is_locked_error",
+      "operand": "check_for_at_specifier",
       "target": 35300,
-      "target_label": "file_is_locked_error"
+      "target_label": "check_for_at_specifier"
     },
     {
       "addr": 35297,
@@ -22033,9 +22208,9 @@
         133
       ],
       "labels": [
-        "check_locked_loop"
+        "raise_bad_name_for_path"
       ],
-      "comment_inline": "Bad name error (^ or @ in context)",
+      "comment_inline": "'^' or '@': raise \"Bad name\"",
       "xref_summaries": [
         "&89e1 referenced 1 time by &89e6"
       ],
@@ -22058,9 +22233,9 @@
         64
       ],
       "labels": [
-        "file_is_locked_error"
+        "check_for_at_specifier"
       ],
-      "comment_inline": "Is it '@' (current dir)?",
+      "comment_inline": "'@'?",
       "xref_summaries": [
         "&89e4 referenced 1 time by &89df"
       ],
@@ -22080,12 +22255,12 @@
         240,
         249
       ],
-      "comment_inline": "Yes: Bad name error",
+      "comment_inline": "Yes: raise \"Bad name\"",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "check_locked_loop",
+      "operand": "raise_bad_name_for_path",
       "target": 35297,
-      "target_label": "check_locked_loop"
+      "target_label": "raise_bad_name_for_path"
     },
     {
       "addr": 35304,
@@ -22095,8 +22270,9 @@
         131
       ],
       "labels": [
-        "bad_parms_error"
+        "not_found_error_raise"
       ],
+      "comment_inline": "Otherwise raise \"Not found\"",
       "xref_summaries": [
         "&89e8 referenced 2 times by &826d, &8e45"
       ],
@@ -22207,9 +22383,9 @@
       "comment_inline": "Bit 7 clear: not E, return found",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "check_partial_sectors_done",
+      "operand": "return_found",
       "target": 35286,
-      "target_label": "check_partial_sectors_done"
+      "target_label": "return_found"
     },
     {
       "addr": 35329,
@@ -29499,9 +29675,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "bad_parms_error",
+      "operand": "not_found_error_raise",
       "target": 35304,
-      "target_label": "bad_parms_error"
+      "target_label": "not_found_error_raise"
     },
     {
       "addr": 36424,
@@ -47548,7 +47724,17 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&b7"
+      "operand": "#<(scsi_cmd_start_unit)",
+      "expr": {
+        "text": "<(scsi_cmd_start_unit)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 39095,
+            "name": "scsi_cmd_start_unit"
+          }
+        }
+      }
     },
     {
       "addr": 39026,
@@ -55245,9 +55431,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "scsi_wait_for_req",
+      "operand": "scsi_wait_for_req_no_cli",
       "target": 33515,
-      "target_label": "scsi_wait_for_req"
+      "target_label": "scsi_wait_for_req_no_cli"
     },
     {
       "addr": 40223,
@@ -56717,9 +56903,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 40451,
@@ -56766,9 +56952,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c82ea",
+      "operand": "scsi_wait_for_req",
       "target": 33514,
-      "target_label": "sub_c82ea"
+      "target_label": "scsi_wait_for_req"
     },
     {
       "addr": 40458,
