@@ -1964,7 +1964,7 @@ cpu 1
 ; &8583 referenced 2 times by &86bb, &86c0
 .parse_and_setup_search
     jsr skip_spaces                                                   ; 8583: 20 ef 9a     ..   
-    jsr parse_osfile_and_search                                       ; 8586: 20 da 8a     ..      ; Set up directory for search
+    jsr validate_pathname                                             ; 8586: 20 da 8a     ..      ; Set up directory for search
     ldy #0                                                            ; 8589: a0 00       ..       ; Y=0: clear search flag
     sty wksp_search_flag                                              ; 858b: 8c c0 c2    ...      ; Store in workspace
 ; ***************************************************************************************
@@ -3108,113 +3108,125 @@ cpu 1
 .return_object_type
     jmp get_object_type_result                                        ; 8ad7: 4c 0a 88    L..      ; Restore the drive and return the type
 ; ***************************************************************************************
-; Parse filename from OSFILE block and search
+; Check the syntax of a pathname
 ;
-; Extract filename from the OSFILE control block, parse the path, and search the current
-; directory.
+; Check the pathname at (zp_text_ptr) and raise "Bad name" if it is malformed. A pathname
+; may start with a drive (":d"), then a root ('$' or '&'); each component after a '.'
+; must be '^', '@' or a name. A name ends at a terminator (control character, space, '.'
+; or '"') and may not contain DEL, '^', '@', ':', '$' or '&'. Nothing is looked up: this
+; is syntax only.
+;
+; On Entry:
+;     ZP_TEXT_PTR: pathname
 ;
 ; On Exit:
-;     A: corrupted (Z set if found, (&B6) points to entry)
-;     X: corrupted
-;     Y: corrupted
+;     Y: offset of the terminator ending the last component
 ; &8ada referenced 2 times by &8586, &8b29
-.parse_osfile_and_search
-    ldy #0                                                            ; 8ada: a0 00       ..       ; Y=0: get filename from block
-    jsr check_char_is_terminator                                      ; 8adc: 20 8e 85     ..   
-    bne begin_pathname_scan                                           ; 8adf: d0 05       ..       ; Non-terminator: check for wildcards
-    cmp #&2e ; '.'                                                    ; 8ae1: c9 2e       ..       ; Is it '.'?
-    beq bad_name_in_path                                              ; 8ae3: f0 62       .b       ; Dot: wild cards error
-    rts                                                               ; 8ae5: 60          `        ; Return (no wildcards)
+.validate_pathname
+    ldy #0                                                            ; 8ada: a0 00       ..       ; Y=0: start of the pathname
+    jsr check_char_is_terminator                                      ; 8adc: 20 8e 85     ..      ; Get the first character
+    bne check_drive_prefix                                            ; 8adf: d0 05       ..       ; Not a terminator: check it
+    cmp #&2e ; '.'                                                    ; 8ae1: c9 2e       ..       ; A leading '.'?
+    beq path_bad_name                                                 ; 8ae3: f0 62       .b       ; Yes: "Bad name"
+    rts                                                               ; 8ae5: 60          `        ; Empty name: nothing to check
 ; &8ae6 referenced 1 time by &8adf
-.begin_pathname_scan
+.check_drive_prefix
     cmp #&3a ; ':'                                                    ; 8ae6: c9 3a       .:       ; Is it ':'?
-    bne skip_dot_in_path                                              ; 8ae8: d0 0f       ..       ; No: check path components
-    iny                                                               ; 8aea: c8          .        ; Skip past ':D' drive specifier
+    bne check_root_prefix                                             ; 8ae8: d0 0f       ..       ; No drive: check for a root
+    iny                                                               ; 8aea: c8          .        ; Skip ':'
 ; &8aeb referenced 1 time by &8afd
-.scan_name_bytes_loop
-    iny                                                               ; 8aeb: c8          .        ; Skip past drive number
-    jsr check_char_is_terminator                                      ; 8aec: 20 8e 85     ..   
-    bne bad_name_in_path                                              ; 8aef: d0 56       .V       ; Non-zero: wild cards error
+.expect_separator
+    iny                                                               ; 8aeb: c8          .        ; Skip the drive (or root) character
+    jsr check_char_is_terminator                                      ; 8aec: 20 8e 85     ..      ; Next must be a terminator
+    bne path_bad_name                                                 ; 8aef: d0 56       .V       ; Not: "Bad name"
     cmp #&2e ; '.'                                                    ; 8af1: c9 2e       ..       ; Is it '.'?
-    bne return_15                                                     ; 8af3: d0 4c       .L       ; No dot after drive: return
-    iny                                                               ; 8af5: c8          .        ; Skip past dot
-    jsr check_path_terminator                                         ; 8af6: 20 42 8b     B.      ; Get next character
+    bne return_15                                                     ; 8af3: d0 4c       .L       ; Path ends here: valid
+    iny                                                               ; 8af5: c8          .        ; Skip the '.'
+    jsr get_path_char_nonterminator                                   ; 8af6: 20 42 8b     B.      ; Next must start a component
 ; &8af9 referenced 1 time by &8ae8
-.skip_dot_in_path
+.check_root_prefix
     and #&fd                                                          ; 8af9: 29 fd       ).       ; Clear bit 1 to fold '&' onto '$'
     cmp #&24 ; '$'                                                    ; 8afb: c9 24       .$       ; Is it '$' or '&' (root)?
-    beq scan_name_bytes_loop                                          ; 8afd: f0 ec       ..       ; Yes: continue past root specifier
+    beq expect_separator                                              ; 8afd: f0 ec       ..       ; Root: expect a separator
 ; &8aff referenced 1 time by &8b15
-.scan_name_alpha_loop
-    jsr check_path_terminator                                         ; 8aff: 20 42 8b     B.      ; Get next path character
+.check_component
+    jsr get_path_char_nonterminator                                   ; 8aff: 20 42 8b     B.      ; Next must start a component
     cmp #&5e ; '^'                                                    ; 8b02: c9 5e       .^       ; Is it '^' (parent)?
-    beq check_bad_name_char                                           ; 8b04: f0 04       ..       ; Yes: skip past it
+    beq skip_special_dir_char                                         ; 8b04: f0 04       ..       ; Yes: must stand alone
     cmp #&40 ; '@'                                                    ; 8b06: c9 40       .@       ; Is it '@' (current)?
-    bne c8b17                                                         ; 8b08: d0 0d       ..       ; No: check for wildcards in name
+    bne check_name_char_loop_2                                        ; 8b08: d0 0d       ..       ; No: check a name
 ; &8b0a referenced 1 time by &8b04
-.check_bad_name_char
-    iny                                                               ; 8b0a: c8          .        ; Skip past ^ or @ specifier
-    jsr check_char_is_terminator                                      ; 8b0b: 20 8e 85     ..   
-    bne bad_name_in_path                                              ; 8b0e: d0 37       .7       ; Non-terminator: wild cards error
+.skip_special_dir_char
+    iny                                                               ; 8b0a: c8          .        ; Skip '^' or '@'
+    jsr check_char_is_terminator                                      ; 8b0b: 20 8e 85     ..      ; It must end the component
+    bne path_bad_name                                                 ; 8b0e: d0 37       .7       ; Not: "Bad name"
 ; &8b10 referenced 1 time by &8b1a
-.check_special_chars_loop
-    cmp #&2e ; '.'                                                    ; 8b10: c9 2e       ..       ; Is it '.'?
-    bne return_15                                                     ; 8b12: d0 2d       .-       ; No dot: return
-    iny                                                               ; 8b14: c8          .        ; Skip past dot
-    bra scan_name_alpha_loop                                          ; 8b15: 80 e8       ..    
+.end_of_component
+    cmp #&2e ; '.'                                                    ; 8b10: c9 2e       ..       ; Terminator is '.'?
+    bne return_15                                                     ; 8b12: d0 2d       .-       ; No: end of path, valid
+    iny                                                               ; 8b14: c8          .        ; Skip the '.'
+    bra check_component                                               ; 8b15: 80 e8       ..       ; Check the next component
 ; &8b17 referenced 2 times by &8b08, &8b27
-.c8b17
-    jsr check_char_is_terminator                                      ; 8b17: 20 8e 85     ..   
-    beq check_special_chars_loop                                      ; 8b1a: f0 f4       ..       ; Terminator: check for dot
-    ldx #5                                                            ; 8b1c: a2 05       ..       ; X=5: check against 6 special chars
+.check_name_char_loop_2
+    jsr check_char_is_terminator                                      ; 8b17: 20 8e 85     ..      ; Get a name character
+    beq end_of_component                                              ; 8b1a: f0 f4       ..       ; Terminator: end of component
+    ldx #5                                                            ; 8b1c: a2 05       ..       ; X=5: six forbidden characters
 ; &8b1e referenced 1 time by &8b24
-.valid_name_continue_loop
-    cmp tbl_forbidden_chars,x                                         ; 8b1e: dd 59 8b    .Y.      ; Compare with special char table
-    beq bad_name_in_path                                              ; 8b21: f0 24       .$       ; Match: wild cards error
-    dex                                                               ; 8b23: ca          .        ; Next special char
-    bpl valid_name_continue_loop                                      ; 8b24: 10 f8       ..       ; Loop for 6 chars
+.check_forbidden_char_loop
+    cmp tbl_forbidden_chars,x                                         ; 8b1e: dd 59 8b    .Y.      ; Is it this one?
+    beq path_bad_name                                                 ; 8b21: f0 24       .$       ; Yes: "Bad name"
+    dex                                                               ; 8b23: ca          .        ; Next forbidden character
+    bpl check_forbidden_char_loop                                     ; 8b24: 10 f8       ..       ; Loop for 6 chars
     iny                                                               ; 8b26: c8          .        ; Next filename character
-    bne c8b17                                                         ; 8b27: d0 ee       ..       ; Continue scanning
+    bne check_name_char_loop_2                                        ; 8b27: d0 ee       ..       ; Always taken
 ; ***************************************************************************************
-; Validate pathname and reject leaf wildcards
+; Check a pathname has no wildcards in its leaf
 ;
-; Validate the pathname via set_up_directory_search, then scan the final leaf component
-; backwards from its end for the '*' and '#' wildcard characters (bit 7 stripped first),
-; raising Wild cards if either is found. The scan stops at the '.' that begins the leaf,
-; or when it runs off the start of the buffer.
+; Check the pathname's syntax with validate_pathname, then scan its last component
+; backwards from the terminator for '*' or '#' and raise "Wild cards" if either is
+; present. The scan stops at the '.' before the leaf or at the start of the text.
 ;
-; Called on the create/lookup paths (OSFILE, *CDIR, *RENAME) where a literal name, not a
-; wildcard pattern, is required.
-.set_up_gsinit_path
-    jsr parse_osfile_and_search                                       ; 8b29: 20 da 8a     ..      ; Validate path: forbidden chars + dots
+; Nothing in VFS calls this. In ADFS it guards the operations that create or name an
+; object, which VFS, being read-only, does not have.
+;
+; On Entry:
+;     ZP_TEXT_PTR: pathname
+.validate_leaf_name
+    jsr validate_pathname                                             ; 8b29: 20 da 8a     ..      ; Check the syntax first; Y at the end
 ; &8b2c referenced 1 time by &8b3f
-.gsinit_scan_loop
+.scan_leaf_for_wildcards_loop
     lda (zp_text_ptr_lo),y                                            ; 8b2c: b1 b4       ..       ; Get leaf char (scanning backwards)
     and #&7f                                                          ; 8b2e: 29 7f       ).       ; Strip bit 7
-    cmp #&2a ; '*'                                                    ; 8b30: c9 2a       .*       ; Is it '*' wildcard?
-    beq wild_cards_error                                              ; 8b32: f0 16       ..       ; Yes: Wild cards error
+    cmp #&2a ; '*'                                                    ; 8b30: c9 2a       .*       ; '*'?
+    beq wild_cards_error                                              ; 8b32: f0 16       ..       ; Yes: "Wild cards"
     cmp #&23 ; '#'                                                    ; 8b34: c9 23       .#       ; Is it '#' wildcard?
-    beq wild_cards_error                                              ; 8b36: f0 12       ..       ; Yes: Wild cards error
+    beq wild_cards_error                                              ; 8b36: f0 12       ..       ; Yes: "Wild cards"
     cmp #&2e ; '.'                                                    ; 8b38: c9 2e       ..       ; Is it '.'?
-    beq return_15                                                     ; 8b3a: f0 05       ..       ; Yes: leaf scanned, no wildcards
+    beq return_15                                                     ; 8b3a: f0 05       ..       ; Yes: leaf contains no wildcards
     dey                                                               ; 8b3c: 88          .        ; Decrement index
     cpy #&ff                                                          ; 8b3d: c0 ff       ..       ; Wrapped past byte 0? End of leaf
-    bne gsinit_scan_loop                                              ; 8b3f: d0 eb       ..    
+    bne scan_leaf_for_wildcards_loop                                  ; 8b3f: d0 eb       ..       ; Until the start of the text
 ; &8b41 referenced 4 times by &8af3, &8b12, &8b3a, &8b45
 .return_15
     rts                                                               ; 8b41: 60          `        ; Return
 ; ***************************************************************************************
-; Check next path character is terminator
+; Get a path character that must not be a terminator
 ;
-; Read the character at (&B4),Y and generate a Bad name error if it is not a filename
-; terminator.
+; Read the character at (zp_text_ptr),Y and raise "Bad name" if it is a terminator: used
+; where the syntax requires a name or root character to follow.
+;
+; On Entry:
+;     Y: offset into the pathname
+;
+; On Exit:
+;     A: character with bit 7 clear
 ; &8b42 referenced 2 times by &8af6, &8aff
-.check_path_terminator
-    jsr check_char_is_terminator                                      ; 8b42: 20 8e 85     ..      ; Get character at (&B4),Y
-    bne return_15                                                     ; 8b45: d0 fa       ..    
+.get_path_char_nonterminator
+    jsr check_char_is_terminator                                      ; 8b42: 20 8e 85     ..      ; Get the character
+    bne return_15                                                     ; 8b45: d0 fa       ..       ; Not a terminator: fine
 ; &8b47 referenced 4 times by &8ae3, &8aef, &8b0e, &8b21
-.bad_name_in_path
-    jmp bad_name_error                                                ; 8b47: 4c ab 85    L..      ; Wild cards found: Bad name error
+.path_bad_name
+    jmp bad_name_error                                                ; 8b47: 4c ab 85    L..      ; Raise "Bad name"
 ; ***************************************************************************************
 ; Raise Wild cards error
 ;
@@ -3225,16 +3237,15 @@ cpu 1
     equb &fd                                                          ; 8b4d: fd          .        ; Error &FD: Wild cards
     equs "Wild cards", &00                                            ; 8b4e: 57 69 6c... Wil...
 ; ***************************************************************************************
-; Forbidden filename characters
+; Characters not allowed in a name
 ;
-; Six characters that may not appear in ADFS filenames because they have special meaning
-; in the pathname syntax. The path validator at set_up_directory_search loops through
-; this table, rejecting any filename containing these characters.
+; The six characters that validate_pathname rejects inside a path component, since each
+; has its own meaning in pathname syntax.
 ; &8b59 used as index base 1 time by &8b1e
 .tbl_forbidden_chars
-    equb &7f                                                          ; 8b59: 7f          .        ; DEL (&7F, control character)
-    equs "^@:"                                                        ; 8b5a: 5e 40 3a    ^@:      ; Parent directory specifier
-    equb &24, &26                                                     ; 8b5d: 24 26       $&       ; Root directory specifier
+    equb &7f                                                          ; 8b59: 7f          .        ; DEL
+    equs "^@:"                                                        ; 8b5a: 5e 40 3a    ^@:      ; Parent, current directory, drive
+    equb &24, &26                                                     ; 8b5d: 24 26       $&       ; Root ('$' and its alias '&')
 ; ***************************************************************************************
 ; Find first matching directory entry
 ;
@@ -3250,7 +3261,7 @@ cpu 1
     jsr parse_filename_from_cmdline                                   ; 8b5f: 20 bb 86     ..      ; Parse filename from command line
     php                                                               ; 8b62: 08          .        ; Save flags across FSM validation
     pha                                                               ; 8b63: 48          H        ; Save A on stack
-    jsr validate_fsm_checksums                                        ; 8b64: 20 6a 8b     j.   
+    jsr validate_fsm_checksums                                        ; 8b64: 20 6a 8b     j.      ; Check the FSM is intact
     pla                                                               ; 8b67: 68          h        ; Restore A
     plp                                                               ; 8b68: 28          (        ; Restore flags from parse result
 ; &8b69 referenced 3 times by &8b78, &8b8c, &8ba8
@@ -3269,8 +3280,8 @@ cpu 1
     jsr calc_fsm_checksums                                            ; 8b6d: 20 dc 8b     ..      ; Recalculate FSM checksums
     cmp fsm_s1_checksum                                               ; 8b70: cd ff c1    ...      ; Compare sector 1 checksum
     bne bad_fs_map_error                                              ; 8b73: d0 05       ..       ; Mismatch: bad FS map
-    cpx fsm_s0_checksum                                               ; 8b75: ec ff c0    ...   
-    beq return_16                                                     ; 8b78: f0 ef       ..    
+    cpx fsm_s0_checksum                                               ; 8b75: ec ff c0    ...      ; Compare sector 0 checksum
+    beq return_16                                                     ; 8b78: f0 ef       ..       ; Both match: return
 ; ***************************************************************************************
 ; Raise Bad FS map error
 ;
@@ -10743,7 +10754,6 @@ save pydis_start, pydis_end
 ;     zp_save_y:                        5
 ;     zp_temp_ptr:                      5
 ;     bad_drive_name:                   4
-;     bad_name_in_path:                 4
 ;     brk_error_block_1:                4
 ;     c90e8:                            4
 ;     cacad:                            4
@@ -10773,6 +10783,7 @@ save pydis_start, pydis_end
 ;     l0939:                            4
 ;     l093a:                            4
 ;     l0d93:                            4
+;     path_bad_name:                    4
 ;     print_via_osasci:                 4
 ;     read_single_hd_sector:            4
 ;     release_tube:                     4
@@ -10902,7 +10913,6 @@ save pydis_start, pydis_end
 ;     bytev:                            2
 ;     bytev + 1:                        2
 ;     c877b:                            2
-;     c8b17:                            2
 ;     c900d:                            2
 ;     c90d5:                            2
 ;     c90f8:                            2
@@ -10954,8 +10964,8 @@ save pydis_start, pydis_end
 ;     check_disc_command_type:          2
 ;     check_drive_and_reload_fsm:       2
 ;     check_filename_length:            2
+;     check_name_char_loop_2:           2
 ;     check_name_ended:                 2
-;     check_path_terminator:            2
 ;     check_special_dir_char:           2
 ;     check_trailing_star:              2
 ;     check_wksp_checksum:              2
@@ -10979,6 +10989,7 @@ save pydis_start, pydis_end
 ;     fsm_sector_0 - 1:                 2
 ;     get_function_and_set_ptr:         2
 ;     get_object_type_result:           2
+;     get_path_char_nonterminator:      2
 ;     hd_init_detect:                   2
 ;     increment_tube_xfer_addr:         2
 ;     irq1v:                            2
@@ -11029,7 +11040,6 @@ save pydis_start, pydis_end
 ;     parse_drive_argument:             2
 ;     parse_drive_from_ascii:           2
 ;     parse_filename_from_cmdline:      2
-;     parse_osfile_and_search:          2
 ;     print_cat_done:                   2
 ;     print_cat_entry_loop:             2
 ;     print_decimal_digit:              2
@@ -11105,6 +11115,7 @@ save pydis_start, pydis_end
 ;     user_via_acr:                     2
 ;     user_via_pcr:                     2
 ;     validate_fsm_checksums:           2
+;     validate_pathname:                2
 ;     verify_dir_and_list:              2
 ;     verify_dir_integrity:             2
 ;     wait_req_and_transfer:            2
@@ -11150,7 +11161,6 @@ save pydis_start, pydis_end
 ;     append_sector_bytes_loop:         1
 ;     append_sector_hex:                1
 ;     bad_opt_error:                    1
-;     begin_pathname_scan:              1
 ;     boot_key_f_no_autoboot:           1
 ;     brk_error_block_2:                1
 ;     brk_error_block_3:                1
@@ -11332,18 +11342,20 @@ save pydis_start, pydis_end
 ;     check_adfs_prefix:                1
 ;     check_alt_workspace_set:          1
 ;     check_at_sign:                    1
-;     check_bad_name_char:              1
 ;     check_channels_on_drive:          1
+;     check_component:                  1
 ;     check_dir_loaded:                 1
 ;     check_disc_changed:               1
 ;     check_dot_separator:              1
 ;     check_drive_initialised:          1
+;     check_drive_prefix:               1
 ;     check_entry_is_file:              1
 ;     check_escape_condition:           1
 ;     check_ext_vs_allocation:          1
 ;     check_field_boundary:             1
 ;     check_for_at_specifier:           1
 ;     check_for_on_channel:             1
+;     check_forbidden_char_loop:        1
 ;     check_fsm_entry_loop:             1
 ;     check_fsm_ordering:               1
 ;     check_if_dir_entry:               1
@@ -11357,9 +11369,9 @@ save pydis_start, pydis_end
 ;     check_read_allocation:            1
 ;     check_read_conflicts:             1
 ;     check_remaining_buffered:         1
+;     check_root_prefix:                1
 ;     check_root_specifier:             1
 ;     check_scsi_error_bit:             1
-;     check_special_chars_loop:         1
 ;     check_special_dir:                1
 ;     check_special_dir_in_path:        1
 ;     check_transfer_complete:          1
@@ -11444,6 +11456,7 @@ save pydis_start, pydis_end
 ;     discard_saved_positions:          1
 ;     dispatch_dir_info_handler:        1
 ;     dispatch_dir_operations:          1
+;     end_of_component:                 1
 ;     end_of_dir_entries:               1
 ;     end_of_table_name:                1
 ;     enter_quoted_string:              1
@@ -11452,6 +11465,7 @@ save pydis_start, pydis_end
 ;     exec_partial_sector_op:           1
 ;     execute_loaded_file:              1
 ;     execute_osword_disc_op:           1
+;     expect_separator:                 1
 ;     extract_entry_access_loop:        1
 ;     filev:                            1
 ;     find_empty_channel_slot:          1
@@ -11464,7 +11478,6 @@ save pydis_start, pydis_end
 ;     generate_error_suffix_x:          1
 ;     get_first_path_char:              1
 ;     gsinit:                           1
-;     gsinit_scan_loop:                 1
 ;     gsread:                           1
 ;     handle_buffer_mismatch:           1
 ;     hd_bget_read_sector:              1
@@ -11712,8 +11725,7 @@ save pydis_start, pydis_end
 ;     scan_filename_loop:               1
 ;     scan_for_best_fit:                1
 ;     scan_for_component_end:           1
-;     scan_name_alpha_loop:             1
-;     scan_name_bytes_loop:             1
+;     scan_leaf_for_wildcards_loop:     1
 ;     scan_spaces_loop:                 1
 ;     scan_title_length_loop:           1
 ;     scsi_read_settle_loop:            1
@@ -11752,9 +11764,9 @@ save pydis_start, pydis_end
 ;     show_and_copy_cat_info:           1
 ;     shrink_list_after_exact:          1
 ;     skip_directory_entry:             1
-;     skip_dot_in_path:                 1
 ;     skip_leading_zero:                1
 ;     skip_spaces_before_args:          1
+;     skip_special_dir_char:            1
 ;     skip_to_end_of_name:              1
 ;     skip_tube_claim:                  1
 ;     star_close:                       1
@@ -11815,7 +11827,6 @@ save pydis_start, pydis_end
 ;     user_via_ddrb:                    1
 ;     user_via_ifr:                     1
 ;     userv:                            1
-;     valid_name_continue_loop:         1
 ;     validate_fsm_entries:             1
 ;     verify_disc_id_unchanged:         1
 ;     wait_bus_free_loop:               1
@@ -11874,7 +11885,6 @@ save pydis_start, pydis_end
 ;     c86f8
 ;     c877b
 ;     c8824
-;     c8b17
 ;     c8fb7
 ;     c8fb9
 ;     c8fc0

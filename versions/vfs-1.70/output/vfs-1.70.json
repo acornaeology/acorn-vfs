@@ -921,27 +921,37 @@
     },
     {
       "addr": 35546,
-      "name": "parse_osfile_and_search",
-      "title": "Parse filename from OSFILE block and search",
-      "description": "Extract filename from the OSFILE control block, parse\nthe path, and search the current directory.\n",
+      "name": "validate_pathname",
+      "title": "Check the syntax of a pathname",
+      "description": "Check the pathname at (zp_text_ptr) and raise \"Bad name\" if it is\nmalformed. A pathname may start with a drive (\":d\"), then a root\n('$' or '&'); each component after a '.' must be '^', '@' or a name.\nA name ends at a terminator (control character, space, '.' or '\"')\nand may not contain DEL, '^', '@', ':', '$' or '&'. Nothing is\nlooked up: this is syntax only.",
+      "on_entry": {
+        "zp_text_ptr": "pathname"
+      },
       "on_exit": {
-        "a": "corrupted (Z set if found, (&B6) points to entry)",
-        "x": "corrupted",
-        "y": "corrupted"
+        "y": "offset of the terminator ending the last component"
       },
       "fall_through": true
     },
     {
       "addr": 35625,
-      "name": "set_up_gsinit_path",
-      "title": "Validate pathname and reject leaf wildcards",
-      "description": "Validate the pathname via set_up_directory_search, then\nscan the final leaf component backwards from its end for\nthe '*' and '#' wildcard characters (bit 7 stripped first),\nraising Wild cards if either is found. The scan stops at the\n'.' that begins the leaf, or when it runs off the start of\nthe buffer.\n\nCalled on the create/lookup paths (OSFILE, *CDIR, *RENAME)\nwhere a literal name, not a wildcard pattern, is required.\n"
+      "name": "validate_leaf_name",
+      "title": "Check a pathname has no wildcards in its leaf",
+      "description": "Check the pathname's syntax with validate_pathname, then scan its\nlast component backwards from the terminator for '*' or '#' and raise\n\"Wild cards\" if either is present. The scan stops at the '.' before\nthe leaf or at the start of the text.\n\nNothing in VFS calls this. In ADFS it guards the operations that\ncreate or name an object, which VFS, being read-only, does not have.",
+      "on_entry": {
+        "zp_text_ptr": "pathname"
+      }
     },
     {
       "addr": 35650,
-      "name": "check_path_terminator",
-      "title": "Check next path character is terminator",
-      "description": "Read the character at (&B4),Y and generate a Bad name\nerror if it is not a filename terminator.\n"
+      "name": "get_path_char_nonterminator",
+      "title": "Get a path character that must not be a terminator",
+      "description": "Read the character at (zp_text_ptr),Y and raise \"Bad name\" if it is\na terminator: used where the syntax requires a name or root\ncharacter to follow.",
+      "on_entry": {
+        "y": "offset into the pathname"
+      },
+      "on_exit": {
+        "a": "character with bit 7 clear"
+      }
     },
     {
       "addr": 35658,
@@ -949,12 +959,6 @@
       "title": "Raise Wild cards error",
       "description": "Reload FSM and directory then raise error &FD: Wild cards.\n",
       "fall_through": true
-    },
-    {
-      "addr": 35673,
-      "name": "tbl_forbidden_chars",
-      "title": "Forbidden filename characters",
-      "description": "Six characters that may not appear in ADFS filenames because\nthey have special meaning in the pathname syntax. The path\nvalidator at set_up_directory_search loops through this table,\nrejecting any filename containing these characters.\n"
     },
     {
       "addr": 35679,
@@ -1609,6 +1613,13 @@
       "name": "disc_op_tpl_read_fsm",
       "title": "Control blocks for reading the FSM and root directory",
       "description": "Two OSWORD &62-style control blocks used when a drive is first\naccessed. Each is a controller byte, a four-byte transfer address in\nthe I/O processor, and a six-byte SCSI command block (opcode, three\naddress bytes with the LUN in the top bits, sector count, control).\nThe first reads sectors 0-1 (the free space map) to &C000; the second\nreads sectors 2-6 (the root directory, $) to &C400.",
+      "align": "before_label"
+    },
+    {
+      "addr": 35673,
+      "name": "tbl_forbidden_chars",
+      "title": "Characters not allowed in a name",
+      "description": "The six characters that validate_pathname rejects inside a path\ncomponent, since each has its own meaning in pathname syntax.",
       "align": "before_label"
     },
     {
@@ -14415,9 +14426,9 @@
       "comment_inline": "Set up directory for search",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "parse_osfile_and_search",
+      "operand": "validate_pathname",
       "target": 35546,
-      "target_label": "parse_osfile_and_search"
+      "target_label": "validate_pathname"
     },
     {
       "addr": 34185,
@@ -23881,9 +23892,9 @@
         0
       ],
       "labels": [
-        "parse_osfile_and_search"
+        "validate_pathname"
       ],
-      "comment_inline": "Y=0: get filename from block",
+      "comment_inline": "Y=0: start of the pathname",
       "xref_summaries": [
         "&8ada referenced 2 times by &8586, &8b29"
       ],
@@ -23908,6 +23919,7 @@
         142,
         133
       ],
+      "comment_inline": "Get the first character",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_char_is_terminator",
@@ -23920,12 +23932,12 @@
         208,
         5
       ],
-      "comment_inline": "Non-terminator: check for wildcards",
+      "comment_inline": "Not a terminator: check it",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "begin_pathname_scan",
+      "operand": "check_drive_prefix",
       "target": 35558,
-      "target_label": "begin_pathname_scan"
+      "target_label": "check_drive_prefix"
     },
     {
       "addr": 35553,
@@ -23933,7 +23945,7 @@
         201,
         46
       ],
-      "comment_inline": "Is it '.'?",
+      "comment_inline": "A leading '.'?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2e"
@@ -23944,19 +23956,19 @@
         240,
         98
       ],
-      "comment_inline": "Dot: wild cards error",
+      "comment_inline": "Yes: \"Bad name\"",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "bad_name_in_path",
+      "operand": "path_bad_name",
       "target": 35655,
-      "target_label": "bad_name_in_path"
+      "target_label": "path_bad_name"
     },
     {
       "addr": 35557,
       "bytes": [
         96
       ],
-      "comment_inline": "Return (no wildcards)",
+      "comment_inline": "Empty name: nothing to check",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -23967,7 +23979,7 @@
         58
       ],
       "labels": [
-        "begin_pathname_scan"
+        "check_drive_prefix"
       ],
       "comment_inline": "Is it ':'?",
       "xref_summaries": [
@@ -23989,19 +24001,19 @@
         208,
         15
       ],
-      "comment_inline": "No: check path components",
+      "comment_inline": "No drive: check for a root",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "skip_dot_in_path",
+      "operand": "check_root_prefix",
       "target": 35577,
-      "target_label": "skip_dot_in_path"
+      "target_label": "check_root_prefix"
     },
     {
       "addr": 35562,
       "bytes": [
         200
       ],
-      "comment_inline": "Skip past ':D' drive specifier",
+      "comment_inline": "Skip ':'",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -24011,9 +24023,9 @@
         200
       ],
       "labels": [
-        "scan_name_bytes_loop"
+        "expect_separator"
       ],
-      "comment_inline": "Skip past drive number",
+      "comment_inline": "Skip the drive (or root) character",
       "xref_summaries": [
         "&8aeb referenced 1 time by &8afd"
       ],
@@ -24033,6 +24045,7 @@
         142,
         133
       ],
+      "comment_inline": "Next must be a terminator",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_char_is_terminator",
@@ -24045,12 +24058,12 @@
         208,
         86
       ],
-      "comment_inline": "Non-zero: wild cards error",
+      "comment_inline": "Not: \"Bad name\"",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "bad_name_in_path",
+      "operand": "path_bad_name",
       "target": 35655,
-      "target_label": "bad_name_in_path"
+      "target_label": "path_bad_name"
     },
     {
       "addr": 35569,
@@ -24069,7 +24082,7 @@
         208,
         76
       ],
-      "comment_inline": "No dot after drive: return",
+      "comment_inline": "Path ends here: valid",
       "type": "code",
       "mnemonic": "bne",
       "operand": "return_15",
@@ -24081,7 +24094,7 @@
       "bytes": [
         200
       ],
-      "comment_inline": "Skip past dot",
+      "comment_inline": "Skip the '.'",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -24092,12 +24105,12 @@
         66,
         139
       ],
-      "comment_inline": "Get next character",
+      "comment_inline": "Next must start a component",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "check_path_terminator",
+      "operand": "get_path_char_nonterminator",
       "target": 35650,
-      "target_label": "check_path_terminator"
+      "target_label": "get_path_char_nonterminator"
     },
     {
       "addr": 35577,
@@ -24106,7 +24119,7 @@
         253
       ],
       "labels": [
-        "skip_dot_in_path"
+        "check_root_prefix"
       ],
       "comment_inline": "Clear bit 1 to fold '&' onto '$'",
       "xref_summaries": [
@@ -24139,12 +24152,12 @@
         240,
         236
       ],
-      "comment_inline": "Yes: continue past root specifier",
+      "comment_inline": "Root: expect a separator",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "scan_name_bytes_loop",
+      "operand": "expect_separator",
       "target": 35563,
-      "target_label": "scan_name_bytes_loop"
+      "target_label": "expect_separator"
     },
     {
       "addr": 35583,
@@ -24154,9 +24167,9 @@
         139
       ],
       "labels": [
-        "scan_name_alpha_loop"
+        "check_component"
       ],
-      "comment_inline": "Get next path character",
+      "comment_inline": "Next must start a component",
       "xref_summaries": [
         "&8aff referenced 1 time by &8b15"
       ],
@@ -24168,9 +24181,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "check_path_terminator",
+      "operand": "get_path_char_nonterminator",
       "target": 35650,
-      "target_label": "check_path_terminator"
+      "target_label": "get_path_char_nonterminator"
     },
     {
       "addr": 35586,
@@ -24189,12 +24202,12 @@
         240,
         4
       ],
-      "comment_inline": "Yes: skip past it",
+      "comment_inline": "Yes: must stand alone",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "check_bad_name_char",
+      "operand": "skip_special_dir_char",
       "target": 35594,
-      "target_label": "check_bad_name_char"
+      "target_label": "skip_special_dir_char"
     },
     {
       "addr": 35590,
@@ -24213,12 +24226,12 @@
         208,
         13
       ],
-      "comment_inline": "No: check for wildcards in name",
+      "comment_inline": "No: check a name",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c8b17",
+      "operand": "check_name_char_loop_2",
       "target": 35607,
-      "target_label": "c8b17"
+      "target_label": "check_name_char_loop_2"
     },
     {
       "addr": 35594,
@@ -24226,9 +24239,9 @@
         200
       ],
       "labels": [
-        "check_bad_name_char"
+        "skip_special_dir_char"
       ],
-      "comment_inline": "Skip past ^ or @ specifier",
+      "comment_inline": "Skip '^' or '@'",
       "xref_summaries": [
         "&8b0a referenced 1 time by &8b04"
       ],
@@ -24248,6 +24261,7 @@
         142,
         133
       ],
+      "comment_inline": "It must end the component",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_char_is_terminator",
@@ -24260,12 +24274,12 @@
         208,
         55
       ],
-      "comment_inline": "Non-terminator: wild cards error",
+      "comment_inline": "Not: \"Bad name\"",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "bad_name_in_path",
+      "operand": "path_bad_name",
       "target": 35655,
-      "target_label": "bad_name_in_path"
+      "target_label": "path_bad_name"
     },
     {
       "addr": 35600,
@@ -24274,9 +24288,9 @@
         46
       ],
       "labels": [
-        "check_special_chars_loop"
+        "end_of_component"
       ],
-      "comment_inline": "Is it '.'?",
+      "comment_inline": "Terminator is '.'?",
       "xref_summaries": [
         "&8b10 referenced 1 time by &8b1a"
       ],
@@ -24296,7 +24310,7 @@
         208,
         45
       ],
-      "comment_inline": "No dot: return",
+      "comment_inline": "No: end of path, valid",
       "type": "code",
       "mnemonic": "bne",
       "operand": "return_15",
@@ -24308,7 +24322,7 @@
       "bytes": [
         200
       ],
-      "comment_inline": "Skip past dot",
+      "comment_inline": "Skip the '.'",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -24318,11 +24332,12 @@
         128,
         232
       ],
+      "comment_inline": "Check the next component",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "scan_name_alpha_loop",
+      "operand": "check_component",
       "target": 35583,
-      "target_label": "scan_name_alpha_loop"
+      "target_label": "check_component"
     },
     {
       "addr": 35607,
@@ -24332,8 +24347,9 @@
         133
       ],
       "labels": [
-        "c8b17"
+        "check_name_char_loop_2"
       ],
+      "comment_inline": "Get a name character",
       "xref_summaries": [
         "&8b17 referenced 2 times by &8b08, &8b27"
       ],
@@ -24359,12 +24375,12 @@
         240,
         244
       ],
-      "comment_inline": "Terminator: check for dot",
+      "comment_inline": "Terminator: end of component",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "check_special_chars_loop",
+      "operand": "end_of_component",
       "target": 35600,
-      "target_label": "check_special_chars_loop"
+      "target_label": "end_of_component"
     },
     {
       "addr": 35612,
@@ -24372,7 +24388,7 @@
         162,
         5
       ],
-      "comment_inline": "X=5: check against 6 special chars",
+      "comment_inline": "X=5: six forbidden characters",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#5"
@@ -24385,9 +24401,9 @@
         139
       ],
       "labels": [
-        "valid_name_continue_loop"
+        "check_forbidden_char_loop"
       ],
-      "comment_inline": "Compare with special char table",
+      "comment_inline": "Is it this one?",
       "xref_summaries": [
         "&8b1e referenced 1 time by &8b24"
       ],
@@ -24409,19 +24425,19 @@
         240,
         36
       ],
-      "comment_inline": "Match: wild cards error",
+      "comment_inline": "Yes: \"Bad name\"",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "bad_name_in_path",
+      "operand": "path_bad_name",
       "target": 35655,
-      "target_label": "bad_name_in_path"
+      "target_label": "path_bad_name"
     },
     {
       "addr": 35619,
       "bytes": [
         202
       ],
-      "comment_inline": "Next special char",
+      "comment_inline": "Next forbidden character",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -24434,9 +24450,9 @@
       "comment_inline": "Loop for 6 chars",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "valid_name_continue_loop",
+      "operand": "check_forbidden_char_loop",
       "target": 35614,
-      "target_label": "valid_name_continue_loop"
+      "target_label": "check_forbidden_char_loop"
     },
     {
       "addr": 35622,
@@ -24453,12 +24469,12 @@
         208,
         238
       ],
-      "comment_inline": "Continue scanning",
+      "comment_inline": "Always taken",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c8b17",
+      "operand": "check_name_char_loop_2",
       "target": 35607,
-      "target_label": "c8b17"
+      "target_label": "check_name_char_loop_2"
     },
     {
       "addr": 35625,
@@ -24468,14 +24484,14 @@
         138
       ],
       "labels": [
-        "set_up_gsinit_path"
+        "validate_leaf_name"
       ],
-      "comment_inline": "Validate path: forbidden chars + dots",
+      "comment_inline": "Check the syntax first; Y at the end",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "parse_osfile_and_search",
+      "operand": "validate_pathname",
       "target": 35546,
-      "target_label": "parse_osfile_and_search"
+      "target_label": "validate_pathname"
     },
     {
       "addr": 35628,
@@ -24484,7 +24500,7 @@
         180
       ],
       "labels": [
-        "gsinit_scan_loop"
+        "scan_leaf_for_wildcards_loop"
       ],
       "comment_inline": "Get leaf char (scanning backwards)",
       "xref_summaries": [
@@ -24519,7 +24535,7 @@
         201,
         42
       ],
-      "comment_inline": "Is it '*' wildcard?",
+      "comment_inline": "'*'?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2a"
@@ -24530,7 +24546,7 @@
         240,
         22
       ],
-      "comment_inline": "Yes: Wild cards error",
+      "comment_inline": "Yes: \"Wild cards\"",
       "type": "code",
       "mnemonic": "beq",
       "operand": "wild_cards_error",
@@ -24554,7 +24570,7 @@
         240,
         18
       ],
-      "comment_inline": "Yes: Wild cards error",
+      "comment_inline": "Yes: \"Wild cards\"",
       "type": "code",
       "mnemonic": "beq",
       "operand": "wild_cards_error",
@@ -24578,7 +24594,7 @@
         240,
         5
       ],
-      "comment_inline": "Yes: leaf scanned, no wildcards",
+      "comment_inline": "Yes: leaf contains no wildcards",
       "type": "code",
       "mnemonic": "beq",
       "operand": "return_15",
@@ -24611,11 +24627,12 @@
         208,
         235
       ],
+      "comment_inline": "Until the start of the text",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "gsinit_scan_loop",
+      "operand": "scan_leaf_for_wildcards_loop",
       "target": 35628,
-      "target_label": "gsinit_scan_loop"
+      "target_label": "scan_leaf_for_wildcards_loop"
     },
     {
       "addr": 35649,
@@ -24658,9 +24675,9 @@
         133
       ],
       "labels": [
-        "check_path_terminator"
+        "get_path_char_nonterminator"
       ],
-      "comment_inline": "Get character at (&B4),Y",
+      "comment_inline": "Get the character",
       "xref_summaries": [
         "&8b42 referenced 2 times by &8af6, &8aff"
       ],
@@ -24686,6 +24703,7 @@
         208,
         250
       ],
+      "comment_inline": "Not a terminator: fine",
       "type": "code",
       "mnemonic": "bne",
       "operand": "return_15",
@@ -24700,9 +24718,9 @@
         133
       ],
       "labels": [
-        "bad_name_in_path"
+        "path_bad_name"
       ],
-      "comment_inline": "Wild cards found: Bad name error",
+      "comment_inline": "Raise \"Bad name\"",
       "xref_summaries": [
         "&8b47 referenced 4 times by &8ae3, &8aef, &8b0e, &8b21"
       ],
@@ -24796,7 +24814,7 @@
       "labels": [
         "tbl_forbidden_chars"
       ],
-      "comment_inline": "DEL (&7F, control character)",
+      "comment_inline": "DEL",
       "xref_summaries": [
         "&8b59 used as index base 1 time by &8b1e"
       ],
@@ -24818,7 +24836,7 @@
         64,
         58
       ],
-      "comment_inline": "Parent directory specifier",
+      "comment_inline": "Parent, current directory, drive",
       "type": "string",
       "string": "^@:"
     },
@@ -24828,7 +24846,7 @@
         36,
         38
       ],
-      "comment_inline": "Root directory specifier",
+      "comment_inline": "Root ('$' and its alias '&')",
       "type": "byte",
       "values": [
         36,
@@ -24902,6 +24920,7 @@
         106,
         139
       ],
+      "comment_inline": "Check the FSM is intact",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "validate_fsm_checksums",
@@ -25032,6 +25051,7 @@
         255,
         192
       ],
+      "comment_inline": "Compare sector 0 checksum",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "fsm_s0_checksum",
@@ -25044,6 +25064,7 @@
         240,
         239
       ],
+      "comment_inline": "Both match: return",
       "type": "code",
       "mnemonic": "beq",
       "operand": "return_16",
