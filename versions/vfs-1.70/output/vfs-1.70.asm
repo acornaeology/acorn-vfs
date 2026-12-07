@@ -6854,37 +6854,45 @@ tbl_unset_name = c9846+1
     jsr scsi_send_cmd_byte                                            ; 9cf5: 20 d6 82     ..   
     lda #0                                                            ; 9cf8: a9 00       ..       ; Control byte = 0
     jmp scsi_send_cmd_byte                                            ; 9cfa: 4c d6 82    L..      ; Send last command byte and return
+; ***************************************************************************************
+; Service 5: interrupt
+;
+; Claim the interrupt if VFS is waiting for a command to finish (bits 0 and 5 of
+; zp_vfs_flags) and the adapter shows the status phase with its interrupt flag set (&F2
+; after scsi_get_status). Then disable the adapter's interrupt, clear the waiting bit,
+; read the status byte and the message byte, and keep them ORed together in
+; wksp_scsi_status.
 .svc5_irq
     lda zp_vfs_flags                                                  ; 9cfd: a5 cd       ..       ; Get ADFS flags
-    and #&21 ; '!'                                                    ; 9cff: 29 21       )!       ; Check ensuring + HD bits
+    and #&21 ; '!'                                                    ; 9cff: 29 21       )!       ; Waiting (bit 0) with the adapter present (bit 5)?
     cmp #&21 ; '!'                                                    ; 9d01: c9 21       .!       ; Both set?
-    bne advance_write_page                                            ; 9d03: d0 07       ..       ; No: not our interrupt
+    bne svc5_not_ours                                                 ; 9d03: d0 07       ..       ; No: not our interrupt
     jsr scsi_get_status                                               ; 9d05: 20 74 80     t.      ; Read SCSI status
-    cmp #&f2                                                          ; 9d08: c9 f2       ..       ; Status = &F2 (completion)?
-    beq c9d0f                                                         ; 9d0a: f0 03       ..       ; Yes: handle SCSI completion
+    cmp #&f2                                                          ; 9d08: c9 f2       ..       ; Status phase with the interrupt flag?
+    beq svc5_command_complete                                         ; 9d0a: f0 03       ..       ; Yes: handle SCSI completion
 ; &9d0c referenced 1 time by &9d03
-.advance_write_page
+.svc5_not_ours
     lda #5                                                            ; 9d0c: a9 05       ..       ; Not ours: A=5 (not claimed)
     rts                                                               ; 9d0e: 60          `        ; Return
 ; &9d0f referenced 1 time by &9d0a
-.c9d0f
-    phy                                                               ; 9d0f: 5a          Z     
-    lda #0                                                            ; 9d10: a9 00       ..    
+.svc5_command_complete
+    phy                                                               ; 9d0f: 5a          Z        ; Save Y
+    lda #0                                                            ; 9d10: a9 00       ..       ; Disable adapter interrupts
     sta scsi_irq_enable                                               ; 9d12: 8d 83 fe    ...   
-    lda #1                                                            ; 9d15: a9 01       ..    
+    lda #1                                                            ; 9d15: a9 01       ..       ; Bit 0: no longer waiting
     trb zp_vfs_flags                                                  ; 9d17: 14 cd       ..    
-    lda scsi_data                                                     ; 9d19: ad 80 fe    ...   
-    jsr scsi_wait_for_req_no_cli                                      ; 9d1c: 20 eb 82     ..   
-    ora scsi_data                                                     ; 9d1f: 0d 80 fe    ...   
-    sta wksp_scsi_status                                              ; 9d22: 8d 31 c3    .1.   
-    jmp service_claim_and_return                                      ; 9d25: 4c d0 94    L..   
+    lda scsi_data                                                     ; 9d19: ad 80 fe    ...      ; Status byte
+    jsr scsi_wait_for_req_no_cli                                      ; 9d1c: 20 eb 82     ..      ; Wait for the message byte
+    ora scsi_data                                                     ; 9d1f: 0d 80 fe    ...      ; Merge it in
+    sta wksp_scsi_status                                              ; 9d22: 8d 31 c3    .1.      ; Keep the result
+    jmp service_claim_and_return                                      ; 9d25: 4c d0 94    L..      ; Claim the interrupt
 ; &9d28 referenced 2 times by &9d64, &9de6
 .calc_buffer_address
     txa                                                               ; 9d28: 8a          .        ; Save X (channel index)
     stx wksp_ch_buf_sector_1                                          ; 9d29: 8e a1 c2    ...      ; Store in workspace
     lsr a                                                             ; 9d2c: 4a          J        ; Divide by 4 for channel number
     lsr a                                                             ; 9d2d: 4a          J        ; Second shift
-    adc #&c9                                                          ; 9d2e: 69 c9       i.       ; Add &17 for buffer page base
+    adc #&c9                                                          ; 9d2e: 69 c9       i.       ; Plus &C9: buffers at &C900-&CDFF
     sta zp_buf_dest_hi                                                ; 9d30: 85 bf       ..       ; Store as buffer high byte
     lda #0                                                            ; 9d32: a9 00       ..       ; Buffer low = 0 (page-aligned)
     sta zp_buf_dest_lo                                                ; 9d34: 85 be       ..       ; Store buffer low
@@ -6916,16 +6924,16 @@ tbl_unset_name = c9846+1
 ; &9d47 referenced 1 time by &9d42
 .buffer_sector_match
     lda wksp_buf_flag,x                                               ; 9d47: bd 04 c2    ...      ; Get channel state
-    bpl read_single_hd_sector                                         ; 9d4a: 10 73       .s       ; Bit 7 clear: channel not active
+    bpl next_buffer_slot                                              ; 9d4a: 10 73       .s       ; Bit 7 clear: channel not active
     lda wksp_buf_sec_lo,x                                             ; 9d4c: bd 01 c2    ...      ; Get channel sector low
     cmp wksp_osgbpb_sector_lo                                         ; 9d4f: cd 96 c2    ...      ; Compare with target sector low
-    bne read_single_hd_sector                                         ; 9d52: d0 6b       .k       ; No match: try next channel
+    bne next_buffer_slot                                              ; 9d52: d0 6b       .k       ; No match: try next channel
     lda wksp_buf_sec_mid,x                                            ; 9d54: bd 02 c2    ...      ; Get channel sector mid
     cmp wksp_osgbpb_sector_mid                                        ; 9d57: cd 97 c2    ...      ; Compare with target sector mid
-    bne read_single_hd_sector                                         ; 9d5a: d0 63       .c       ; No match: try next channel
+    bne next_buffer_slot                                              ; 9d5a: d0 63       .c       ; No match: try next channel
     lda wksp_buf_sec_hi,x                                             ; 9d5c: bd 03 c2    ...      ; Get channel drive+sector high
     cmp wksp_osgbpb_sector_hi                                         ; 9d5f: cd 98 c2    ...      ; Compare with target high
-    bne read_single_hd_sector                                         ; 9d62: d0 5b       .[       ; No match: try next channel
+    bne next_buffer_slot                                              ; 9d62: d0 5b       .[       ; No match: try next channel
     jsr calc_buffer_address                                           ; 9d64: 20 28 9d     (.      ; Match: set up buffer address
 ; &9d67 referenced 1 time by &9e20
 .allocate_new_buffer_slot
@@ -6957,7 +6965,7 @@ tbl_unset_name = c9846+1
     dey                                                               ; 9d8c: 88          .        ; Continue stepping
     dey                                                               ; 9d8d: 88          .        ; Continue stepping
     bpl find_free_slot_loop                                           ; 9d8e: 10 ee       ..       ; Loop for all ensure entries
-    jsr convert_handle_to_offset                                      ; 9d90: 20 41 9e     A.      ; Flush oldest dirty buffer
+    jsr prev_buffer_slot                                              ; 9d90: 20 41 9e     A.      ; Flush oldest dirty buffer
     ror wksp_buf_flag,x                                               ; 9d93: 7e 04 c2    ~..      ; Clear bit 0 of channel state
     sec                                                               ; 9d96: 38          8        ; Set carry
     rol wksp_buf_flag,x                                               ; 9d97: 3e 04 c2    >..      ; Set bit 0 (mark as dirty)
@@ -6979,29 +6987,24 @@ tbl_unset_name = c9846+1
     clc                                                               ; 9dac: 18          .        ; Clear carry for rotate back
     rol a                                                             ; 9dad: 2a          *        ; Restore state bits
     sta wksp_buf_flag,x                                               ; 9dae: 9d 04 c2    ...      ; Store updated state
-    jsr convert_handle_to_offset                                      ; 9db1: 20 41 9e     A.      ; Flush this buffer to disc
-    jsr convert_handle_to_offset                                      ; 9db4: 20 41 9e     A.      ; Flush again (ensure completion)
+    jsr prev_buffer_slot                                              ; 9db1: 20 41 9e     A.      ; Flush this buffer to disc
+    jsr prev_buffer_slot                                              ; 9db4: 20 41 9e     A.      ; Flush again (ensure completion)
     ror wksp_buf_flag,x                                               ; 9db7: 7e 04 c2    ~..      ; Clear dirty bit
     sec                                                               ; 9dba: 38          8        ; Set carry
     rol wksp_buf_flag,x                                               ; 9dbb: 3e 04 c2    >..      ; Set dirty bit (will be written)
 ; &9dbe referenced 3 times by &9d88, &9da8, &9daa
 .return_34
     rts                                                               ; 9dbe: 60          `     
-; ***************************************************************************************
-; Read a single sector via SCSI
-;
-; Issue a single-sector read command and transfer 256 bytes from the SCSI data register
-; into the buffer.
 ; &9dbf referenced 4 times by &9d4a, &9d52, &9d5a, &9d62
-.read_single_hd_sector
+.next_buffer_slot
     dex                                                               ; 9dbf: ca          .        ; Step back 4 bytes to prev entry
     dex                                                               ; 9dc0: ca          .        ; Continue stepping
     dex                                                               ; 9dc1: ca          .        ; Continue stepping
     dex                                                               ; 9dc2: ca          .        ; Continue stepping
-    bmi wait_read_data_phase                                          ; 9dc3: 30 03       0.       ; Past start: no match found
+    bmi load_sector_into_buffer                                       ; 9dc3: 30 03       0.       ; Past start: no match found
     jmp scan_channel_buffers                                          ; 9dc5: 4c 3d 9d    L=.      ; Continue scanning from top
 ; &9dc8 referenced 1 time by &9dc3
-.wait_read_data_phase
+.load_sector_into_buffer
     ldx wksp_osgbpb_end_ptr                                           ; 9dc8: ae 95 c2    ...      ; Get best dirty channel index
     lda wksp_osgbpb_sector_lo                                         ; 9dcb: ad 96 c2    ...      ; Get target sector low
     sta wksp_buf_sec_lo,x                                             ; 9dce: 9d 01 c2    ...      ; Store as channel sector low
@@ -7017,11 +7020,11 @@ tbl_unset_name = c9846+1
     jsr set_drive_from_channel                                        ; 9dec: 20 2d a2     -.      ; Set up disc read control block
     sty zp_ctrl_blk_hi                                                ; 9def: 84 b1       ..       ; Save Y (buffer high)
     stx zp_ctrl_blk_lo                                                ; 9df1: 86 b0       ..       ; Save X (buffer low)
-    ldx zp_ctrl_blk_lo                                                ; 9df3: a6 b0       ..    
-    jmp hd_bget_read_sector                                           ; 9df5: 4c fb 9d    L..   
+    ldx zp_ctrl_blk_lo                                                ; 9df3: a6 b0       ..       ; X = control block low again
+    jmp hd_bget_read_sector                                           ; 9df5: 4c fb 9d    L..      ; Read the sector
 ; &9df8 referenced 1 time by &9e15
-.loop_c9df8
-    jmp generate_error                                                ; 9df8: 4c 70 82    Lp.   
+.buffer_read_error
+    jmp generate_error                                                ; 9df8: 4c 70 82    Lp.      ; Raise the SCSI error
 ; &9dfb referenced 1 time by &9df5
 .hd_bget_read_sector
     lda #8                                                            ; 9dfb: a9 08       ..       ; SCSI: read command = 8
@@ -7031,7 +7034,7 @@ tbl_unset_name = c9846+1
     ldy #0                                                            ; 9e05: a0 00       ..       ; Y=0: read data byte index
 ; &9e07 referenced 1 time by &9e10
 .loop_c9e07
-    jsr scsi_wait_for_req                                             ; 9e07: 20 ea 82     ..   
+    jsr scsi_wait_for_req                                             ; 9e07: 20 ea 82     ..      ; Wait for the next data byte
 .read_complete_check
     lda scsi_data                                                     ; 9e0a: ad 80 fe    ...      ; Read byte from SCSI data bus
     sta (zp_buf_dest_lo),y                                            ; 9e0d: 91 be       ..       ; Store in buffer
@@ -7040,7 +7043,7 @@ tbl_unset_name = c9846+1
 ; &9e12 referenced 1 time by &9e03
 .store_read_result
     jsr command_done                                                  ; 9e12: 20 58 81     X.   
-    bne loop_c9df8                                                    ; 9e15: d0 e1       ..       ; Error: retry
+    bne buffer_read_error                                             ; 9e15: d0 e1       ..       ; Failed: raise the error
 .check_read_error
     ldx zp_ctrl_blk_lo                                                ; 9e17: a6 b0       ..       ; Restore buffer pointer X
     ldy zp_ctrl_blk_hi                                                ; 9e19: a4 b1       ..       ; Restore buffer pointer Y
@@ -7048,11 +7051,16 @@ tbl_unset_name = c9846+1
     sta wksp_buf_flag,x                                               ; 9e1d: 9d 04 c2    ...      ; Store as channel state
     jmp allocate_new_buffer_slot                                      ; 9e20: 4c 67 9d    Lg.      ; Jump to set up buffer access
 ; ***************************************************************************************
-; Calculate buffer page from channel offset
+; Find the current buffer slot
 ;
-; Divide the channel offset by 4 and add the buffer base page (&17) to compute the buffer
-; memory page.
-.calc_buffer_page_from_offset
+; Return the offset (0, 4, 8, &0C or &10) of the buffer slot whose flag byte has bit 0
+; set, or raise "Bad sum" if none has.
+;
+; Nothing in VFS calls this.
+;
+; On Exit:
+;     X: slot offset
+.find_current_buffer
     ldx #&10                                                          ; 9e23: a2 10       ..       ; X=&10: start of channel table
 ; &9e25 referenced 1 time by &9e30
 .step_channel_offset_loop
@@ -7065,18 +7073,23 @@ tbl_unset_name = c9846+1
     dex                                                               ; 9e2f: ca          .        ; Continue stepping
     bpl step_channel_offset_loop                                      ; 9e30: 10 f3       ..       ; Loop for all entries
     jmp bad_checksum_error                                            ; 9e32: 4c 92 9b    L..      ; No dirty buffers: workspace error
-; ***************************************************************************************
-; Step through ensure table entries
-;
-; Step backward through the ensure table checking for entries associated with the current
-; channel.
 ; &9e35 referenced 3 times by &9e51, &9e57, &9e5f
-.step_ensure_offset_loop
+.channel_error
     jsr reload_fsm_and_dir_then_brk                                   ; 9e35: 20 26 83     &.   
     equb &de                                                          ; 9e38: de          .        ; Error &DE: Channel
     equs "Channel", &00                                               ; 9e39: 43 68 61... Cha...
+; ***************************************************************************************
+; Step to the previous buffer slot
+;
+; Subtract 4 from X, wrapping from below 0 to &10.
+;
+; On Entry:
+;     X: slot offset
+;
+; On Exit:
+;     X: previous slot offset
 ; &9e41 referenced 3 times by &9d90, &9db1, &9db4
-.convert_handle_to_offset
+.prev_buffer_slot
     dex                                                               ; 9e41: ca          .        ; Step back 4 bytes
     dex                                                               ; 9e42: ca          .        ; Continue stepping
     dex                                                               ; 9e43: ca          .        ; Continue stepping
@@ -7104,15 +7117,15 @@ tbl_unset_name = c9846+1
     sty zp_save_y                                                     ; 9e4a: 84 c2       ..       ; Save file handle
     sty wksp_cur_channel                                              ; 9e4c: 8c d5 c2    ...      ; Store as current channel for errors
     cpy #&5a ; 'Z'                                                    ; 9e4f: c0 5a       .Z       ; Handle >= &3A?
-    bcs step_ensure_offset_loop                                       ; 9e51: b0 e2       ..       ; Yes, invalid handle
+    bcs channel_error                                                 ; 9e51: b0 e2       ..       ; Yes, invalid handle
     tya                                                               ; 9e53: 98          .        ; Transfer handle to A
     sec                                                               ; 9e54: 38          8        ; Set carry for subtraction
     sbc #&50 ; 'P'                                                    ; 9e55: e9 50       .P       ; Subtract &30 to get channel index
-    bcc step_ensure_offset_loop                                       ; 9e57: 90 dc       ..       ; Handle < &30? Invalid
+    bcc channel_error                                                 ; 9e57: 90 dc       ..       ; Handle < &30? Invalid
     sta zp_channel_offset                                             ; 9e59: 85 cf       ..       ; Store channel index offset
     tax                                                               ; 9e5b: aa          .        ; Transfer to X for table lookup
     lda wksp_ch_flags,x                                               ; 9e5c: bd ac c3    ...      ; Read channel flags
-    beq step_ensure_offset_loop                                       ; 9e5f: f0 d4       ..       ; Zero = channel not open
+    beq channel_error                                                 ; 9e5f: f0 d4       ..       ; Zero = channel not open
 ; &9e61 referenced 1 time by &9e2a
 .return_35
     rts                                                               ; 9e61: 60          `        ; Return
@@ -11229,10 +11242,10 @@ save pydis_start, pydis_end
 ;     l093a:                            4
 ;     l0d93:                            4
 ;     library_set:                      4
+;     next_buffer_slot:                 4
 ;     path_bad_name:                    4
 ;     print_config_name_loop:           4
 ;     print_via_osasci:                 4
-;     read_single_hd_sector:            4
 ;     release_tube:                     4
 ;     restore_csd:                      4
 ;     return_15:                        4
@@ -11279,10 +11292,10 @@ save pydis_start, pydis_end
 ;     cb3af:                            3
 ;     cb77f:                            3
 ;     cb7b9:                            3
+;     channel_error:                    3
 ;     check_full_sectors_remain:        3
 ;     check_hash_wildcard:              3
 ;     compare_ext_to_ptr:               3
-;     convert_handle_to_offset:         3
 ;     dir_name:                         3
 ;     disc_op_tpl_read_dir:             3
 ;     exec_disc_op_from_wksp:           3
@@ -11305,6 +11318,7 @@ save pydis_start, pydis_end
 ;     match_config_from_x:              3
 ;     oscli:                            3
 ;     parse_path_and_load:              3
+;     prev_buffer_slot:                 3
 ;     print_entry_info:                 3
 ;     read_config_nodir:                3
 ;     return_13:                        3
@@ -11317,7 +11331,6 @@ save pydis_start, pydis_end
 ;     scsi_start_command:               3
 ;     service_8_decline:                3
 ;     set_acccon_done:                  3
-;     step_ensure_offset_loop:          3
 ;     sub_cadd4:                        3
 ;     sub_cb228:                        3
 ;     sub_cb65b:                        3
@@ -11603,7 +11616,6 @@ save pydis_start, pydis_end
 ;     advance_past_char:                1
 ;     advance_past_colon:               1
 ;     advance_pattern_index:            1
-;     advance_write_page:               1
 ;     allocate_new_buffer_slot:         1
 ;     and_exec_addr_loop:               1
 ;     append_channel_suffix_loop:       1
@@ -11615,6 +11627,7 @@ save pydis_start, pydis_end
 ;     brk_error_block_2:                1
 ;     brk_error_block_3:                1
 ;     brk_error_block_4:                1
+;     buffer_read_error:                1
 ;     buffer_sector_match:              1
 ;     build_read_command:               1
 ;     c8054:                            1
@@ -11633,7 +11646,6 @@ save pydis_start, pydis_end
 ;     c9399:                            1
 ;     c9420:                            1
 ;     c9660:                            1
-;     c9d0f:                            1
 ;     ca065:                            1
 ;     ca06d:                            1
 ;     ca170:                            1
@@ -11950,8 +11962,8 @@ save pydis_start, pydis_end
 ;     load_file_to_memory:              1
 ;     load_root_directory:              1
 ;     load_sector_check_result:         1
+;     load_sector_into_buffer:          1
 ;     loop_c938a:                       1
-;     loop_c9df8:                       1
 ;     loop_c9e07:                       1
 ;     loop_ca73a:                       1
 ;     loop_ca7df:                       1
@@ -12250,6 +12262,8 @@ save pydis_start, pydis_end
 ;     sum_entry_bytes_loop:             1
 ;     sum_fsm_entries_loop:             1
 ;     sum_workspace_loop:               1
+;     svc5_command_complete:            1
+;     svc5_not_ours:                    1
 ;     swap_dir_sectors_loop:            1
 ;     switch_to_library_loop:           1
 ;     tbl_access_chars:                 1
@@ -12280,7 +12294,6 @@ save pydis_start, pydis_end
 ;     verify_disc_id_unchanged:         1
 ;     wait_bus_free_loop:               1
 ;     wait_for_data_phase:              1
-;     wait_read_data_phase:             1
 ;     wait_status_phase:                1
 ;     wait_target_bsy_loop:             1
 ;     wksp_access_accum_1:              1
@@ -12338,7 +12351,6 @@ save pydis_start, pydis_end
 ;     c9420
 ;     c9660
 ;     c9846
-;     c9d0f
 ;     ca065
 ;     ca06d
 ;     ca170
@@ -12608,7 +12620,6 @@ save pydis_start, pydis_end
 ;     lff4e
 ;     lffb8
 ;     loop_c938a
-;     loop_c9df8
 ;     loop_c9e07
 ;     loop_ca73a
 ;     loop_ca7df

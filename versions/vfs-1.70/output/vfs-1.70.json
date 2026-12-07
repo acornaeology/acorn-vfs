@@ -1580,6 +1580,12 @@
       }
     },
     {
+      "addr": 40189,
+      "name": "svc5_irq",
+      "title": "Service 5: interrupt",
+      "description": "Claim the interrupt if VFS is waiting for a command to finish (bits\n0 and 5 of zp_vfs_flags) and the adapter shows the status phase with\nits interrupt flag set (&F2 after scsi_get_status). Then disable the\nadapter's interrupt, clear the waiting bit, read the status byte and\nthe message byte, and keep them ORed together in wksp_scsi_status."
+    },
+    {
       "addr": 40247,
       "name": "find_buffer_for_sector",
       "title": "Find or allocate a buffer for a sector",
@@ -1594,22 +1600,26 @@
       }
     },
     {
-      "addr": 40383,
-      "name": "read_single_hd_sector",
-      "title": "Read a single sector via SCSI",
-      "description": "Issue a single-sector read command and transfer 256\nbytes from the SCSI data register into the buffer.\n"
-    },
-    {
       "addr": 40483,
-      "name": "calc_buffer_page_from_offset",
-      "title": "Calculate buffer page from channel offset",
-      "description": "Divide the channel offset by 4 and add the buffer base\npage (&17) to compute the buffer memory page.\n"
+      "name": "find_current_buffer",
+      "title": "Find the current buffer slot",
+      "description": "Return the offset (0, 4, 8, &0C or &10) of the buffer slot whose\nflag byte has bit 0 set, or raise \"Bad sum\" if none has.\n\nNothing in VFS calls this.",
+      "on_exit": {
+        "x": "slot offset"
+      },
+      "fall_through": true
     },
     {
-      "addr": 40501,
-      "name": "step_ensure_offset_loop",
-      "title": "Step through ensure table entries",
-      "description": "Step backward through the ensure table checking for\nentries associated with the current channel.\n"
+      "addr": 40513,
+      "name": "prev_buffer_slot",
+      "title": "Step to the previous buffer slot",
+      "description": "Subtract 4 from X, wrapping from below 0 to &10.",
+      "on_entry": {
+        "x": "slot offset"
+      },
+      "on_exit": {
+        "x": "previous slot offset"
+      }
     },
     {
       "addr": 40522,
@@ -57386,7 +57396,7 @@
         41,
         33
       ],
-      "comment_inline": "Check ensuring + HD bits",
+      "comment_inline": "Waiting (bit 0) with the adapter present (bit 5)?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&21"
@@ -57411,9 +57421,9 @@
       "comment_inline": "No: not our interrupt",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "advance_write_page",
+      "operand": "svc5_not_ours",
       "target": 40204,
-      "target_label": "advance_write_page"
+      "target_label": "svc5_not_ours"
     },
     {
       "addr": 40197,
@@ -57435,7 +57445,7 @@
         201,
         242
       ],
-      "comment_inline": "Status = &F2 (completion)?",
+      "comment_inline": "Status phase with the interrupt flag?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&f2"
@@ -57449,9 +57459,9 @@
       "comment_inline": "Yes: handle SCSI completion",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c9d0f",
+      "operand": "svc5_command_complete",
       "target": 40207,
-      "target_label": "c9d0f"
+      "target_label": "svc5_command_complete"
     },
     {
       "addr": 40204,
@@ -57460,7 +57470,7 @@
         5
       ],
       "labels": [
-        "advance_write_page"
+        "svc5_not_ours"
       ],
       "comment_inline": "Not ours: A=5 (not claimed)",
       "xref_summaries": [
@@ -57491,8 +57501,9 @@
         90
       ],
       "labels": [
-        "c9d0f"
+        "svc5_command_complete"
       ],
+      "comment_inline": "Save Y",
       "xref_summaries": [
         "&9d0f referenced 1 time by &9d0a"
       ],
@@ -57511,6 +57522,7 @@
         169,
         0
       ],
+      "comment_inline": "Disable adapter interrupts",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -57534,6 +57546,7 @@
         169,
         1
       ],
+      "comment_inline": "Bit 0: no longer waiting",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#1"
@@ -57557,6 +57570,7 @@
         128,
         254
       ],
+      "comment_inline": "Status byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "scsi_data",
@@ -57570,6 +57584,7 @@
         235,
         130
       ],
+      "comment_inline": "Wait for the message byte",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_wait_for_req_no_cli",
@@ -57583,6 +57598,7 @@
         128,
         254
       ],
+      "comment_inline": "Merge it in",
       "type": "code",
       "mnemonic": "ora",
       "operand": "scsi_data",
@@ -57596,6 +57612,7 @@
         49,
         195
       ],
+      "comment_inline": "Keep the result",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_scsi_status",
@@ -57609,6 +57626,7 @@
         208,
         148
       ],
+      "comment_inline": "Claim the interrupt",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "service_claim_and_return",
@@ -57678,7 +57696,7 @@
         105,
         201
       ],
-      "comment_inline": "Add &17 for buffer page base",
+      "comment_inline": "Plus &C9: buffers at &C900-&CDFF",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&c9"
@@ -57882,9 +57900,9 @@
       "comment_inline": "Bit 7 clear: channel not active",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "read_single_hd_sector",
+      "operand": "next_buffer_slot",
       "target": 40383,
-      "target_label": "read_single_hd_sector"
+      "target_label": "next_buffer_slot"
     },
     {
       "addr": 40268,
@@ -57923,9 +57941,9 @@
       "comment_inline": "No match: try next channel",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "read_single_hd_sector",
+      "operand": "next_buffer_slot",
       "target": 40383,
-      "target_label": "read_single_hd_sector"
+      "target_label": "next_buffer_slot"
     },
     {
       "addr": 40276,
@@ -57964,9 +57982,9 @@
       "comment_inline": "No match: try next channel",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "read_single_hd_sector",
+      "operand": "next_buffer_slot",
       "target": 40383,
-      "target_label": "read_single_hd_sector"
+      "target_label": "next_buffer_slot"
     },
     {
       "addr": 40284,
@@ -58005,9 +58023,9 @@
       "comment_inline": "No match: try next channel",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "read_single_hd_sector",
+      "operand": "next_buffer_slot",
       "target": 40383,
-      "target_label": "read_single_hd_sector"
+      "target_label": "next_buffer_slot"
     },
     {
       "addr": 40292,
@@ -58332,9 +58350,9 @@
       "comment_inline": "Flush oldest dirty buffer",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "convert_handle_to_offset",
+      "operand": "prev_buffer_slot",
       "target": 40513,
-      "target_label": "convert_handle_to_offset"
+      "target_label": "prev_buffer_slot"
     },
     {
       "addr": 40339,
@@ -58559,9 +58577,9 @@
       "comment_inline": "Flush this buffer to disc",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "convert_handle_to_offset",
+      "operand": "prev_buffer_slot",
       "target": 40513,
-      "target_label": "convert_handle_to_offset"
+      "target_label": "prev_buffer_slot"
     },
     {
       "addr": 40372,
@@ -58573,9 +58591,9 @@
       "comment_inline": "Flush again (ensure completion)",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "convert_handle_to_offset",
+      "operand": "prev_buffer_slot",
       "target": 40513,
-      "target_label": "convert_handle_to_offset"
+      "target_label": "prev_buffer_slot"
     },
     {
       "addr": 40375,
@@ -58648,7 +58666,7 @@
         202
       ],
       "labels": [
-        "read_single_hd_sector"
+        "next_buffer_slot"
       ],
       "comment_inline": "Step back 4 bytes to prev entry",
       "xref_summaries": [
@@ -58711,9 +58729,9 @@
       "comment_inline": "Past start: no match found",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "wait_read_data_phase",
+      "operand": "load_sector_into_buffer",
       "target": 40392,
-      "target_label": "wait_read_data_phase"
+      "target_label": "load_sector_into_buffer"
     },
     {
       "addr": 40389,
@@ -58737,7 +58755,7 @@
         194
       ],
       "labels": [
-        "wait_read_data_phase"
+        "load_sector_into_buffer"
       ],
       "comment_inline": "Get best dirty channel index",
       "xref_summaries": [
@@ -58955,6 +58973,7 @@
         166,
         176
       ],
+      "comment_inline": "X = control block low again",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "zp_ctrl_blk_lo",
@@ -58968,6 +58987,7 @@
         251,
         157
       ],
+      "comment_inline": "Read the sector",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "hd_bget_read_sector",
@@ -58982,8 +59002,9 @@
         130
       ],
       "labels": [
-        "loop_c9df8"
+        "buffer_read_error"
       ],
+      "comment_inline": "Raise the SCSI error",
       "xref_summaries": [
         "&9df8 referenced 1 time by &9e15"
       ],
@@ -59082,6 +59103,7 @@
       "labels": [
         "loop_c9e07"
       ],
+      "comment_inline": "Wait for the next data byte",
       "xref_summaries": [
         "&9e07 referenced 1 time by &9e10"
       ],
@@ -59180,12 +59202,12 @@
         208,
         225
       ],
-      "comment_inline": "Error: retry",
+      "comment_inline": "Failed: raise the error",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_c9df8",
+      "operand": "buffer_read_error",
       "target": 40440,
-      "target_label": "loop_c9df8"
+      "target_label": "buffer_read_error"
     },
     {
       "addr": 40471,
@@ -59262,7 +59284,7 @@
         16
       ],
       "labels": [
-        "calc_buffer_page_from_offset"
+        "find_current_buffer"
       ],
       "comment_inline": "X=&10: start of channel table",
       "type": "code",
@@ -59390,7 +59412,7 @@
         131
       ],
       "labels": [
-        "step_ensure_offset_loop"
+        "channel_error"
       ],
       "xref_summaries": [
         "&9e35 referenced 3 times by &9e51, &9e57, &9e5f"
@@ -59447,7 +59469,7 @@
         202
       ],
       "labels": [
-        "convert_handle_to_offset"
+        "prev_buffer_slot"
       ],
       "comment_inline": "Step back 4 bytes",
       "xref_summaries": [
@@ -59617,9 +59639,9 @@
       "comment_inline": "Yes, invalid handle",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "step_ensure_offset_loop",
+      "operand": "channel_error",
       "target": 40501,
-      "target_label": "step_ensure_offset_loop"
+      "target_label": "channel_error"
     },
     {
       "addr": 40531,
@@ -59659,9 +59681,9 @@
       "comment_inline": "Handle < &30? Invalid",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "step_ensure_offset_loop",
+      "operand": "channel_error",
       "target": 40501,
-      "target_label": "step_ensure_offset_loop"
+      "target_label": "channel_error"
     },
     {
       "addr": 40537,
@@ -59708,9 +59730,9 @@
       "comment_inline": "Zero = channel not open",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "step_ensure_offset_loop",
+      "operand": "channel_error",
       "target": 40501,
-      "target_label": "step_ensure_offset_loop"
+      "target_label": "channel_error"
     },
     {
       "addr": 40545,
