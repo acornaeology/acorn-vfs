@@ -1241,12 +1241,12 @@
     {
       "addr": 38096,
       "name": "service_claim_and_return",
-      "title": "Claim the service call and return",
-      "description": "Shared exit for the OSWORD calls ADFS handles and for the\nSCSI completion path of svc5_irq. Restore our ROM number\nand the caller's Y, then return A=0 so the MOS stops\noffering the call to later ROMs.\n",
+      "title": "Claim a service call",
+      "description": "Return from a service handler with A=0 (claimed), X=ROM number and\nthe caller's Y pulled from the stack.",
       "on_exit": {
-        "a": "0 (service call claimed)",
-        "x": "our ROM number",
-        "y": "restored from the stack"
+        "a": "0",
+        "x": "ROM number",
+        "y": "pulled from the stack"
       }
     },
     {
@@ -1907,6 +1907,20 @@
       "align": "before_label"
     },
     {
+      "addr": 37925,
+      "name": "service_4",
+      "title": "Service 4: unrecognised command",
+      "description": "Recognise *VFS, which selects VFS, and *LVFS, which selects it\nwithout reading anything from the disc, leaving the CSD and library\nunset. Either may be abbreviated with '.' and must be followed only\nby spaces. Other commands are passed on; the pointer and videodisc\ncommands were already checked by service_pointer_hooks.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37985,
+      "name": "service_8",
+      "title": "Service 8: unrecognised OSWORD",
+      "description": "Handle OSWORD &60-&64, first selecting VFS if it is not the current\nfiling system. The parameter block is at (zp_osword_pb_ptr).\n\n&60 returns the directory's master sequence number and the status\nbyte (zp_vfs_flags). &61 returns the free space as four bytes; the\nAIV User Guide does not document it. &62 executes a SCSI command from\na 16-byte control block, as ADFS's OSWORD &72 does, and returns the\nresult in byte 0. &63 returns the five bytes describing the last\nerror. &64 reads the player's current F-code reply (SCSI command\n&C8) and returns its first 16 bytes.",
+      "align": "before_label"
+    },
+    {
       "addr": 38505,
       "name": "help_param_list_spec",
       "title": "*HELP parameter format strings",
@@ -2249,7 +2263,7 @@
     "dir_title": 51417,
     "dir_master_sequence": 51450,
     "dir_identity_string": 51451,
-    "lce00": 52736,
+    "fcode_buffer": 52736,
     "lce01": 52737,
     "lce02": 52738,
     "lce03": 52739,
@@ -4527,6 +4541,18 @@
         "w"
       ],
       "description": "Footer identity string ('Hugo'); must match the header's copy to validate the directory."
+    },
+    {
+      "addr": 52736,
+      "name": "fcode_buffer",
+      "length": 256,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w",
+        "b"
+      ],
+      "description": "Buffer for F-codes sent to the player and for its replies."
     },
     {
       "addr": 65152,
@@ -32826,14 +32852,14 @@
       ],
       "expressions": [
         {
-          "text": "<(&9425 - 1)",
+          "text": "<(service_4 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37925,
-                "name": null
+                "name": "service_4"
               },
               "right": {
                 "int": 1,
@@ -32946,14 +32972,14 @@
       ],
       "expressions": [
         {
-          "text": "<(&9461 - 1)",
+          "text": "<(service_8 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37985,
-                "name": null
+                "name": "service_8"
               },
               "right": {
                 "int": 1,
@@ -33133,14 +33159,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9425 - 1)",
+          "text": ">(service_4 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37925,
-                "name": null
+                "name": "service_4"
               },
               "right": {
                 "int": 1,
@@ -33249,14 +33275,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9461 - 1)",
+          "text": ">(service_8 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37985,
-                "name": null
+                "name": "service_8"
               },
               "right": {
                 "int": 1,
@@ -37062,10 +37088,11 @@
         224,
         16
       ],
-      "comment_inline": "Q?",
+      "comment_inline": "Q (internal key number &10)?",
       "type": "code",
       "mnemonic": "cpx",
-      "operand": "#&10"
+      "operand": "#&10",
+      "format_hint": "hex"
     },
     {
       "addr": 37229,
@@ -37086,10 +37113,11 @@
         224,
         86
       ],
-      "comment_inline": "L?",
+      "comment_inline": "L (internal key number &56)?",
       "type": "code",
       "mnemonic": "cpx",
-      "operand": "#&56"
+      "operand": "#&56",
+      "format_hint": "hex"
     },
     {
       "addr": 37233,
@@ -37316,7 +37344,8 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&56"
+      "operand": "#&56",
+      "format_hint": "hex"
     },
     {
       "addr": 37263,
@@ -38445,7 +38474,8 @@
       "comment_inline": "&56: L held, or NoDir at a hard break?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&56"
+      "operand": "#&56",
+      "format_hint": "hex"
     },
     {
       "addr": 37451,
@@ -40077,25 +40107,37 @@
         32,
         32,
         32,
-        32,
+        32
+      ],
+      "comment_inline": "Highest handle, lowest handle, \"vfs     \"",
+      "type": "string",
+      "string": "YP     "
+    },
+    {
+      "addr": 37698,
+      "bytes": [
         115,
         102,
         118
       ],
       "labels": [
-        "l933b"
+        "fs_info_name_vfs"
       ],
-      "sub_labels": {
-        "37698": [
-          "l9342"
-        ]
-      },
-      "comment_inline": "Highest handle, lowest handle, \"vfs     \"",
       "xref_summaries": [
         "&9342 used as index base 2 times by &9441, &9581"
       ],
+      "references": [
+        {
+          "addr": 37953,
+          "kind": "indexed"
+        },
+        {
+          "addr": 38273,
+          "kind": "indexed"
+        }
+      ],
       "type": "string",
-      "string": "YP     sfv"
+      "string": "sfv"
     },
     {
       "addr": 37701,
@@ -41449,6 +41491,10 @@
       "bytes": [
         90
       ],
+      "labels": [
+        "service_4"
+      ],
+      "comment_inline": "Save Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -41458,7 +41504,7 @@
         169,
         255
       ],
-      "comment_inline": "Push &FF (no prefix flag)",
+      "comment_inline": "&FF: no 'L' prefix",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&ff"
@@ -41478,7 +41524,7 @@
         177,
         242
       ],
-      "comment_inline": "Get first command character",
+      "comment_inline": "First character",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(os_text_ptr),y",
@@ -41491,7 +41537,7 @@
         9,
         32
       ],
-      "comment_inline": "Convert to lowercase",
+      "comment_inline": "Lower case",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#&20"
@@ -41502,7 +41548,7 @@
         201,
         108
       ],
-      "comment_inline": "Is it 'f' (FADFS prefix)?",
+      "comment_inline": "'l'?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&6c"
@@ -41513,19 +41559,19 @@
         208,
         5
       ],
-      "comment_inline": "No, check for ADFS prefix",
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "check_adfs_prefix",
+      "operand": "match_vfs_name",
       "target": 37942,
-      "target_label": "check_adfs_prefix"
+      "target_label": "match_vfs_name"
     },
     {
       "addr": 37937,
       "bytes": [
         104
       ],
-      "comment_inline": "Replace &FF with 'C' (FSC code)",
+      "comment_inline": "Replace &FF with &56:",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -41535,10 +41581,11 @@
         169,
         86
       ],
-      "comment_inline": "Replace with 'C' (FSC code)",
+      "comment_inline": "start without reading the disc",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&56"
+      "operand": "#&56",
+      "format_hint": "hex"
     },
     {
       "addr": 37940,
@@ -41554,7 +41601,7 @@
       "bytes": [
         200
       ],
-      "comment_inline": "Skip past 'F' prefix",
+      "comment_inline": "Skip the 'l'",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -41565,9 +41612,9 @@
         2
       ],
       "labels": [
-        "check_adfs_prefix"
+        "match_vfs_name"
       ],
-      "comment_inline": "X=3: match 4 chars of 'ADFS'",
+      "comment_inline": "X=2: three characters",
       "xref_summaries": [
         "&9436 referenced 1 time by &942f"
       ],
@@ -41588,9 +41635,9 @@
         242
       ],
       "labels": [
-        "match_command_loop"
+        "match_vfs_name_loop"
       ],
-      "comment_inline": "Get next command character",
+      "comment_inline": "Next character",
       "xref_summaries": [
         "&9438 referenced 1 time by &9447"
       ],
@@ -41621,7 +41668,7 @@
         201,
         46
       ],
-      "comment_inline": "Is it a dot (abbreviation)?",
+      "comment_inline": "'.': abbreviation",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2e"
@@ -41632,12 +41679,12 @@
         240,
         10
       ],
-      "comment_inline": "Yes, abbreviation accepted as a match",
+      "comment_inline": "Accept it",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "service4_skip_spaces",
+      "operand": "skip_spaces_after_vfs",
       "target": 37961,
-      "target_label": "service4_skip_spaces"
+      "target_label": "skip_spaces_after_vfs"
     },
     {
       "addr": 37951,
@@ -41645,7 +41692,7 @@
         9,
         32
       ],
-      "comment_inline": "Convert to lowercase for compare",
+      "comment_inline": "Lower case",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#&20"
@@ -41657,12 +41704,12 @@
         66,
         147
       ],
-      "comment_inline": "Compare with \"adfs\" (backwards)",
+      "comment_inline": "Compare with \"vfs\" (stored backwards)",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l9342,x",
+      "operand": "fs_info_name_vfs,x",
       "target": 37698,
-      "target_label": "l9342"
+      "target_label": "fs_info_name_vfs"
     },
     {
       "addr": 37956,
@@ -41670,19 +41717,19 @@
         208,
         20
       ],
-      "comment_inline": "No match, not for us",
+      "comment_inline": "No match: not ours",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c945a",
+      "operand": "service_4_decline",
       "target": 37978,
-      "target_label": "c945a"
+      "target_label": "service_4_decline"
     },
     {
       "addr": 37958,
       "bytes": [
         202
       ],
-      "comment_inline": "Next char in 'ADFS'",
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -41692,12 +41739,12 @@
         16,
         239
       ],
-      "comment_inline": "Loop for 4 characters",
+      "comment_inline": "Three characters",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "match_command_loop",
+      "operand": "match_vfs_name_loop",
       "target": 37944,
-      "target_label": "match_command_loop"
+      "target_label": "match_vfs_name_loop"
     },
     {
       "addr": 37961,
@@ -41706,9 +41753,9 @@
         242
       ],
       "labels": [
-        "service4_skip_spaces"
+        "skip_spaces_after_vfs"
       ],
-      "comment_inline": "Skip spaces after 'ADFS'",
+      "comment_inline": "Next character",
       "xref_summaries": [
         "&9449 referenced 2 times by &943d, &944e"
       ],
@@ -41754,12 +41801,12 @@
         240,
         249
       ],
-      "comment_inline": "Yes, skip more spaces",
+      "comment_inline": "Skip it",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "service4_skip_spaces",
+      "operand": "skip_spaces_after_vfs",
       "target": 37961,
-      "target_label": "service4_skip_spaces"
+      "target_label": "skip_spaces_after_vfs"
     },
     {
       "addr": 37968,
@@ -41767,18 +41814,19 @@
         176,
         8
       ],
-      "comment_inline": "Printable: more text follows, fail",
+      "comment_inline": "More text: not ours",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c945a",
+      "operand": "service_4_decline",
       "target": 37978,
-      "target_label": "c945a"
+      "target_label": "service_4_decline"
     },
     {
       "addr": 37970,
       "bytes": [
         250
       ],
+      "comment_inline": "Prefix code (&FF or &56)",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -41787,6 +41835,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Discard Y",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -41795,6 +41844,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "Push the code twice: no boot,",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -41803,6 +41853,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "and &56 skips the disc",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -41811,6 +41862,7 @@
       "bytes": [
         56
       ],
+      "comment_inline": "C set: selection, not auto-boot",
       "type": "code",
       "mnemonic": "sec"
     },
@@ -41821,6 +41873,7 @@
         159,
         145
       ],
+      "comment_inline": "Select VFS",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "select_fs_common",
@@ -41833,8 +41886,9 @@
         104
       ],
       "labels": [
-        "c945a"
+        "service_4_decline"
       ],
+      "comment_inline": "Discard the prefix code",
       "xref_summaries": [
         "&945a referenced 2 times by &9444, &9450"
       ],
@@ -41856,6 +41910,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -41865,6 +41920,7 @@
         169,
         4
       ],
+      "comment_inline": "A=4: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#4"
@@ -41875,6 +41931,7 @@
         166,
         244
       ],
+      "comment_inline": "X=ROM number",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "romsel_copy",
@@ -41886,6 +41943,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -41894,6 +41952,10 @@
       "bytes": [
         90
       ],
+      "labels": [
+        "service_8"
+      ],
+      "comment_inline": "Save Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -41903,6 +41965,7 @@
         165,
         239
       ],
+      "comment_inline": "OSWORD number",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_osbyte_last_a",
@@ -41915,6 +41978,7 @@
         201,
         96
       ],
+      "comment_inline": "Below &60?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&60"
@@ -41925,11 +41989,12 @@
         144,
         110
       ],
+      "comment_inline": "Yes: not ours",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "c94d6",
+      "operand": "service_8_decline",
       "target": 38102,
-      "target_label": "c94d6"
+      "target_label": "service_8_decline"
     },
     {
       "addr": 37992,
@@ -41937,6 +42002,7 @@
         201,
         101
       ],
+      "comment_inline": "Above &64?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&65"
@@ -41947,11 +42013,12 @@
         176,
         106
       ],
+      "comment_inline": "Yes: not ours",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c94d6",
+      "operand": "service_8_decline",
       "target": 38102,
-      "target_label": "c94d6"
+      "target_label": "service_8_decline"
     },
     {
       "addr": 37996,
@@ -41959,6 +42026,7 @@
         169,
         0
       ],
+      "comment_inline": "A=0, Y=0: OSARGS reads the",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -41968,6 +42036,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "filing system number",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -41981,7 +42050,7 @@
       "comments_before_line": [
         "On return, A is the filing system number:\n\n| A | Meaning |\n|---|---|\n| 0 | no filing system selected |\n| 1 | 1200 baud CFS |\n| 2 | 300 baud CFS |\n| 3 | ROM filing system |\n| 4 | Disc filing system |\n| 5 | Network filing system |\n| 6 | Teletext filing system |\n| 7 | IEEE filing system |\n| 8 | ADFS |\n| 9 | Host filing system |\n| 10 | Videodisc filing system |"
       ],
-      "comment_inline": "Get filing system number (A=0, Y=0)",
+      "comment_inline": "Read it Get filing system number (A=0, Y=0)",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osargs",
@@ -41994,6 +42063,7 @@
         201,
         10
       ],
+      "comment_inline": "VFS (10)?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0a"
@@ -42004,11 +42074,12 @@
         240,
         3
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c9479",
+      "operand": "osword_check_64",
       "target": 38009,
-      "target_label": "c9479"
+      "target_label": "osword_check_64"
     },
     {
       "addr": 38006,
@@ -42017,6 +42088,7 @@
         84,
         145
       ],
+      "comment_inline": "No: select VFS first",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "select_vfs",
@@ -42030,8 +42102,9 @@
         239
       ],
       "labels": [
-        "c9479"
+        "osword_check_64"
       ],
+      "comment_inline": "OSWORD number",
       "xref_summaries": [
         "&9479 referenced 1 time by &9474"
       ],
@@ -42053,6 +42126,7 @@
         201,
         100
       ],
+      "comment_inline": "&64: read F-code?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&64"
@@ -42063,11 +42137,12 @@
         208,
         21
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9494",
+      "operand": "osword_check_62",
       "target": 38036,
-      "target_label": "c9494"
+      "target_label": "osword_check_62"
     },
     {
       "addr": 38015,
@@ -42075,6 +42150,7 @@
         162,
         0
       ],
+      "comment_inline": "X,Y = &CE00: F-code buffer",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -42087,7 +42163,17 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&ce"
+      "operand": "#>(fcode_buffer)",
+      "expr": {
+        "text": ">(fcode_buffer)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 52736,
+            "name": "fcode_buffer"
+          }
+        }
+      }
     },
     {
       "addr": 38019,
@@ -42095,6 +42181,7 @@
         169,
         200
       ],
+      "comment_inline": "SCSI command &C8: read F-code reply",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&c8"
@@ -42106,6 +42193,7 @@
         147,
         171
       ],
+      "comment_inline": "Read it, raising any error",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "sub_cab93",
@@ -42118,6 +42206,7 @@
         160,
         15
       ],
+      "comment_inline": "Y=&0F: 16 bytes",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&0f"
@@ -42130,8 +42219,9 @@
         206
       ],
       "labels": [
-        "loop_c948a"
+        "copy_fcode_reply_loop"
       ],
+      "comment_inline": "From the buffer",
       "xref_summaries": [
         "&948a referenced 1 time by &9490"
       ],
@@ -42143,9 +42233,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lce00,y",
+      "operand": "fcode_buffer,y",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 38029,
@@ -42153,6 +42243,7 @@
         145,
         240
       ],
+      "comment_inline": "to the parameter block",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_osword_pb_ptr),y",
@@ -42164,6 +42255,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -42173,11 +42265,12 @@
         16,
         248
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_c948a",
+      "operand": "copy_fcode_reply_loop",
       "target": 38026,
-      "target_label": "loop_c948a"
+      "target_label": "copy_fcode_reply_loop"
     },
     {
       "addr": 38034,
@@ -42185,6 +42278,7 @@
         48,
         60
       ],
+      "comment_inline": "Always taken: claim",
       "type": "code",
       "mnemonic": "bmi",
       "operand": "service_claim_and_return",
@@ -42198,9 +42292,9 @@
         98
       ],
       "labels": [
-        "c9494"
+        "osword_check_62"
       ],
-      "comment_inline": "Is it OSWORD &72 (disc access)?",
+      "comment_inline": "&62: SCSI command?",
       "xref_summaries": [
         "&9494 referenced 1 time by &947d"
       ],
@@ -42220,12 +42314,12 @@
         208,
         68
       ],
-      "comment_inline": "No, check other OSWORD numbers",
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "check_transfer_complete",
+      "operand": "osword_check_63",
       "target": 38108,
-      "target_label": "check_transfer_complete"
+      "target_label": "osword_check_63"
     },
     {
       "addr": 38040,
@@ -42233,7 +42327,7 @@
         165,
         240
       ],
-      "comment_inline": "Get control block address from &F0",
+      "comment_inline": "Point (zp_wksp_ptr) at the block",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_osword_pb_ptr",
@@ -42285,7 +42379,7 @@
         160,
         15
       ],
-      "comment_inline": "Y=&0F: copy 16 bytes of ctrl block",
+      "comment_inline": "Y=&0F: 16 bytes",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&0f"
@@ -42297,9 +42391,9 @@
         186
       ],
       "labels": [
-        "match_osword_block_loop"
+        "copy_osword_62_block_loop"
       ],
-      "comment_inline": "Copy control block to workspace",
+      "comment_inline": "Copy the block",
       "xref_summaries": [
         "&94a2 referenced 1 time by &94a8"
       ],
@@ -42322,7 +42416,7 @@
         21,
         194
       ],
-      "comment_inline": "Copy control block to workspace",
+      "comment_inline": "to &C215",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_disc_op_result,y",
@@ -42344,12 +42438,12 @@
         16,
         248
       ],
-      "comment_inline": "Loop for 16 bytes",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "match_osword_block_loop",
+      "operand": "copy_osword_62_block_loop",
       "target": 38050,
-      "target_label": "match_osword_block_loop"
+      "target_label": "copy_osword_62_block_loop"
     },
     {
       "addr": 38058,
@@ -42358,7 +42452,7 @@
         26,
         194
       ],
-      "comment_inline": "Get disc operation command byte",
+      "comment_inline": "SCSI command byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_disc_op_command",
@@ -42371,7 +42465,7 @@
         41,
         29
       ],
-      "comment_inline": "Mask out direction bit",
+      "comment_inline": "Ignore bits 1 and 5-7",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&1d"
@@ -42382,7 +42476,7 @@
         201,
         8
       ],
-      "comment_inline": "Command 8 = verify?",
+      "comment_inline": "Read (&08)?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#8"
@@ -42393,12 +42487,12 @@
         240,
         17
       ],
-      "comment_inline": "Yes, handle verify specially",
+      "comment_inline": "Yes: check for a byte count",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "store_osword_result",
+      "operand": "osword_62_read",
       "target": 38084,
-      "target_label": "store_osword_result"
+      "target_label": "osword_62_read"
     },
     {
       "addr": 38067,
@@ -42407,9 +42501,9 @@
         21
       ],
       "labels": [
-        "copy_disc_op_params_loop"
+        "osword_62_execute"
       ],
-      "comment_inline": "Set up disc op control block",
+      "comment_inline": "X,Y = &C215",
       "xref_summaries": [
         "&94b3 referenced 1 time by &94c7"
       ],
@@ -42441,7 +42535,7 @@
         23,
         195
       ],
-      "comment_inline": "Temporarily set drive to &FF+1=0",
+      "comment_inline": "Current drive &FF (unset)?",
       "type": "code",
       "mnemonic": "inc",
       "operand": "wksp_current_drive",
@@ -42454,12 +42548,12 @@
         240,
         3
       ],
-      "comment_inline": "Was it already 0 (unset)?",
+      "comment_inline": "Yes: use drive 0 for this command",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "execute_osword_disc_op",
+      "operand": "osword_62_exec_command",
       "target": 38079,
-      "target_label": "execute_osword_disc_op"
+      "target_label": "osword_62_exec_command"
     },
     {
       "addr": 38076,
@@ -42468,7 +42562,7 @@
         23,
         195
       ],
-      "comment_inline": "No, restore original drive",
+      "comment_inline": "No: restore it",
       "type": "code",
       "mnemonic": "dec",
       "operand": "wksp_current_drive",
@@ -42483,9 +42577,9 @@
         128
       ],
       "labels": [
-        "execute_osword_disc_op"
+        "osword_62_exec_command"
       ],
-      "comment_inline": "Execute the disc command",
+      "comment_inline": "Execute the command",
       "xref_summaries": [
         "&94bf referenced 1 time by &94ba"
       ],
@@ -42507,11 +42601,12 @@
         128,
         8
       ],
+      "comment_inline": "Store the result",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "copy_result_sector_loop",
+      "operand": "osword_62_store_result",
       "target": 38092,
-      "target_label": "copy_result_sector_loop"
+      "target_label": "osword_62_store_result"
     },
     {
       "addr": 38084,
@@ -42521,9 +42616,9 @@
         194
       ],
       "labels": [
-        "store_osword_result"
+        "osword_62_read"
       ],
-      "comment_inline": "Check sector count for verify",
+      "comment_inline": "Sector count",
       "xref_summaries": [
         "&94c4 referenced 1 time by &94b1"
       ],
@@ -42545,12 +42640,12 @@
         208,
         234
       ],
-      "comment_inline": "More sectors to verify",
+      "comment_inline": "Nonzero: execute as given",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "copy_disc_op_params_loop",
+      "operand": "osword_62_execute",
       "target": 38067,
-      "target_label": "copy_disc_op_params_loop"
+      "target_label": "osword_62_execute"
     },
     {
       "addr": 38089,
@@ -42559,7 +42654,7 @@
         126,
         136
       ],
-      "comment_inline": "Process verify result",
+      "comment_inline": "Zero: transfer by byte count",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_disc_command_type",
@@ -42573,9 +42668,9 @@
         0
       ],
       "labels": [
-        "copy_result_sector_loop"
+        "osword_62_store_result"
       ],
-      "comment_inline": "Y=0: store result at block+0",
+      "comment_inline": "Y=0",
       "xref_summaries": [
         "&94cc referenced 1 time by &94c2"
       ],
@@ -42595,7 +42690,7 @@
         145,
         186
       ],
-      "comment_inline": "Write result back to control block",
+      "comment_inline": "Result to byte 0 of the block",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_wksp_ptr_lo),y",
@@ -42648,6 +42743,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -42657,6 +42753,7 @@
         169,
         0
       ],
+      "comment_inline": "A=0: claimed",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -42666,6 +42763,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -42676,8 +42774,9 @@
         244
       ],
       "labels": [
-        "c94d6"
+        "service_8_decline"
       ],
+      "comment_inline": "X=ROM number",
       "xref_summaries": [
         "&94d6 referenced 3 times by &9466, &946a, &9501"
       ],
@@ -42706,6 +42805,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -42715,7 +42815,7 @@
         169,
         8
       ],
-      "comment_inline": "A=8: pass on to next ROM",
+      "comment_inline": "A=8: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#8"
@@ -42725,7 +42825,7 @@
       "bytes": [
         96
       ],
-      "comment_inline": "Return (not claimed)",
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -42736,9 +42836,9 @@
         99
       ],
       "labels": [
-        "check_transfer_complete"
+        "osword_check_63"
       ],
-      "comment_inline": "OSWORD &73 (read last error)?",
+      "comment_inline": "&63: last error?",
       "xref_summaries": [
         "&94dc referenced 1 time by &9496"
       ],
@@ -42758,12 +42858,12 @@
         208,
         12
       ],
-      "comment_inline": "No, check next",
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "adjust_partial_transfer",
+      "operand": "osword_check_60",
       "target": 38124,
-      "target_label": "adjust_partial_transfer"
+      "target_label": "osword_check_60"
     },
     {
       "addr": 38112,
@@ -42771,7 +42871,7 @@
         160,
         4
       ],
-      "comment_inline": "Y=4: copy 5 bytes of error info",
+      "comment_inline": "Y=4: five bytes",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#4"
@@ -42784,9 +42884,9 @@
         194
       ],
       "labels": [
-        "copy_transfer_count_loop"
+        "copy_error_info_loop"
       ],
-      "comment_inline": "Copy error sector+code to block",
+      "comment_inline": "Last error code, sector and drive",
       "xref_summaries": [
         "&94e2 referenced 1 time by &94e8"
       ],
@@ -42808,7 +42908,7 @@
         145,
         240
       ],
-      "comment_inline": "Store error byte in control block",
+      "comment_inline": "To the parameter block",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_osword_pb_ptr),y",
@@ -42830,12 +42930,12 @@
         16,
         248
       ],
-      "comment_inline": "Loop for 5 error bytes",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "copy_transfer_count_loop",
+      "operand": "copy_error_info_loop",
       "target": 38114,
-      "target_label": "copy_transfer_count_loop"
+      "target_label": "copy_error_info_loop"
     },
     {
       "addr": 38122,
@@ -42843,7 +42943,7 @@
         48,
         228
       ],
-      "comment_inline": "Return as claimed",
+      "comment_inline": "Always taken: claim",
       "type": "code",
       "mnemonic": "bmi",
       "operand": "service_claim_and_return",
@@ -42857,9 +42957,9 @@
         96
       ],
       "labels": [
-        "adjust_partial_transfer"
+        "osword_check_60"
       ],
-      "comment_inline": "OSWORD &70 (read dir state)?",
+      "comment_inline": "&60: sequence number and status?",
       "xref_summaries": [
         "&94ec referenced 1 time by &94de"
       ],
@@ -42879,12 +42979,12 @@
         208,
         15
       ],
-      "comment_inline": "No, check next",
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "store_adjusted_count",
+      "operand": "osword_check_61",
       "target": 38143,
-      "target_label": "store_adjusted_count"
+      "target_label": "osword_check_61"
     },
     {
       "addr": 38128,
@@ -42893,7 +42993,7 @@
         250,
         200
       ],
-      "comment_inline": "Get directory master sequence",
+      "comment_inline": "Directory master sequence number",
       "type": "code",
       "mnemonic": "lda",
       "operand": "dir_master_sequence",
@@ -42906,7 +43006,7 @@
         160,
         0
       ],
-      "comment_inline": "Y=0: store at block+0",
+      "comment_inline": "Y=0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -42917,7 +43017,7 @@
         145,
         240
       ],
-      "comment_inline": "Write sequence number to block",
+      "comment_inline": "To byte 0",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_osword_pb_ptr),y",
@@ -42930,7 +43030,7 @@
         165,
         205
       ],
-      "comment_inline": "Get ADFS flags",
+      "comment_inline": "Status flags",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_vfs_flags",
@@ -42951,7 +43051,7 @@
         145,
         240
       ],
-      "comment_inline": "Write flags to block+1",
+      "comment_inline": "To byte 1",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_osword_pb_ptr),y",
@@ -42965,7 +43065,7 @@
         208,
         148
       ],
-      "comment_inline": "Return as claimed",
+      "comment_inline": "Claim",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "service_claim_and_return",
@@ -42979,9 +43079,9 @@
         97
       ],
       "labels": [
-        "store_adjusted_count"
+        "osword_check_61"
       ],
-      "comment_inline": "OSWORD &71 (read free space)?",
+      "comment_inline": "&61: free space?",
       "xref_summaries": [
         "&94ff referenced 1 time by &94ee"
       ],
@@ -43001,12 +43101,12 @@
         208,
         211
       ],
-      "comment_inline": "No, not for us",
+      "comment_inline": "No: not ours",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c94d6",
+      "operand": "service_8_decline",
       "target": 38102,
-      "target_label": "c94d6"
+      "target_label": "service_8_decline"
     },
     {
       "addr": 38147,
@@ -43015,7 +43115,7 @@
         194,
         152
       ],
-      "comment_inline": "Calculate free space on disc",
+      "comment_inline": "Total the free space",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "calc_total_free_space",
@@ -43028,7 +43128,7 @@
         160,
         3
       ],
-      "comment_inline": "Y=3: copy 4 bytes of result",
+      "comment_inline": "Y=3: four bytes",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#3"
@@ -43041,9 +43141,9 @@
         194
       ],
       "labels": [
-        "copy_adjusted_bytes_loop"
+        "copy_free_space_loop"
       ],
-      "comment_inline": "Copy free space to control block",
+      "comment_inline": "Free space byte",
       "xref_summaries": [
         "&9508 referenced 1 time by &950e"
       ],
@@ -43065,7 +43165,7 @@
         145,
         240
       ],
-      "comment_inline": "Store free space byte",
+      "comment_inline": "To the parameter block",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_osword_pb_ptr),y",
@@ -43087,12 +43187,12 @@
         16,
         248
       ],
-      "comment_inline": "Loop for 4 bytes",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "copy_adjusted_bytes_loop",
+      "operand": "copy_free_space_loop",
       "target": 38152,
-      "target_label": "copy_adjusted_bytes_loop"
+      "target_label": "copy_free_space_loop"
     },
     {
       "addr": 38160,
@@ -43100,6 +43200,7 @@
         128,
         190
       ],
+      "comment_inline": "Claim",
       "type": "code",
       "mnemonic": "bra",
       "operand": "service_claim_and_return",
@@ -43661,9 +43762,9 @@
       "comment_inline": "Compare with \"adfs\" backwards",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l9342,x",
+      "operand": "fs_info_name_vfs,x",
       "target": 37698,
-      "target_label": "l9342"
+      "target_label": "fs_info_name_vfs"
     },
     {
       "addr": 38276,
@@ -76250,9 +76351,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 43898,
@@ -76986,9 +77087,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44010,
@@ -77401,9 +77502,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce00,x",
+      "operand": "fcode_buffer,x",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44094,
@@ -77456,9 +77557,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce00,x",
+      "operand": "fcode_buffer,x",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44102,
@@ -77547,9 +77648,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44121,
@@ -78610,9 +78711,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44292,
@@ -78765,9 +78866,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44316,
@@ -79091,9 +79192,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44366,
@@ -79426,9 +79527,9 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44426,
@@ -80225,9 +80326,9 @@
       ],
       "type": "code",
       "mnemonic": "stx",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44543,
@@ -80261,9 +80362,9 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44551,
@@ -80604,9 +80705,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44612,
@@ -82054,9 +82155,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce00",
+      "operand": "fcode_buffer",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 44838,
@@ -97217,9 +97318,9 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "lce00,x",
+      "operand": "fcode_buffer,x",
       "target": 52736,
-      "target_label": "lce00"
+      "target_label": "fcode_buffer"
     },
     {
       "addr": 47258,
