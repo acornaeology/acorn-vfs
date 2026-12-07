@@ -1791,7 +1791,7 @@
       "addr": 42608,
       "name": "transfer_sector_bytes",
       "title": "Transfer sector bytes between buffer and memory",
-      "description": "Copy bytes from position l10b6 to l10b7 within the\ncurrent sector buffer, routing through direct memory,\nindirect via (zp_buf_dest), or the Tube.\n"
+      "description": "Copy bytes from offset wksp_osgbpb_start up to wksp_osgbpb_end within the\ncurrent sector buffer, routing through direct memory,\nindirect via (zp_buf_dest), or the Tube.\n"
     },
     {
       "addr": 42737,
@@ -2685,27 +2685,17 @@
     }
   ],
   "external_labels": {
-    "l0000": 0,
-    "l0001": 1,
-    "l0002": 2,
-    "l0003": 3,
+    "zp_osargs_value": 0,
     "zp_ptr_src": 132,
-    "l0085": 133,
     "zp_ptr_dst": 134,
-    "l0087": 135,
     "zp_ptr_fill": 136,
     "zp_ptr_screen_index": 137,
     "zp_ptr_buffer_index": 138,
     "zp_ptr_new_addr": 140,
-    "l008d": 141,
     "zp_ptr_old_addr": 142,
-    "l008f": 143,
     "zp_tmp_ptr": 168,
-    "l00a9": 169,
     "zp_cmd_handler": 170,
-    "l00ab": 171,
     "zp_swap_ptr": 172,
-    "l00ad": 173,
     "zp_number_terminator": 174,
     "zp_number_value": 175,
     "zp_ctrl_blk_lo": 176,
@@ -2743,10 +2733,9 @@
     "zp_osword_pb_ptr": 240,
     "zp_osword_pb_ptr_hi": 241,
     "os_text_ptr": 242,
-    "l00f3": 243,
     "romsel_copy": 244,
     "osrdsc_ptr": 246,
-    "l00fc": 252,
+    "zp_irq_a_save": 252,
     "zp_escape_flag": 255,
     "brk_error_block": 256,
     "brk_error_block_1": 257,
@@ -2780,16 +2769,12 @@
     "ind1v": 560,
     "ind2v": 562,
     "ind3v": 564,
-    "l0291": 657,
+    "mos_tv_interlace": 657,
     "tube_entry": 1030,
-    "ptr_bounds": 2304,
-    "l0901": 2305,
-    "l0902": 2306,
-    "l0903": 2307,
+    "ptr_bound_x": 2304,
+    "ptr_bound_y": 2306,
     "ptr_x": 2308,
-    "l0905": 2309,
     "ptr_y": 2310,
-    "l0907": 2311,
     "ptr_screen_mode": 2312,
     "ptr_visible": 2313,
     "ptr_device": 2314,
@@ -2797,34 +2782,23 @@
     "ptr_buttons_sample": 2316,
     "ptr_buttons_changed": 2317,
     "ptr_drawn_x": 2318,
-    "l090f": 2319,
     "ptr_drawn_y": 2320,
-    "l0911": 2321,
     "ptr_left": 2322,
-    "l0913": 2323,
     "ptr_erase_left": 2324,
-    "l0915": 2325,
     "ptr_top": 2326,
-    "l0917": 2327,
     "ext_vector_table_ptr": 2331,
     "saved_bytev_ext": 2333,
     "irq1v_in_use": 2339,
     "ptr_saved_8e": 2340,
-    "l0925": 2341,
     "ptr_saved_user_zp": 2342,
     "ptr_saved_acccon": 2354,
     "video_state": 2355,
     "play_start_frame": 2359,
-    "l0938": 2360,
     "frame_retries": 2361,
     "search_pending": 2362,
     "parse_scratch": 2363,
-    "l093c": 2364,
-    "l093d": 2365,
-    "l093e": 2366,
     "pointer_enabled": 3474,
     "video_timeout": 3475,
-    "l0d94": 3476,
     "poll_prescaler": 3477,
     "reset_cleared_0d96": 3478,
     "saved_bytev": 3479,
@@ -2984,12 +2958,6 @@
     "dir_master_sequence": 51450,
     "dir_identity_string": 51451,
     "fcode_buffer": 52736,
-    "lce01": 52737,
-    "lce02": 52738,
-    "lce03": 52739,
-    "lce04": 52740,
-    "lce10": 52752,
-    "lce11": 52753,
     "scsi_data": 64576,
     "scsi_status": 64577,
     "scsi_select": 64578,
@@ -3087,6 +3055,18 @@
     "oscli": 65527
   },
   "memory_map": [
+    {
+      "addr": 0,
+      "name": "zp_osargs_value",
+      "length": 4,
+      "group": "zero_page",
+      "access": [
+        "r",
+        "w",
+        "b"
+      ],
+      "description": "Base for the four-byte OSARGS value at zero page X."
+    },
     {
       "addr": 132,
       "name": "zp_ptr_src",
@@ -3614,6 +3594,16 @@
       "description": "MOS RAM copy of the paged-ROM select latch. ADFS reads it to discover its own ROM bank number."
     },
     {
+      "addr": 252,
+      "name": "zp_irq_a_save",
+      "length": 1,
+      "group": "mos_zero_page",
+      "access": [
+        "r"
+      ],
+      "description": "The MOS copy of A on entry to the interrupt handler."
+    },
+    {
       "addr": 255,
       "name": "zp_escape_flag",
       "length": 1,
@@ -3646,16 +3636,37 @@
       "description": "MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations."
     },
     {
+      "addr": 657,
+      "name": "mos_tv_interlace",
+      "length": 1,
+      "group": "ram_workspace",
+      "access": [
+        "r"
+      ],
+      "description": "MOS *TV interlace setting: 0 for interlace on."
+    },
+    {
       "addr": 2304,
-      "name": "ptr_bounds",
-      "length": 4,
+      "name": "ptr_bound_x",
+      "length": 2,
       "group": "ram_workspace",
       "access": [
         "r",
         "w",
         "b"
       ],
-      "description": "Pointer boundaries set by *TMAX: X (&0900-&0901) and Y (&0902-&0903), read by ADVAL(5) and ADVAL(6)."
+      "description": "Pointer X boundary set by *TMAX, read by ADVAL(5). The pointer changes shape when ptr_x reaches it."
+    },
+    {
+      "addr": 2306,
+      "name": "ptr_bound_y",
+      "length": 2,
+      "group": "ram_workspace",
+      "access": [
+        "r",
+        "w"
+      ],
+      "description": "Pointer Y boundary set by *TMAX, read by ADVAL(6). The pointer changes shape when ptr_y reaches it."
     },
     {
       "addr": 2308,
@@ -6322,9 +6333,9 @@
       "comment_inline": "Zero: nothing to restore",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c8054",
+      "operand": "forget_saved_acccon",
       "target": 32852,
-      "target_label": "c8054"
+      "target_label": "forget_saved_acccon"
     },
     {
       "addr": 32849,
@@ -6348,7 +6359,7 @@
         194
       ],
       "labels": [
-        "c8054"
+        "forget_saved_acccon"
       ],
       "comment_inline": "Forget the saved copy",
       "xref_summaries": [
@@ -6976,9 +6987,9 @@
       "comment_inline": "Not reached",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c827c",
+      "operand": "escape_error_invalidate",
       "target": 33404,
-      "target_label": "c827c"
+      "target_label": "escape_error_invalidate"
     },
     {
       "addr": 32935,
@@ -7431,9 +7442,9 @@
       "comment_inline": "No: use as is",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c80e8",
+      "operand": "store_drive_and_send",
       "target": 33000,
-      "target_label": "c80e8"
+      "target_label": "store_drive_and_send"
     },
     {
       "addr": 32999,
@@ -7452,7 +7463,7 @@
         195
       ],
       "labels": [
-        "c80e8"
+        "store_drive_and_send"
       ],
       "comment_inline": "Save combined drive/LUN",
       "xref_summaries": [
@@ -7667,9 +7678,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c810a",
+      "operand": "wait_first_data_phase",
       "target": 33034,
-      "target_label": "c810a"
+      "target_label": "wait_first_data_phase"
     },
     {
       "addr": 33031,
@@ -7692,7 +7703,7 @@
         130
       ],
       "labels": [
-        "c810a"
+        "wait_first_data_phase"
       ],
       "comment_inline": "Wait for data phase",
       "xref_summaries": [
@@ -10346,7 +10357,7 @@
         132
       ],
       "labels": [
-        "c827c"
+        "escape_error_invalidate"
       ],
       "comment_inline": "Discard FSM and directory",
       "xref_summaries": [
@@ -10478,9 +10489,9 @@
       "comment_inline": "No: other errors",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c82aa",
+      "operand": "check_read_only_error",
       "target": 33450,
-      "target_label": "c82aa"
+      "target_label": "check_read_only_error"
     },
     {
       "addr": 33427,
@@ -10551,7 +10562,7 @@
         64
       ],
       "labels": [
-        "c82aa"
+        "check_read_only_error"
       ],
       "comment_inline": "Error &40?",
       "xref_summaries": [
@@ -11884,9 +11895,9 @@
       "comment_inline": "Yes: append as hex (a disc error code)",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "c8356",
+      "operand": "append_error_code_hex",
       "target": 33622,
-      "target_label": "c8356"
+      "target_label": "append_error_code_hex"
     },
     {
       "addr": 33618,
@@ -11908,9 +11919,9 @@
       "comment_inline": "Yes: append as decimal",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c835e",
+      "operand": "append_error_number_dec",
       "target": 33630,
-      "target_label": "c835e"
+      "target_label": "append_error_number_dec"
     },
     {
       "addr": 33622,
@@ -11920,7 +11931,7 @@
         132
       ],
       "labels": [
-        "c8356"
+        "append_error_code_hex"
       ],
       "comment_inline": "Append error code as two hex digits",
       "xref_summaries": [
@@ -11956,9 +11967,9 @@
       "comment_inline": "Clear: no address to add",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "c8393",
+      "operand": "terminate_error_message",
       "target": 33683,
-      "target_label": "c8393"
+      "target_label": "terminate_error_message"
     },
     {
       "addr": 33628,
@@ -11981,7 +11992,7 @@
         132
       ],
       "labels": [
-        "c835e"
+        "append_error_number_dec"
       ],
       "comment_inline": "Append as decimal number",
       "xref_summaries": [
@@ -12343,7 +12354,7 @@
         200
       ],
       "labels": [
-        "c8393"
+        "terminate_error_message"
       ],
       "comment_inline": "Advance past suffix",
       "xref_summaries": [
@@ -12678,9 +12689,9 @@
       "comment_inline": "No, skip",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c83cd",
+      "operand": "restore_message_length",
       "target": 33741,
-      "target_label": "c83cd"
+      "target_label": "restore_message_length"
     },
     {
       "addr": 33736,
@@ -12735,7 +12746,7 @@
         122
       ],
       "labels": [
-        "c83cd"
+        "restore_message_length"
       ],
       "comment_inline": "Restore message length",
       "xref_summaries": [
@@ -18628,9 +18639,9 @@
       "comment_inline": "Not &FF: drive is valid",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c86f8",
+      "operand": "load_fsm_start",
       "target": 34552,
-      "target_label": "c86f8"
+      "target_label": "load_fsm_start"
     },
     {
       "addr": 34538,
@@ -18664,9 +18675,9 @@
       "comment_inline": "No: A=0, use drive 0",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c86f5",
+      "operand": "set_current_drive",
       "target": 34549,
-      "target_label": "c86f5"
+      "target_label": "set_current_drive"
     },
     {
       "addr": 34544,
@@ -18701,7 +18712,7 @@
         195
       ],
       "labels": [
-        "c86f5"
+        "set_current_drive"
       ],
       "comment_inline": "Set the current drive",
       "xref_summaries": [
@@ -18726,7 +18737,7 @@
         16
       ],
       "labels": [
-        "c86f8"
+        "load_fsm_start"
       ],
       "comment_inline": "Bit 4: FSM inconsistent while loading",
       "xref_summaries": [
@@ -19586,7 +19597,7 @@
         1
       ],
       "labels": [
-        "c877b"
+        "object_is_file"
       ],
       "comment_inline": "X=1: object type (file)",
       "xref_summaries": [
@@ -19767,9 +19778,9 @@
       "comment_inline": "Yes: set up result",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "c877b",
+      "operand": "object_is_file",
       "target": 34683,
-      "target_label": "c877b"
+      "target_label": "object_is_file"
     },
     {
       "addr": 34707,
@@ -19791,9 +19802,9 @@
       "comment_inline": "Yes: set up result",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c877b",
+      "operand": "object_is_file",
       "target": 34683,
-      "target_label": "c877b"
+      "target_label": "object_is_file"
     },
     {
       "addr": 34711,
@@ -20797,9 +20808,9 @@
       "comment_inline": "Not changed: skip drive restore",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c8824",
+      "operand": "check_alt_dir_pending",
       "target": 34852,
-      "target_label": "c8824"
+      "target_label": "check_alt_dir_pending"
     },
     {
       "addr": 34837,
@@ -20903,7 +20914,7 @@
         194
       ],
       "labels": [
-        "c8824"
+        "check_alt_dir_pending"
       ],
       "comment_inline": "Is an alternative directory pending?",
       "xref_summaries": [
@@ -33835,19 +33846,7 @@
       "labels": [
         "str_boot_exec"
       ],
-      "sub_labels": {
-        "36729": [
-          "l8f79"
-        ],
-        "36738": [
-          "l8f82"
-        ]
-      },
       "comment_inline": "\"E.-VFS-$.!BOOT\" + CR",
-      "xref_summaries": [
-        "&8f79 used as index base 1 time by &8fde",
-        "&8f82 used as index base 1 time by &8fda"
-      ],
       "type": "string",
       "string": "E.-VFS-$.!BOOT."
     },
@@ -35384,9 +35383,21 @@
       "comment_inline": "Handler address high",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8f82,x",
-      "target": 36738,
-      "target_label": "l8f82"
+      "operand": "tbl_service_21_hi - &21,x",
+      "expr": {
+        "text": "tbl_service_21_hi - &21",
+        "tree": {
+          "op": "sub",
+          "left": {
+            "sym": "tbl_service_21_hi"
+          },
+          "right": {
+            "int": 33,
+            "radix": "hex"
+          }
+        }
+      },
+      "target": 36738
     },
     {
       "addr": 36829,
@@ -35407,9 +35418,21 @@
       "comment_inline": "Handler address low",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8f79,x",
-      "target": 36729,
-      "target_label": "l8f79"
+      "operand": "tbl_service_21_lo - &21,x",
+      "expr": {
+        "text": "tbl_service_21_lo - &21",
+        "tree": {
+          "op": "sub",
+          "left": {
+            "sym": "tbl_service_21_lo"
+          },
+          "right": {
+            "int": 33,
+            "radix": "hex"
+          }
+        }
+      },
+      "target": 36729
     },
     {
       "addr": 36833,
@@ -38646,9 +38669,9 @@
       "comment_inline": "Interlace off?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0291",
+      "operand": "mos_tv_interlace",
       "target": 657,
-      "target_label": "l0291"
+      "target_label": "mos_tv_interlace"
     },
     {
       "addr": 37293,
@@ -41571,9 +41594,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d94",
-      "target": 3476,
-      "target_label": "l0d94"
+      "operand": "video_timeout + 1",
+      "expr": {
+        "text": "video_timeout + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "video_timeout"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3476
     },
     {
       "addr": 37747,
@@ -41693,9 +41728,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a9",
-      "target": 169,
-      "target_label": "l00a9"
+      "operand": "zp_tmp_ptr + 1",
+      "expr": {
+        "text": "zp_tmp_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_tmp_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 169
     },
     {
       "addr": 37768,
@@ -41715,7 +41762,7 @@
         168
       ],
       "labels": [
-        "loop_c938a"
+        "irq1v_compare_loop"
       ],
       "comment_inline": "Default value",
       "xref_summaries": [
@@ -41756,9 +41803,9 @@
       "comment_inline": "Different: IRQ1V already claimed",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9399",
+      "operand": "claim_bytev",
       "target": 37785,
-      "target_label": "c9399"
+      "target_label": "claim_bytev"
     },
     {
       "addr": 37777,
@@ -41789,9 +41836,9 @@
       "comment_inline": "No: loop",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_c938a",
+      "operand": "irq1v_compare_loop",
       "target": 37770,
-      "target_label": "loop_c938a"
+      "target_label": "irq1v_compare_loop"
     },
     {
       "addr": 37782,
@@ -41814,7 +41861,7 @@
         168
       ],
       "labels": [
-        "c9399"
+        "claim_bytev"
       ],
       "comment_inline": "OSBYTE &A8: extended vector table address",
       "xref_summaries": [
@@ -41891,9 +41938,21 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l00a9",
-      "target": 169,
-      "target_label": "l00a9"
+      "operand": "zp_tmp_ptr + 1",
+      "expr": {
+        "text": "zp_tmp_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_tmp_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 169
     },
     {
       "addr": 37798,
@@ -42304,9 +42363,9 @@
       "comment_inline": "No: leave it alone",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9420",
+      "operand": "service_27_done",
       "target": 37920,
-      "target_label": "c9420"
+      "target_label": "service_27_done"
     },
     {
       "addr": 37860,
@@ -42707,7 +42766,7 @@
         39
       ],
       "labels": [
-        "c9420"
+        "service_27_done"
       ],
       "comment_inline": "A=&27: pass the call on",
       "xref_summaries": [
@@ -45366,9 +45425,21 @@
       "comment_inline": "Parameter byte (after the address)",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l96b6,x",
-      "target": 38582,
-      "target_label": "l96b6"
+      "operand": "tbl_commands + 2,x",
+      "expr": {
+        "text": "tbl_commands + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "tbl_commands"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 38582
     },
     {
       "addr": 38327,
@@ -47091,9 +47162,9 @@
       "comment_inline": "Yes, unknown command",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c9660",
+      "operand": "dispatch_command",
       "target": 38496,
-      "target_label": "c9660"
+      "target_label": "dispatch_command"
     },
     {
       "addr": 38471,
@@ -47287,7 +47358,7 @@
         150
       ],
       "labels": [
-        "c9660"
+        "dispatch_command"
       ],
       "xref_summaries": [
         "&9660 referenced 1 time by &9645"
@@ -47321,9 +47392,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l96b5,x",
-      "target": 38581,
-      "target_label": "l96b5"
+      "operand": "tbl_commands + 1,x",
+      "expr": {
+        "text": "tbl_commands + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "tbl_commands"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 38581
     },
     {
       "addr": 38503,
@@ -47509,19 +47592,9 @@
       "labels": [
         "tbl_commands"
       ],
-      "sub_labels": {
-        "38581": [
-          "l96b5"
-        ],
-        "38582": [
-          "l96b6"
-        ]
-      },
       "comment_inline": "\"BACK\"",
       "xref_summaries": [
-        "&96b4 used as index base 5 times by &9595, &95a1, &9625, &9636, &9660",
-        "&96b5 used as index base 1 time by &9664",
-        "&96b6 used as index base 1 time by &95b4"
+        "&96b4 used as index base 5 times by &9595, &95a1, &9625, &9636, &9660"
       ],
       "references": [
         {
@@ -50604,7 +50677,7 @@
         246
       ],
       "labels": [
-        "c9846"
+        "copy_default_name_next"
       ],
       "sub_labels": {
         "38983": [
@@ -57507,9 +57580,9 @@
       "comment_inline": "Store at user's X+0",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0000,x",
+      "operand": "zp_osargs_value,x",
       "target": 0,
-      "target_label": "l0000"
+      "target_label": "zp_osargs_value"
     },
     {
       "addr": 40016,
@@ -57534,9 +57607,21 @@
       "comment_inline": "Store PTR mid-low at X+1",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0001,x",
-      "target": 1,
-      "target_label": "l0001"
+      "operand": "zp_osargs_value + 1,x",
+      "expr": {
+        "text": "zp_osargs_value + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 1
     },
     {
       "addr": 40021,
@@ -57561,9 +57646,21 @@
       "comment_inline": "Store PTR mid-high at X+2",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0002,x",
-      "target": 2,
-      "target_label": "l0002"
+      "operand": "zp_osargs_value + 2,x",
+      "expr": {
+        "text": "zp_osargs_value + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2
     },
     {
       "addr": 40026,
@@ -57588,9 +57685,21 @@
       "comment_inline": "Store PTR high at X+3",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0003,x",
-      "target": 3,
-      "target_label": "l0003"
+      "operand": "zp_osargs_value + 3,x",
+      "expr": {
+        "text": "zp_osargs_value + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3
     },
     {
       "addr": 40031,
@@ -57799,9 +57908,9 @@
       "comment_inline": "Subtract new PTR low",
       "type": "code",
       "mnemonic": "sbc",
-      "operand": "l0000,x",
+      "operand": "zp_osargs_value,x",
       "target": 0,
-      "target_label": "l0000"
+      "target_label": "zp_osargs_value"
     },
     {
       "addr": 40059,
@@ -57826,9 +57935,21 @@
       "comment_inline": "Subtract new PTR mid-low",
       "type": "code",
       "mnemonic": "sbc",
-      "operand": "l0001,x",
-      "target": 1,
-      "target_label": "l0001"
+      "operand": "zp_osargs_value + 1,x",
+      "expr": {
+        "text": "zp_osargs_value + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 1
     },
     {
       "addr": 40064,
@@ -57853,9 +57974,21 @@
       "comment_inline": "Subtract new PTR mid-high",
       "type": "code",
       "mnemonic": "sbc",
-      "operand": "l0002,x",
-      "target": 2,
-      "target_label": "l0002"
+      "operand": "zp_osargs_value + 2,x",
+      "expr": {
+        "text": "zp_osargs_value + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2
     },
     {
       "addr": 40069,
@@ -57880,9 +58013,21 @@
       "comment_inline": "Subtract new PTR high",
       "type": "code",
       "mnemonic": "sbc",
-      "operand": "l0003,x",
-      "target": 3,
-      "target_label": "l0003"
+      "operand": "zp_osargs_value + 3,x",
+      "expr": {
+        "text": "zp_osargs_value + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3
     },
     {
       "addr": 40074,
@@ -57906,9 +58051,9 @@
       "comment_inline": "New PTR <= EXT: set PTR",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0000,x",
+      "operand": "zp_osargs_value,x",
       "target": 0,
-      "target_label": "l0000"
+      "target_label": "zp_osargs_value"
     },
     {
       "addr": 40078,
@@ -57933,9 +58078,21 @@
       "comment_inline": "Get mid-low from user ZP",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0001,x",
-      "target": 1,
-      "target_label": "l0001"
+      "operand": "zp_osargs_value + 1,x",
+      "expr": {
+        "text": "zp_osargs_value + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 1
     },
     {
       "addr": 40083,
@@ -57960,9 +58117,21 @@
       "comment_inline": "Get mid-high from user ZP",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0002,x",
-      "target": 2,
-      "target_label": "l0002"
+      "operand": "zp_osargs_value + 2,x",
+      "expr": {
+        "text": "zp_osargs_value + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2
     },
     {
       "addr": 40088,
@@ -57987,9 +58156,21 @@
       "comment_inline": "Get high from user ZP",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0003,x",
-      "target": 3,
-      "target_label": "l0003"
+      "operand": "zp_osargs_value + 3,x",
+      "expr": {
+        "text": "zp_osargs_value + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3
     },
     {
       "addr": 40093,
@@ -58132,9 +58313,9 @@
       "comment_inline": "Store EXT low at user X+0",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0000,x",
+      "operand": "zp_osargs_value,x",
       "target": 0,
-      "target_label": "l0000"
+      "target_label": "zp_osargs_value"
     },
     {
       "addr": 40124,
@@ -58159,9 +58340,21 @@
       "comment_inline": "Store at user X+1",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0001,x",
-      "target": 1,
-      "target_label": "l0001"
+      "operand": "zp_osargs_value + 1,x",
+      "expr": {
+        "text": "zp_osargs_value + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 1
     },
     {
       "addr": 40129,
@@ -58186,9 +58379,21 @@
       "comment_inline": "Store at user X+2",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0002,x",
-      "target": 2,
-      "target_label": "l0002"
+      "operand": "zp_osargs_value + 2,x",
+      "expr": {
+        "text": "zp_osargs_value + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2
     },
     {
       "addr": 40134,
@@ -58213,9 +58418,21 @@
       "comment_inline": "Store at user X+3",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0003,x",
-      "target": 3,
-      "target_label": "l0003"
+      "operand": "zp_osargs_value + 3,x",
+      "expr": {
+        "text": "zp_osargs_value + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_osargs_value"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3
     },
     {
       "addr": 40139,
@@ -60205,7 +60422,7 @@
         130
       ],
       "labels": [
-        "loop_c9e07"
+        "bget_read_byte_loop"
       ],
       "comment_inline": "Wait for the next data byte",
       "xref_summaries": [
@@ -60271,9 +60488,9 @@
       "comment_inline": "Loop for 256 bytes",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_c9e07",
+      "operand": "bget_read_byte_loop",
       "target": 40455,
-      "target_label": "loop_c9e07"
+      "target_label": "bget_read_byte_loop"
     },
     {
       "addr": 40466,
@@ -63989,9 +64206,9 @@
       "comment_inline": "A=0: close file(s)",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "ca170",
+      "operand": "osfind_close",
       "target": 41328,
-      "target_label": "ca170"
+      "target_label": "osfind_close"
     },
     {
       "addr": 41050,
@@ -65641,7 +65858,7 @@
         196
       ],
       "labels": [
-        "ca170"
+        "osfind_close"
       ],
       "xref_summaries": [
         "&a170 referenced 1 time by &a057"
@@ -66009,9 +66226,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "ca1a5",
+      "operand": "close_save_wksp",
       "target": 41381,
-      "target_label": "ca1a5"
+      "target_label": "close_save_wksp"
     },
     {
       "addr": 41381,
@@ -66021,7 +66238,7 @@
         136
       ],
       "labels": [
-        "ca1a5"
+        "close_save_wksp"
       ],
       "xref_summaries": [
         "&a1a5 referenced 1 time by &a1a3"
@@ -67004,9 +67221,9 @@
       "comment_inline": "Same: disc hasn't changed",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "ca283",
+      "operand": "restore_xy_return",
       "target": 41603,
-      "target_label": "ca283"
+      "target_label": "restore_xy_return"
     },
     {
       "addr": 41541,
@@ -67312,9 +67529,9 @@
       "comment_inline": "Same: no FSM reload needed",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "ca283",
+      "operand": "restore_xy_return",
       "target": 41603,
-      "target_label": "ca283"
+      "target_label": "restore_xy_return"
     },
     {
       "addr": 41596,
@@ -67358,7 +67575,7 @@
         122
       ],
       "labels": [
-        "ca283"
+        "restore_xy_return"
       ],
       "xref_summaries": [
         "&a283 referenced 2 times by &a243, &a27a"
@@ -74806,9 +75023,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l00f3",
-      "target": 243,
-      "target_label": "l00f3"
+      "operand": "os_text_ptr + 1",
+      "expr": {
+        "text": "os_text_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "os_text_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 243
     },
     {
       "addr": 42760,
@@ -74828,9 +75057,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a9",
-      "target": 169,
-      "target_label": "l00a9"
+      "operand": "zp_tmp_ptr + 1",
+      "expr": {
+        "text": "zp_tmp_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_tmp_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 169
     },
     {
       "addr": 42764,
@@ -75626,9 +75867,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00ab",
-      "target": 171,
-      "target_label": "l00ab"
+      "operand": "zp_cmd_handler + 1",
+      "expr": {
+        "text": "zp_cmd_handler + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_cmd_handler"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 171
     },
     {
       "addr": 42870,
@@ -78285,9 +78538,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce01",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 43903,
@@ -78980,9 +79245,9 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "l0291",
+      "operand": "mos_tv_interlace",
       "target": 657,
-      "target_label": "l0291"
+      "target_label": "mos_tv_interlace"
     },
     {
       "addr": 44000,
@@ -79007,9 +79272,21 @@
       "comment_inline": "Mode digit",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce02",
-      "target": 52738,
-      "target_label": "lce02"
+      "operand": "fcode_buffer + 2",
+      "expr": {
+        "text": "fcode_buffer + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52738
     },
     {
       "addr": 44005,
@@ -79054,9 +79331,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce01",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 44015,
@@ -79078,9 +79367,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce03",
-      "target": 52739,
-      "target_label": "lce03"
+      "operand": "fcode_buffer + 3",
+      "expr": {
+        "text": "fcode_buffer + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52739
     },
     {
       "addr": 44020,
@@ -79341,9 +79642,21 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "l00a9",
-      "target": 169,
-      "target_label": "l00a9"
+      "operand": "zp_tmp_ptr + 1",
+      "expr": {
+        "text": "zp_tmp_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_tmp_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 169
     },
     {
       "addr": 44074,
@@ -79353,9 +79666,21 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l00f3",
-      "target": 243,
-      "target_label": "l00f3"
+      "operand": "os_text_ptr + 1",
+      "expr": {
+        "text": "os_text_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "os_text_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 243
     },
     {
       "addr": 44076,
@@ -79657,9 +79982,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce01,y",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1,y",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 44126,
@@ -80162,9 +80499,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce01,x",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1,x",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 44208,
@@ -80186,9 +80535,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce02,x",
-      "target": 52738,
-      "target_label": "lce02"
+      "operand": "fcode_buffer + 2,x",
+      "expr": {
+        "text": "fcode_buffer + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52738
     },
     {
       "addr": 44213,
@@ -80361,9 +80722,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0d94",
-      "target": 3476,
-      "target_label": "l0d94"
+      "operand": "video_timeout + 1",
+      "expr": {
+        "text": "video_timeout + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "video_timeout"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3476
     },
     {
       "addr": 44231,
@@ -80796,9 +81169,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0d94",
-      "target": 3476,
-      "target_label": "l0d94"
+      "operand": "video_timeout + 1",
+      "expr": {
+        "text": "video_timeout + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "video_timeout"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3476
     },
     {
       "addr": 44300,
@@ -80936,9 +81321,21 @@
       "comment_inline": "Second character",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lce01",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 44323,
@@ -81011,9 +81408,21 @@
       ],
       "type": "code",
       "mnemonic": "stz",
-      "operand": "l0d94",
-      "target": 3476,
-      "target_label": "l0d94"
+      "operand": "video_timeout + 1",
+      "expr": {
+        "text": "video_timeout + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "video_timeout"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3476
     },
     {
       "addr": 44333,
@@ -82538,9 +82947,21 @@
       "comment_inline": "after the letter",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce01",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 44558,
@@ -82562,9 +82983,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce02",
-      "target": 52738,
-      "target_label": "lce02"
+      "operand": "fcode_buffer + 2",
+      "expr": {
+        "text": "fcode_buffer + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52738
     },
     {
       "addr": 44563,
@@ -82747,9 +83180,21 @@
       "comment_inline": "Save the offset of the direction",
       "type": "code",
       "mnemonic": "sty",
-      "operand": "lce10",
-      "target": 52752,
-      "target_label": "lce10"
+      "operand": "fcode_buffer + 16",
+      "expr": {
+        "text": "fcode_buffer + 16",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 16,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52752
     },
     {
       "addr": 44594,
@@ -82872,9 +83317,21 @@
       "comment_inline": "Offset of the direction",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "lce10",
-      "target": 52752,
-      "target_label": "lce10"
+      "operand": "fcode_buffer + 16",
+      "expr": {
+        "text": "fcode_buffer + 16",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 16,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52752
     },
     {
       "addr": 44618,
@@ -83214,9 +83671,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce01",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 44659,
@@ -83271,9 +83740,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce03",
-      "target": 52739,
-      "target_label": "lce03"
+      "operand": "fcode_buffer + 3",
+      "expr": {
+        "text": "fcode_buffer + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52739
     },
     {
       "addr": 44670,
@@ -83303,9 +83784,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce02",
-      "target": 52738,
-      "target_label": "lce02"
+      "operand": "fcode_buffer + 2",
+      "expr": {
+        "text": "fcode_buffer + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52738
     },
     {
       "addr": 44676,
@@ -83327,9 +83820,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce04",
-      "target": 52740,
-      "target_label": "lce04"
+      "operand": "fcode_buffer + 4",
+      "expr": {
+        "text": "fcode_buffer + 4",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 4,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52740
     },
     {
       "addr": 44681,
@@ -83366,9 +83871,21 @@
       ],
       "type": "code",
       "mnemonic": "stx",
-      "operand": "lce11",
-      "target": 52753,
-      "target_label": "lce11"
+      "operand": "fcode_buffer + 17",
+      "expr": {
+        "text": "fcode_buffer + 17",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 17,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52753
     },
     {
       "addr": 44685,
@@ -83412,9 +83929,21 @@
       ],
       "type": "code",
       "mnemonic": "sbc",
-      "operand": "lce11",
-      "target": 52753,
-      "target_label": "lce11"
+      "operand": "fcode_buffer + 17",
+      "expr": {
+        "text": "fcode_buffer + 17",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 17,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52753
     },
     {
       "addr": 44691,
@@ -83448,9 +83977,21 @@
       "comment_inline": "Add the last one back",
       "type": "code",
       "mnemonic": "adc",
-      "operand": "lce11",
-      "target": 52753,
-      "target_label": "lce11"
+      "operand": "fcode_buffer + 17",
+      "expr": {
+        "text": "fcode_buffer + 17",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 17,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52753
     },
     {
       "addr": 44697,
@@ -83602,9 +84143,21 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l0938",
-      "target": 2360,
-      "target_label": "l0938"
+      "operand": "play_start_frame + 1",
+      "expr": {
+        "text": "play_start_frame + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "play_start_frame"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2360
     },
     {
       "addr": 44724,
@@ -83669,9 +84222,21 @@
       "comment_inline": "End high byte vs start",
       "type": "code",
       "mnemonic": "cpy",
-      "operand": "l0938",
-      "target": 2360,
-      "target_label": "l0938"
+      "operand": "play_start_frame + 1",
+      "expr": {
+        "text": "play_start_frame + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "play_start_frame"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2360
     },
     {
       "addr": 44738,
@@ -84281,9 +84846,21 @@
       "comment_inline": "Store it after F",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce01,x",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1,x",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 44825,
@@ -84404,9 +84981,21 @@
       "comment_inline": "after the digits",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce01,x",
-      "target": 52737,
-      "target_label": "lce01"
+      "operand": "fcode_buffer + 1,x",
+      "expr": {
+        "text": "fcode_buffer + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52737
     },
     {
       "addr": 44842,
@@ -84428,9 +85017,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lce02,x",
-      "target": 52738,
-      "target_label": "lce02"
+      "operand": "fcode_buffer + 2,x",
+      "expr": {
+        "text": "fcode_buffer + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "fcode_buffer"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 52738
     },
     {
       "addr": 44847,
@@ -85201,9 +85802,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 44991,
@@ -85248,9 +85861,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 45001,
@@ -85272,9 +85897,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "ptr_bounds",
+      "operand": "ptr_bound_x",
       "target": 2304,
-      "target_label": "ptr_bounds"
+      "target_label": "ptr_bound_x"
     },
     {
       "addr": 45006,
@@ -85285,9 +85910,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0901",
-      "target": 2305,
-      "target_label": "l0901"
+      "operand": "ptr_bound_x + 1",
+      "expr": {
+        "text": "ptr_bound_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_bound_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2305
     },
     {
       "addr": 45009,
@@ -85309,9 +85946,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0902",
+      "operand": "ptr_bound_y",
       "target": 2306,
-      "target_label": "l0902"
+      "target_label": "ptr_bound_y"
     },
     {
       "addr": 45014,
@@ -85322,9 +85959,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0903",
-      "target": 2307,
-      "target_label": "l0903"
+      "operand": "ptr_bound_y + 1",
+      "expr": {
+        "text": "ptr_bound_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_bound_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2307
     },
     {
       "addr": 45017,
@@ -85693,9 +86342,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45076,
@@ -86046,9 +86707,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb065",
+      "operand": "move_pointer_redraw",
       "target": 45157,
-      "target_label": "cb065"
+      "target_label": "move_pointer_redraw"
     },
     {
       "addr": 45133,
@@ -86085,9 +86746,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb065",
+      "operand": "move_pointer_redraw",
       "target": 45157,
-      "target_label": "cb065"
+      "target_label": "move_pointer_redraw"
     },
     {
       "addr": 45141,
@@ -86099,9 +86760,21 @@
       "comment_inline": "X high changed?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 45144,
@@ -86112,9 +86785,21 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l090f",
-      "target": 2319,
-      "target_label": "l090f"
+      "operand": "ptr_drawn_x + 1",
+      "expr": {
+        "text": "ptr_drawn_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_drawn_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2319
     },
     {
       "addr": 45147,
@@ -86124,9 +86809,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "cb065",
+      "operand": "move_pointer_redraw",
       "target": 45157,
-      "target_label": "cb065"
+      "target_label": "move_pointer_redraw"
     },
     {
       "addr": 45149,
@@ -86138,9 +86823,21 @@
       "comment_inline": "Y high changed?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 45152,
@@ -86151,9 +86848,21 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l0911",
-      "target": 2321,
-      "target_label": "l0911"
+      "operand": "ptr_drawn_y + 1",
+      "expr": {
+        "text": "ptr_drawn_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_drawn_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2321
     },
     {
       "addr": 45155,
@@ -86176,7 +86885,7 @@
         254
       ],
       "labels": [
-        "cb065"
+        "move_pointer_redraw"
       ],
       "comment_inline": "Save ACCCON",
       "xref_summaries": [
@@ -86245,9 +86954,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb073",
+      "operand": "move_pointer_set_acccon",
       "target": 45171,
-      "target_label": "cb073"
+      "target_label": "move_pointer_set_acccon"
     },
     {
       "addr": 45169,
@@ -86268,7 +86977,7 @@
         254
       ],
       "labels": [
-        "cb073"
+        "move_pointer_set_acccon"
       ],
       "comment_inline": "CPU now sees the memory the VDU drivers use",
       "xref_summaries": [
@@ -86322,9 +87031,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 45183,
@@ -86335,9 +87056,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0911",
-      "target": 2321,
-      "target_label": "l0911"
+      "operand": "ptr_drawn_y + 1",
+      "expr": {
+        "text": "ptr_drawn_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_drawn_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2321
     },
     {
       "addr": 45186,
@@ -86374,9 +87107,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 45195,
@@ -86387,9 +87132,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l090f",
-      "target": 2319,
-      "target_label": "l090f"
+      "operand": "ptr_drawn_x + 1",
+      "expr": {
+        "text": "ptr_drawn_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_drawn_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2319
     },
     {
       "addr": 45198,
@@ -86401,9 +87158,21 @@
       "comment_inline": "X beyond the X boundary?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l0901",
-      "target": 2305,
-      "target_label": "l0901"
+      "operand": "ptr_bound_x + 1",
+      "expr": {
+        "text": "ptr_bound_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_bound_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2305
     },
     {
       "addr": 45201,
@@ -86427,9 +87196,9 @@
       "comment_inline": "Equal: compare low bytes",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "cb097",
+      "operand": "shape_compare_x_low",
       "target": 45207,
-      "target_label": "cb097"
+      "target_label": "shape_compare_x_low"
     },
     {
       "addr": 45205,
@@ -86452,7 +87221,7 @@
         9
       ],
       "labels": [
-        "cb097"
+        "shape_compare_x_low"
       ],
       "comment_inline": "X low",
       "xref_summaries": [
@@ -86480,9 +87249,9 @@
       "comment_inline": "against the boundary",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "ptr_bounds",
+      "operand": "ptr_bound_x",
       "target": 2304,
-      "target_label": "ptr_bounds"
+      "target_label": "ptr_bound_x"
     },
     {
       "addr": 45213,
@@ -86616,9 +87385,21 @@
       "comment_inline": "Y beyond the Y boundary?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 45231,
@@ -86629,9 +87410,21 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l0903",
-      "target": 2307,
-      "target_label": "l0903"
+      "operand": "ptr_bound_y + 1",
+      "expr": {
+        "text": "ptr_bound_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_bound_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2307
     },
     {
       "addr": 45234,
@@ -86708,9 +87501,9 @@
       "comment_inline": "against the boundary",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "l0902",
+      "operand": "ptr_bound_y",
       "target": 2306,
-      "target_label": "l0902"
+      "target_label": "ptr_bound_y"
     },
     {
       "addr": 45246,
@@ -86928,9 +87721,21 @@
       "comment_inline": "at the right edge (&04F8 or more)?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 45277,
@@ -87101,9 +87906,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 45303,
@@ -87124,9 +87941,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0913",
-      "target": 2323,
-      "target_label": "l0913"
+      "operand": "ptr_left + 1",
+      "expr": {
+        "text": "ptr_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2323
     },
     {
       "addr": 45308,
@@ -87191,9 +88020,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 45321,
@@ -87214,9 +88055,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0917",
-      "target": 2327,
-      "target_label": "l0917"
+      "operand": "ptr_top + 1",
+      "expr": {
+        "text": "ptr_top + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_top"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2327
     },
     {
       "addr": 45326,
@@ -87275,9 +88128,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45337,
@@ -87362,9 +88227,21 @@
       "comment_inline": "for erasing next time",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0913",
-      "target": 2323,
-      "target_label": "l0913"
+      "operand": "ptr_left + 1",
+      "expr": {
+        "text": "ptr_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2323
     },
     {
       "addr": 45354,
@@ -87375,9 +88252,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0915",
-      "target": 2325,
-      "target_label": "l0915"
+      "operand": "ptr_erase_left + 1",
+      "expr": {
+        "text": "ptr_erase_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_erase_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2325
     },
     {
       "addr": 45357,
@@ -87388,9 +88277,21 @@
       "comment_inline": "Push the new address twice:",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45359,
@@ -87430,9 +88331,21 @@
       "comment_inline": "the other becomes",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45365,
@@ -87534,9 +88447,21 @@
       "comment_inline": "Address in screen memory?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45379,
@@ -87585,9 +88510,21 @@
       "comment_inline": "Column off the left edge?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0913",
-      "target": 2323,
-      "target_label": "l0913"
+      "operand": "ptr_left + 1",
+      "expr": {
+        "text": "ptr_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2323
     },
     {
       "addr": 45388,
@@ -87715,9 +88652,21 @@
       "comment_inline": "Mask",
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45407,
@@ -87739,9 +88688,21 @@
       ],
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45411,
@@ -88033,9 +88994,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45457,
@@ -88064,9 +89037,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45462,
@@ -88311,9 +89296,21 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0913",
-      "target": 2323,
-      "target_label": "l0913"
+      "operand": "ptr_left + 1",
+      "expr": {
+        "text": "ptr_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2323
     },
     {
       "addr": 45500,
@@ -88393,9 +89390,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45511,
@@ -88547,9 +89556,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45532,
@@ -88654,9 +89675,21 @@
       "comment_inline": "and &8F",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45546,
@@ -88667,9 +89700,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0925",
-      "target": 2341,
-      "target_label": "l0925"
+      "operand": "ptr_saved_8e + 1",
+      "expr": {
+        "text": "ptr_saved_8e + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_saved_8e"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2341
     },
     {
       "addr": 45549,
@@ -88690,7 +89735,7 @@
         9
       ],
       "labels": [
-        "loop_cb1ef"
+        "restore_user_zp_loop"
       ],
       "xref_summaries": [
         "&b1ef referenced 1 time by &b1f5"
@@ -88735,9 +89780,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_cb1ef",
+      "operand": "restore_user_zp_loop",
       "target": 45551,
-      "target_label": "loop_cb1ef"
+      "target_label": "restore_user_zp_loop"
     },
     {
       "addr": 45559,
@@ -88824,9 +89869,21 @@
       "comment_inline": "and &85",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45567,
@@ -88889,9 +89946,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45578,
@@ -88949,9 +90018,9 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "ptr_bounds,y",
+      "operand": "ptr_bound_x,y",
       "target": 2304,
-      "target_label": "ptr_bounds"
+      "target_label": "ptr_bound_x"
     },
     {
       "addr": 45587,
@@ -88975,9 +90044,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "ptr_bounds,y",
+      "operand": "ptr_bound_x,y",
       "target": 2304,
-      "target_label": "ptr_bounds"
+      "target_label": "ptr_bound_x"
     },
     {
       "addr": 45592,
@@ -89038,9 +90107,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45601,
@@ -89237,9 +90318,21 @@
       "comment_inline": "and &8F",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0925",
-      "target": 2341,
-      "target_label": "l0925"
+      "operand": "ptr_saved_8e + 1",
+      "expr": {
+        "text": "ptr_saved_8e + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_saved_8e"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2341
     },
     {
       "addr": 45629,
@@ -89249,9 +90342,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45631,
@@ -89344,9 +90449,21 @@
       "comment_inline": "Saved background",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0087",
-      "target": 135,
-      "target_label": "l0087"
+      "operand": "zp_ptr_dst + 1",
+      "expr": {
+        "text": "zp_ptr_dst + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_dst"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 135
     },
     {
       "addr": 45642,
@@ -89369,9 +90486,21 @@
       "comment_inline": "Anything drawn?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45646,
@@ -89486,9 +90615,21 @@
       "comment_inline": "Address in screen memory?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45662,
@@ -89537,9 +90678,21 @@
       "comment_inline": "Column off the left edge?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0915",
-      "target": 2325,
-      "target_label": "l0915"
+      "operand": "ptr_erase_left + 1",
+      "expr": {
+        "text": "ptr_erase_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_erase_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2325
     },
     {
       "addr": 45671,
@@ -89855,9 +91008,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45719,
@@ -89886,9 +91051,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45724,
@@ -89986,9 +91163,21 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0915",
-      "target": 2325,
-      "target_label": "l0915"
+      "operand": "ptr_erase_left + 1",
+      "expr": {
+        "text": "ptr_erase_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_erase_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2325
     },
     {
       "addr": 45741,
@@ -90068,9 +91257,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008f",
-      "target": 143,
-      "target_label": "l008f"
+      "operand": "zp_ptr_old_addr + 1",
+      "expr": {
+        "text": "zp_ptr_old_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_old_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 143
     },
     {
       "addr": 45752,
@@ -90573,9 +91774,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45828,
@@ -90652,9 +91865,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0087",
-      "target": 135,
-      "target_label": "l0087"
+      "operand": "zp_ptr_dst + 1",
+      "expr": {
+        "text": "zp_ptr_dst + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_dst"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 135
     },
     {
       "addr": 45838,
@@ -90729,9 +91954,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45850,
@@ -90889,9 +92126,21 @@
       "comment_inline": "to the second page",
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45874,
@@ -90913,9 +92162,21 @@
       ],
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 45878,
@@ -91055,9 +92316,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45902,
@@ -91067,9 +92340,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0087",
-      "target": 135,
-      "target_label": "l0087"
+      "operand": "zp_ptr_dst + 1",
+      "expr": {
+        "text": "zp_ptr_dst + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_dst"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 135
     },
     {
       "addr": 45904,
@@ -91195,9 +92480,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 45927,
@@ -91207,9 +92504,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0087",
-      "target": 135,
-      "target_label": "l0087"
+      "operand": "zp_ptr_dst + 1",
+      "expr": {
+        "text": "zp_ptr_dst + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_dst"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 135
     },
     {
       "addr": 45929,
@@ -91765,9 +93074,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 46001,
@@ -91778,9 +93099,21 @@
       "comment_inline": "the destination",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0087",
-      "target": 135,
-      "target_label": "l0087"
+      "operand": "zp_ptr_dst + 1",
+      "expr": {
+        "text": "zp_ptr_dst + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_dst"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 135
     },
     {
       "addr": 46003,
@@ -91858,9 +93191,21 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0087",
-      "target": 135,
-      "target_label": "l0087"
+      "operand": "zp_ptr_dst + 1",
+      "expr": {
+        "text": "zp_ptr_dst + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_dst"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 135
     },
     {
       "addr": 46016,
@@ -91961,9 +93306,21 @@
       "comment_inline": "into the destination,",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 46028,
@@ -91973,9 +93330,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0087",
-      "target": 135,
-      "target_label": "l0087"
+      "operand": "zp_ptr_dst + 1",
+      "expr": {
+        "text": "zp_ptr_dst + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_dst"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 135
     },
     {
       "addr": 46030,
@@ -92916,9 +94285,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0917",
-      "target": 2327,
-      "target_label": "l0917"
+      "operand": "ptr_top + 1",
+      "expr": {
+        "text": "ptr_top + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_top"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2327
     },
     {
       "addr": 46159,
@@ -93041,9 +94422,21 @@
       "comment_inline": "Left edge negative?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0913",
-      "target": 2323,
-      "target_label": "l0913"
+      "operand": "ptr_left + 1",
+      "expr": {
+        "text": "ptr_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2323
     },
     {
       "addr": 46180,
@@ -93230,9 +94623,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 46208,
@@ -93275,9 +94680,21 @@
       "comment_inline": "Left edge high",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0913",
-      "target": 2323,
-      "target_label": "l0913"
+      "operand": "ptr_left + 1",
+      "expr": {
+        "text": "ptr_left + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_left"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2323
     },
     {
       "addr": 46216,
@@ -93433,9 +94850,21 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 46240,
@@ -93445,9 +94874,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l008d",
-      "target": 141,
-      "target_label": "l008d"
+      "operand": "zp_ptr_new_addr + 1",
+      "expr": {
+        "text": "zp_ptr_new_addr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_new_addr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 141
     },
     {
       "addr": 46242,
@@ -93855,9 +95296,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00ab",
-      "target": 171,
-      "target_label": "l00ab"
+      "operand": "zp_cmd_handler + 1",
+      "expr": {
+        "text": "zp_cmd_handler + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_cmd_handler"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 171
     },
     {
       "addr": 46300,
@@ -93954,9 +95407,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00a9",
-      "target": 169,
-      "target_label": "l00a9"
+      "operand": "zp_tmp_ptr + 1",
+      "expr": {
+        "text": "zp_tmp_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_tmp_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 169
     },
     {
       "addr": 46316,
@@ -94321,9 +95786,9 @@
       "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "ptr_bounds,y",
+      "operand": "ptr_bound_x,y",
       "target": 2304,
-      "target_label": "ptr_bounds"
+      "target_label": "ptr_bound_x"
     },
     {
       "addr": 46369,
@@ -94351,9 +95816,9 @@
       "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "ptr_bounds,y",
+      "operand": "ptr_bound_x,y",
       "target": 2304,
-      "target_label": "ptr_bounds"
+      "target_label": "ptr_bound_x"
     },
     {
       "addr": 46374,
@@ -94766,9 +96231,9 @@
       "comment_inline": "A as on entry",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l00fc",
+      "operand": "zp_irq_a_save",
       "target": 252,
-      "target_label": "l00fc"
+      "target_label": "zp_irq_a_save"
     },
     {
       "addr": 46435,
@@ -94875,9 +96340,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 46450,
@@ -94958,9 +96435,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 46463,
@@ -95109,9 +96598,21 @@
       "comment_inline": "At &04FC?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 46489,
@@ -95241,9 +96742,21 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 46513,
@@ -95305,9 +96818,21 @@
       ],
       "type": "code",
       "mnemonic": "ora",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 46521,
@@ -95376,9 +96901,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 46535,
@@ -95399,9 +96936,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0905",
-      "target": 2309,
-      "target_label": "l0905"
+      "operand": "ptr_x + 1",
+      "expr": {
+        "text": "ptr_x + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_x"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2309
     },
     {
       "addr": 46540,
@@ -95506,9 +97055,21 @@
       "comment_inline": "At &03FC?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 46554,
@@ -95624,9 +97185,21 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 46575,
@@ -95676,9 +97249,21 @@
       ],
       "type": "code",
       "mnemonic": "ora",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 46583,
@@ -95759,9 +97344,21 @@
       ],
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0907",
-      "target": 2311,
-      "target_label": "l0907"
+      "operand": "ptr_y + 1",
+      "expr": {
+        "text": "ptr_y + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "ptr_y"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2311
     },
     {
       "addr": 46599,
@@ -95874,9 +97471,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l0085",
-      "target": 133,
-      "target_label": "l0085"
+      "operand": "zp_ptr_src + 1",
+      "expr": {
+        "text": "zp_ptr_src + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_ptr_src"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 133
     },
     {
       "addr": 46611,
@@ -95926,9 +97535,9 @@
       "comment_inline": "A as on entry",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l00fc",
+      "operand": "zp_irq_a_save",
       "target": 252,
-      "target_label": "l00fc"
+      "target_label": "zp_irq_a_save"
     },
     {
       "addr": 46618,
@@ -96030,9 +97639,21 @@
       "comment_inline": "Timeout expired?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l0d94",
-      "target": 3476,
-      "target_label": "l0d94"
+      "operand": "video_timeout + 1",
+      "expr": {
+        "text": "video_timeout + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "video_timeout"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3476
     },
     {
       "addr": 46634,
@@ -96082,9 +97703,21 @@
       ],
       "type": "code",
       "mnemonic": "dec",
-      "operand": "l0d94",
-      "target": 3476,
-      "target_label": "l0d94"
+      "operand": "video_timeout + 1",
+      "expr": {
+        "text": "video_timeout + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "video_timeout"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 3476
     },
     {
       "addr": 46644,
@@ -97464,9 +99097,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00ad",
-      "target": 173,
-      "target_label": "l00ad"
+      "operand": "zp_swap_ptr + 1",
+      "expr": {
+        "text": "zp_swap_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_swap_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 173
     },
     {
       "addr": 46831,
@@ -97738,9 +99383,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46869,
@@ -97939,9 +99596,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093d",
-      "target": 2365,
-      "target_label": "l093d"
+      "operand": "parse_scratch + 2",
+      "expr": {
+        "text": "parse_scratch + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2365
     },
     {
       "addr": 46902,
@@ -97952,9 +99621,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46905,
@@ -97965,9 +99646,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093e",
-      "target": 2366,
-      "target_label": "l093e"
+      "operand": "parse_scratch + 3",
+      "expr": {
+        "text": "parse_scratch + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2366
     },
     {
       "addr": 46908,
@@ -98000,9 +99693,21 @@
       ],
       "type": "code",
       "mnemonic": "rol",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46915,
@@ -98035,9 +99740,21 @@
       ],
       "type": "code",
       "mnemonic": "rol",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46921,
@@ -98062,9 +99779,21 @@
       "comment_inline": "* 5",
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l093d",
-      "target": 2365,
-      "target_label": "l093d"
+      "operand": "parse_scratch + 2",
+      "expr": {
+        "text": "parse_scratch + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2365
     },
     {
       "addr": 46926,
@@ -98088,9 +99817,21 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46932,
@@ -98101,9 +99842,21 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "l093e",
-      "target": 2366,
-      "target_label": "l093e"
+      "operand": "parse_scratch + 3",
+      "expr": {
+        "text": "parse_scratch + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2366
     },
     {
       "addr": 46935,
@@ -98127,9 +99880,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46940,
@@ -98154,9 +99919,21 @@
       ],
       "type": "code",
       "mnemonic": "rol",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46946,
@@ -98251,9 +100028,21 @@
       ],
       "type": "code",
       "mnemonic": "inc",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46964,
@@ -98453,9 +100242,21 @@
       "comment_inline": "Value high",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46984,
@@ -98496,9 +100297,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093c",
-      "target": 2364,
-      "target_label": "l093c"
+      "operand": "parse_scratch + 1",
+      "expr": {
+        "text": "parse_scratch + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2364
     },
     {
       "addr": 46992,
@@ -98517,9 +100330,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093d",
-      "target": 2365,
-      "target_label": "l093d"
+      "operand": "parse_scratch + 2",
+      "expr": {
+        "text": "parse_scratch + 2",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 2,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2365
     },
     {
       "addr": 46996,
@@ -98538,9 +100363,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l093e",
-      "target": 2366,
-      "target_label": "l093e"
+      "operand": "parse_scratch + 3",
+      "expr": {
+        "text": "parse_scratch + 3",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "parse_scratch"
+          },
+          "right": {
+            "int": 3,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 2366
     },
     {
       "addr": 47000,
@@ -98772,9 +100609,9 @@
       "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "ptr_bounds,y",
+      "operand": "ptr_bound_x,y",
       "target": 2304,
-      "target_label": "ptr_bounds"
+      "target_label": "ptr_bound_x"
     },
     {
       "addr": 47038,
@@ -98802,9 +100639,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "ptr_bounds,y",
+      "operand": "ptr_bound_x,y",
       "target": 2304,
-      "target_label": "ptr_bounds"
+      "target_label": "ptr_bound_x"
     },
     {
       "addr": 47043,
@@ -99355,9 +101192,21 @@
       ],
       "type": "code",
       "mnemonic": "sty",
-      "operand": "l00a9",
-      "target": 169,
-      "target_label": "l00a9"
+      "operand": "zp_tmp_ptr + 1",
+      "expr": {
+        "text": "zp_tmp_ptr + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_tmp_ptr"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 169
     },
     {
       "addr": 47118,
@@ -100167,9 +102016,21 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "l00ab",
-      "target": 171,
-      "target_label": "l00ab"
+      "operand": "zp_cmd_handler + 1",
+      "expr": {
+        "text": "zp_cmd_handler + 1",
+        "tree": {
+          "op": "add",
+          "left": {
+            "sym": "zp_cmd_handler"
+          },
+          "right": {
+            "int": 1,
+            "radix": "dec"
+          }
+        }
+      },
+      "target": 171
     },
     {
       "addr": 47228,
