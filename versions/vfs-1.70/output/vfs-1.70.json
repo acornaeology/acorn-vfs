@@ -86988,6 +86988,7 @@
         14,
         9
       ],
+      "comment_inline": "against where it was drawn",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "ptr_drawn_x",
@@ -87000,6 +87001,7 @@
         208,
         24
       ],
+      "comment_inline": "Changed: redraw",
       "type": "code",
       "mnemonic": "bne",
       "operand": "move_pointer_redraw",
@@ -87027,6 +87029,7 @@
         16,
         9
       ],
+      "comment_inline": "against where it was drawn",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "ptr_drawn_y",
@@ -87039,6 +87042,7 @@
         208,
         16
       ],
+      "comment_inline": "Changed: redraw",
       "type": "code",
       "mnemonic": "bne",
       "operand": "move_pointer_redraw",
@@ -87078,6 +87082,7 @@
         15,
         9
       ],
+      "comment_inline": "against where it was drawn",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "ptr_drawn_x + 1",
@@ -87102,6 +87107,7 @@
         208,
         8
       ],
+      "comment_inline": "Changed: redraw",
       "type": "code",
       "mnemonic": "bne",
       "operand": "move_pointer_redraw",
@@ -87141,6 +87147,7 @@
         17,
         9
       ],
+      "comment_inline": "against where it was drawn",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "ptr_drawn_y + 1",
@@ -87213,6 +87220,7 @@
         50,
         9
       ],
+      "comment_inline": "to restore afterwards",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_saved_acccon",
@@ -87247,6 +87255,7 @@
         240,
         2
       ],
+      "comment_inline": "No: leave X clear",
       "type": "code",
       "mnemonic": "beq",
       "operand": "move_pointer_set_acccon",
@@ -87311,6 +87320,7 @@
         16,
         9
       ],
+      "comment_inline": "as the drawn Y",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_drawn_y",
@@ -87324,6 +87334,7 @@
         7,
         9
       ],
+      "comment_inline": "Y high",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_y + 1",
@@ -87349,6 +87360,7 @@
         17,
         9
       ],
+      "comment_inline": "likewise",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_drawn_y + 1",
@@ -87374,6 +87386,7 @@
         4,
         9
       ],
+      "comment_inline": "X low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_x",
@@ -87387,6 +87400,7 @@
         14,
         9
       ],
+      "comment_inline": "as the drawn X",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_drawn_x",
@@ -87400,6 +87414,7 @@
         5,
         9
       ],
+      "comment_inline": "X high",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_x + 1",
@@ -87425,6 +87440,7 @@
         15,
         9
       ],
+      "comment_inline": "likewise",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_drawn_x + 1",
@@ -87593,6 +87609,7 @@
         9,
         1
       ],
+      "comment_inline": "for beyond",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#1"
@@ -87603,6 +87620,7 @@
         208,
         5
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
       "operand": "shape_check_y",
@@ -87645,6 +87663,7 @@
         41,
         2
       ],
+      "comment_inline": "keeping bit 1",
       "type": "code",
       "mnemonic": "and",
       "operand": "#2"
@@ -87703,6 +87722,7 @@
         3,
         9
       ],
+      "comment_inline": "against its boundary",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "ptr_bound_y + 1",
@@ -87840,6 +87860,7 @@
         9,
         2
       ],
+      "comment_inline": "for beyond",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#2"
@@ -87850,6 +87871,7 @@
         208,
         3
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
       "operand": "shape_check_changed",
@@ -87887,6 +87909,7 @@
         41,
         1
       ],
+      "comment_inline": "keeping bit 0",
       "type": "code",
       "mnemonic": "and",
       "operand": "#1"
@@ -87990,6 +88013,7 @@
         201,
         2
       ],
+      "comment_inline": "is the screen mode",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#2"
@@ -88000,6 +88024,7 @@
         208,
         15
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
       "operand": "draw_apply_hot_spot",
@@ -88038,6 +88063,7 @@
         201,
         4
       ],
+      "comment_inline": "X high 4",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#4"
@@ -88048,6 +88074,7 @@
         208,
         8
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
       "operand": "draw_apply_hot_spot",
@@ -88060,6 +88087,7 @@
         192,
         248
       ],
+      "comment_inline": "and low &F8 or more?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#&f8"
@@ -88070,6 +88098,7 @@
         144,
         4
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "draw_apply_hot_spot",
@@ -88090,6 +88119,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "(four DEYs)",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -88098,6 +88128,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "(four DEYs)",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -88106,6 +88137,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "(four DEYs)",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -88157,6 +88189,7 @@
       "bytes": [
         56
       ],
+      "comment_inline": "Prepare to subtract",
       "type": "code",
       "mnemonic": "sec"
     },
@@ -88167,6 +88200,7 @@
         160,
         185
       ],
+      "comment_inline": "the hot spot's X offset",
       "type": "code",
       "mnemonic": "sbc",
       "operand": "tbl_hot_spot_x,x",
@@ -88186,6 +88220,7 @@
         18,
         9
       ],
+      "comment_inline": "Left edge low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_left",
@@ -88199,6 +88234,7 @@
         5,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_x + 1",
@@ -88223,6 +88259,7 @@
         233,
         0
       ],
+      "comment_inline": "with the borrow",
       "type": "code",
       "mnemonic": "sbc",
       "operand": "#0"
@@ -88234,6 +88271,7 @@
         19,
         9
       ],
+      "comment_inline": "Left edge high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_left + 1",
@@ -88277,6 +88315,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -88287,6 +88326,7 @@
         6,
         9
       ],
+      "comment_inline": "Y low",
       "type": "code",
       "mnemonic": "adc",
       "operand": "ptr_y",
@@ -88300,6 +88340,7 @@
         22,
         9
       ],
+      "comment_inline": "Top low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_top",
@@ -88313,6 +88354,7 @@
         7,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_y + 1",
@@ -88337,6 +88379,7 @@
         105,
         0
       ],
+      "comment_inline": "with the carry",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#0"
@@ -88348,6 +88391,7 @@
         23,
         9
       ],
+      "comment_inline": "Top high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_top + 1",
@@ -88400,6 +88444,7 @@
         240,
         13
       ],
+      "comment_inline": "Our workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,y",
@@ -88421,6 +88466,7 @@
         133,
         133
       ],
+      "comment_inline": "as the shape page",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src + 1",
@@ -88465,6 +88511,7 @@
         133,
         132
       ],
+      "comment_inline": "Shape source",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src",
@@ -88506,6 +88553,7 @@
         20,
         9
       ],
+      "comment_inline": "low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_erase_left",
@@ -88545,6 +88593,7 @@
         21,
         9
       ],
+      "comment_inline": "high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_erase_left + 1",
@@ -88593,6 +88642,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "high",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -88614,6 +88664,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "low",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -88647,6 +88698,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "high",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -88668,6 +88720,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "low",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -88688,6 +88741,7 @@
         134,
         138
       ],
+      "comment_inline": "Start at buffer byte 0",
       "type": "code",
       "mnemonic": "stx",
       "operand": "zp_ptr_buffer_index",
@@ -88727,6 +88781,7 @@
         132,
         137
       ],
+      "comment_inline": "Start at the column's first byte",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_ptr_screen_index",
@@ -88908,6 +88963,7 @@
         177,
         140
       ],
+      "comment_inline": "from the screen",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_ptr_new_addr),y",
@@ -88933,6 +88989,7 @@
         145,
         134
       ],
+      "comment_inline": "in the next buffer byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_ptr_dst),y",
@@ -88970,6 +89027,7 @@
         177,
         132
       ],
+      "comment_inline": "from the next page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_ptr_src),y",
@@ -88982,6 +89040,7 @@
         198,
         133
       ],
+      "comment_inline": "Back to the shape page",
       "type": "code",
       "mnemonic": "dec",
       "operand": "zp_ptr_src + 1",
@@ -89019,6 +89078,7 @@
         49,
         140
       ],
+      "comment_inline": "Keep the screen where the mask is set",
       "type": "code",
       "mnemonic": "and",
       "operand": "(zp_ptr_new_addr),y",
@@ -89031,6 +89091,7 @@
         164,
         138
       ],
+      "comment_inline": "Buffer index",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "zp_ptr_buffer_index",
@@ -89056,6 +89117,7 @@
         164,
         137
       ],
+      "comment_inline": "Screen index",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "zp_ptr_screen_index",
@@ -89107,6 +89169,7 @@
         41,
         15
       ],
+      "comment_inline": "Every 16th byte",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&0f"
@@ -89155,6 +89218,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -89164,6 +89228,7 @@
         101,
         140
       ],
+      "comment_inline": "Address of the next byte",
       "type": "code",
       "mnemonic": "adc",
       "operand": "zp_ptr_new_addr",
@@ -89176,6 +89241,7 @@
         41,
         7
       ],
+      "comment_inline": "crosses into the next character row?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#7"
@@ -89238,6 +89304,7 @@
         41,
         248
       ],
+      "comment_inline": "Start of this character row",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&f8"
@@ -89247,6 +89314,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -89276,6 +89344,7 @@
         133,
         140
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr",
@@ -89288,6 +89357,7 @@
         165,
         141
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_new_addr + 1",
@@ -89313,6 +89383,7 @@
         141,
         185
       ],
+      "comment_inline": "with the carry",
       "type": "code",
       "mnemonic": "adc",
       "operand": "tbl_row_length_hi,y",
@@ -89331,6 +89402,7 @@
         133,
         141
       ],
+      "comment_inline": "Next row's address",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr + 1",
@@ -89404,6 +89476,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -89413,6 +89486,7 @@
         101,
         138
       ],
+      "comment_inline": "pixel rows to skip",
       "type": "code",
       "mnemonic": "adc",
       "operand": "zp_ptr_buffer_index",
@@ -89425,6 +89499,7 @@
         133,
         138
       ],
+      "comment_inline": "Buffer index advanced",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_buffer_index",
@@ -89480,6 +89555,7 @@
         41,
         240
       ],
+      "comment_inline": "Start of this column",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&f0"
@@ -89489,6 +89565,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -89498,6 +89575,7 @@
         105,
         16
       ],
+      "comment_inline": "plus 16: next column",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&10"
@@ -89508,6 +89586,7 @@
         133,
         138
       ],
+      "comment_inline": "Buffer index",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_buffer_index",
@@ -89545,6 +89624,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -89554,6 +89634,7 @@
         105,
         16
       ],
+      "comment_inline": "16 units",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&10"
@@ -89565,6 +89646,7 @@
         18,
         9
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_left",
@@ -89577,6 +89659,7 @@
         144,
         3
       ],
+      "comment_inline": "No carry",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "draw_next_column_addr",
@@ -89590,6 +89673,7 @@
         19,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "inc",
       "operand": "ptr_left + 1",
@@ -89644,6 +89728,7 @@
         105,
         8
       ],
+      "comment_inline": "8 bytes on",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#8"
@@ -89654,6 +89739,7 @@
         133,
         140
       ],
+      "comment_inline": "New column address low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr",
@@ -89665,6 +89751,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Column start high",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -89674,6 +89761,7 @@
         105,
         0
       ],
+      "comment_inline": "with the carry",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#0"
@@ -89684,6 +89772,7 @@
         133,
         141
       ],
+      "comment_inline": "New column address high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr + 1",
@@ -89717,6 +89806,7 @@
         165,
         140
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_new_addr",
@@ -89728,6 +89818,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "pushed too",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -89750,6 +89841,7 @@
         201,
         64
       ],
+      "comment_inline": "64 bytes done?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&40",
@@ -89812,6 +89904,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "(two bytes)",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -89830,6 +89923,7 @@
         133,
         142
       ],
+      "comment_inline": "low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_old_addr",
@@ -89851,6 +89945,7 @@
         133,
         143
       ],
+      "comment_inline": "high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_old_addr + 1",
@@ -89890,6 +89985,7 @@
         52,
         254
       ],
+      "comment_inline": "Put it back",
       "type": "code",
       "mnemonic": "sta",
       "operand": "acccon",
@@ -89957,6 +90053,7 @@
         36,
         9
       ],
+      "comment_inline": "low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_saved_8e",
@@ -89995,6 +90092,7 @@
         37,
         9
       ],
+      "comment_inline": "high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_saved_8e + 1",
@@ -90034,6 +90132,7 @@
       "labels": [
         "restore_user_zp_loop"
       ],
+      "comment_inline": "Saved byte",
       "xref_summaries": [
         "&b1ef referenced 1 time by &b1f5"
       ],
@@ -90055,6 +90154,7 @@
         149,
         132
       ],
+      "comment_inline": "back to &84+X",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src,x",
@@ -90066,6 +90166,7 @@
       "bytes": [
         202
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -90075,6 +90176,7 @@
         16,
         248
       ],
+      "comment_inline": "13 bytes",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "restore_user_zp_loop",
@@ -90154,6 +90256,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -90187,6 +90290,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -90210,6 +90314,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,x",
@@ -90231,6 +90336,7 @@
         105,
         3
       ],
+      "comment_inline": "plus 3",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#3"
@@ -90241,6 +90347,7 @@
         133,
         133
       ],
+      "comment_inline": "Pointer high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src + 1",
@@ -90277,6 +90384,7 @@
         133,
         132
       ],
+      "comment_inline": "Pointer low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src",
@@ -90341,6 +90449,7 @@
         0,
         9
       ],
+      "comment_inline": "Private byte to &0900+Y",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_bound_x,y",
@@ -90352,6 +90461,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "Old &0900+Y",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -90361,6 +90471,7 @@
         145,
         132
       ],
+      "comment_inline": "to the private copy",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_ptr_src),y",
@@ -90404,6 +90515,7 @@
         133,
         133
       ],
+      "comment_inline": "Restore &85",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src + 1",
@@ -90437,6 +90549,7 @@
         133,
         132
       ],
+      "comment_inline": "Restore &84",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src",
@@ -90533,6 +90646,7 @@
       "labels": [
         "save_user_zp_loop"
       ],
+      "comment_inline": "User's &84+X",
       "xref_summaries": [
         "&b22d referenced 1 time by &b233"
       ],
@@ -90555,6 +90669,7 @@
         38,
         9
       ],
+      "comment_inline": "saved",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_saved_user_zp,x",
@@ -90566,6 +90681,7 @@
       "bytes": [
         202
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -90575,6 +90691,7 @@
         16,
         248
       ],
+      "comment_inline": "13 bytes",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "save_user_zp_loop",
@@ -90601,6 +90718,7 @@
         133,
         142
       ],
+      "comment_inline": "&8E",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_old_addr",
@@ -90639,6 +90757,7 @@
         133,
         143
       ],
+      "comment_inline": "&8F",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_old_addr + 1",
@@ -90714,6 +90833,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,y",
@@ -90735,6 +90855,7 @@
         105,
         3
       ],
+      "comment_inline": "plus 3",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#3"
@@ -90770,6 +90891,7 @@
         100,
         134
       ],
+      "comment_inline": "Offset 0",
       "type": "code",
       "mnemonic": "stz",
       "operand": "zp_ptr_dst",
@@ -90829,6 +90951,7 @@
         165,
         142
       ],
+      "comment_inline": "Push the old address",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_old_addr",
@@ -90840,6 +90963,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "low byte too",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -90860,6 +90984,7 @@
         132,
         138
       ],
+      "comment_inline": "Buffer index 0",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_ptr_buffer_index",
@@ -90899,6 +91024,7 @@
         132,
         137
       ],
+      "comment_inline": "Screen offset 0",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_ptr_screen_index",
@@ -91062,6 +91188,7 @@
         177,
         134
       ],
+      "comment_inline": "Saved byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_ptr_dst),y",
@@ -91087,6 +91214,7 @@
         145,
         142
       ],
+      "comment_inline": "back to the screen",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_ptr_old_addr),y",
@@ -91125,6 +91253,7 @@
         41,
         15
       ],
+      "comment_inline": "Every 16th byte",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&0f"
@@ -91173,6 +91302,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -91182,6 +91312,7 @@
         101,
         142
       ],
+      "comment_inline": "Address of the next byte",
       "type": "code",
       "mnemonic": "adc",
       "operand": "zp_ptr_old_addr",
@@ -91194,6 +91325,7 @@
         41,
         7
       ],
+      "comment_inline": "crosses into the next character row?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#7"
@@ -91256,6 +91388,7 @@
         41,
         248
       ],
+      "comment_inline": "Start of this character row",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&f8"
@@ -91265,6 +91398,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -91294,6 +91428,7 @@
         133,
         142
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_old_addr",
@@ -91306,6 +91441,7 @@
         165,
         143
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_old_addr + 1",
@@ -91331,6 +91467,7 @@
         141,
         185
       ],
+      "comment_inline": "with the carry",
       "type": "code",
       "mnemonic": "adc",
       "operand": "tbl_row_length_hi,y",
@@ -91349,6 +91486,7 @@
         133,
         143
       ],
+      "comment_inline": "Next row's address",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_old_addr + 1",
@@ -91416,6 +91554,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -91425,6 +91564,7 @@
         105,
         16
       ],
+      "comment_inline": "16 units",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&10"
@@ -91436,6 +91576,7 @@
         20,
         9
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_erase_left",
@@ -91448,6 +91589,7 @@
         144,
         3
       ],
+      "comment_inline": "No carry",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "erase_next_column_addr",
@@ -91461,6 +91603,7 @@
         21,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "inc",
       "operand": "ptr_erase_left + 1",
@@ -91515,6 +91658,7 @@
         105,
         8
       ],
+      "comment_inline": "8 bytes on",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#8"
@@ -91525,6 +91669,7 @@
         133,
         142
       ],
+      "comment_inline": "New column address low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_old_addr",
@@ -91536,6 +91681,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Column start high",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -91545,6 +91691,7 @@
         105,
         0
       ],
+      "comment_inline": "with the carry",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#0"
@@ -91555,6 +91702,7 @@
         133,
         143
       ],
+      "comment_inline": "New column address high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_old_addr + 1",
@@ -91588,6 +91736,7 @@
         165,
         142
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_old_addr",
@@ -91599,6 +91748,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "pushed too",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -91621,6 +91771,7 @@
         192,
         64
       ],
+      "comment_inline": "64 bytes done?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#&40",
@@ -91665,6 +91816,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "(two bytes)",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -91712,6 +91864,7 @@
         41,
         240
       ],
+      "comment_inline": "Start of this column",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&f0"
@@ -91721,6 +91874,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -91730,6 +91884,7 @@
         105,
         16
       ],
+      "comment_inline": "plus 16: next column",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&10"
@@ -91740,6 +91895,7 @@
         133,
         138
       ],
+      "comment_inline": "Buffer index",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_buffer_index",
@@ -91753,6 +91909,7 @@
         159,
         178
       ],
+      "comment_inline": "Next column",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "erase_next_column",
@@ -91800,6 +91957,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -91809,6 +91967,7 @@
         101,
         138
       ],
+      "comment_inline": "pixel rows to skip",
       "type": "code",
       "mnemonic": "adc",
       "operand": "zp_ptr_buffer_index",
@@ -91821,6 +91980,7 @@
         133,
         138
       ],
+      "comment_inline": "Buffer index advanced",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_buffer_index",
@@ -91959,6 +92119,7 @@
       "bytes": [
         10
       ],
+      "comment_inline": "(six shifts)",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -91967,6 +92128,7 @@
       "bytes": [
         10
       ],
+      "comment_inline": "(six shifts)",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -91975,6 +92137,7 @@
       "bytes": [
         10
       ],
+      "comment_inline": "(six shifts)",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -91983,6 +92146,7 @@
       "bytes": [
         10
       ],
+      "comment_inline": "(six shifts)",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -91991,6 +92155,7 @@
       "bytes": [
         10
       ],
+      "comment_inline": "(six shifts)",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -91999,6 +92164,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "Y = offset of the shape",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -92022,6 +92188,7 @@
         201,
         3
       ],
+      "comment_inline": "Above 2?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#3"
@@ -92053,6 +92220,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -92062,6 +92230,7 @@
         105,
         185
       ],
+      "comment_inline": "Shape page for the MODE",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#>(tbl_pointer_shapes)",
@@ -92081,6 +92250,7 @@
         133,
         133
       ],
+      "comment_inline": "Source high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src + 1",
@@ -92105,6 +92275,7 @@
         169,
         168
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#<(tbl_pointer_shapes)",
@@ -92124,6 +92295,7 @@
         133,
         132
       ],
+      "comment_inline": "Source low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src",
@@ -92144,6 +92316,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -92153,6 +92326,7 @@
         105,
         188
       ],
+      "comment_inline": "Mask page for the MODE",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#>(tbl_pointer_masks)",
@@ -92172,6 +92346,7 @@
         133,
         135
       ],
+      "comment_inline": "Mask source high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_dst + 1",
@@ -92196,6 +92371,7 @@
         169,
         168
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#<(tbl_pointer_masks)",
@@ -92215,6 +92391,7 @@
         133,
         134
       ],
+      "comment_inline": "Mask source low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_dst",
@@ -92241,6 +92418,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,x",
@@ -92252,6 +92430,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "plus 1",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -92261,6 +92440,7 @@
         133,
         141
       ],
+      "comment_inline": "Destination high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr + 1",
@@ -92285,6 +92465,7 @@
         100,
         140
       ],
+      "comment_inline": "Destination low 0",
       "type": "code",
       "mnemonic": "stz",
       "operand": "zp_ptr_new_addr",
@@ -92321,6 +92502,7 @@
         132,
         137
       ],
+      "comment_inline": "Destination index 0",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_ptr_screen_index",
@@ -92358,6 +92540,7 @@
         177,
         132
       ],
+      "comment_inline": "Shape byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_ptr_src),y",
@@ -92383,6 +92566,7 @@
         145,
         140
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_ptr_new_addr),y",
@@ -92408,6 +92592,7 @@
         177,
         134
       ],
+      "comment_inline": "Mask byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_ptr_dst),y",
@@ -92420,6 +92605,7 @@
         164,
         137
       ],
+      "comment_inline": "Destination index",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "zp_ptr_screen_index",
@@ -92457,6 +92643,7 @@
         145,
         140
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_ptr_new_addr),y",
@@ -92469,6 +92656,7 @@
         198,
         141
       ],
+      "comment_inline": "Back to the shape page",
       "type": "code",
       "mnemonic": "dec",
       "operand": "zp_ptr_new_addr + 1",
@@ -92506,6 +92694,7 @@
         230,
         137
       ],
+      "comment_inline": "Next destination",
       "type": "code",
       "mnemonic": "inc",
       "operand": "zp_ptr_screen_index",
@@ -92518,6 +92707,7 @@
         164,
         137
       ],
+      "comment_inline": "Destination index",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "zp_ptr_screen_index",
@@ -92568,6 +92758,7 @@
         169,
         64
       ],
+      "comment_inline": "offset &40",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40",
@@ -92579,6 +92770,7 @@
         133,
         134
       ],
+      "comment_inline": "Destination low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_dst",
@@ -92605,6 +92797,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,x",
@@ -92616,6 +92809,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "plus 1",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -92625,6 +92819,7 @@
         133,
         133
       ],
+      "comment_inline": "Source high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src + 1",
@@ -92649,6 +92844,7 @@
         133,
         135
       ],
+      "comment_inline": "Destination high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_dst + 1",
@@ -92684,6 +92880,7 @@
         133,
         136
       ],
+      "comment_inline": "Shift in zeros",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_fill",
@@ -92723,6 +92920,7 @@
         169,
         64
       ],
+      "comment_inline": "offset &40",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&40",
@@ -92734,6 +92932,7 @@
         133,
         134
       ],
+      "comment_inline": "Destination low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_dst",
@@ -92760,6 +92959,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,x",
@@ -92771,6 +92971,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -92780,6 +92981,7 @@
         105,
         2
       ],
+      "comment_inline": "plus 2",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#2"
@@ -92790,6 +92992,7 @@
         133,
         133
       ],
+      "comment_inline": "Source high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src + 1",
@@ -92814,6 +93017,7 @@
         133,
         135
       ],
+      "comment_inline": "Destination high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_dst + 1",
@@ -92877,6 +93081,7 @@
         240,
         81
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
       "operand": "shift_mode_0",
@@ -92900,6 +93105,7 @@
         240,
         3
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
       "operand": "shift_mode_1",
@@ -92953,6 +93159,7 @@
         125,
         179
       ],
+      "comment_inline": "Second copy",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "shift_mode_1_once",
@@ -93017,6 +93224,7 @@
         201,
         255
       ],
+      "comment_inline": "C set for a mask",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -93027,6 +93235,7 @@
         169,
         0
       ],
+      "comment_inline": "Column offset 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -93036,6 +93245,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "Save C",
       "type": "code",
       "mnemonic": "php"
     },
@@ -93069,6 +93279,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "Row",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -93078,6 +93289,7 @@
         5,
         138
       ],
+      "comment_inline": "plus column offset",
       "type": "code",
       "mnemonic": "ora",
       "operand": "zp_ptr_buffer_index",
@@ -93089,6 +93301,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "as the index",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -93120,6 +93333,7 @@
         176,
         4
       ],
+      "comment_inline": "Bit set: set bit 4",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "shift1_set_bit_4",
@@ -93143,6 +93357,7 @@
         144,
         2
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "shift1_rotate",
@@ -93158,6 +93373,7 @@
       "labels": [
         "shift1_set_bit_4"
       ],
+      "comment_inline": "Set bit 4",
       "xref_summaries": [
         "&b395 referenced 1 time by &b38f"
       ],
@@ -93202,6 +93418,7 @@
         48,
         1
       ],
+      "comment_inline": "Yes: keep C (one)",
       "type": "code",
       "mnemonic": "bmi",
       "operand": "shift1_store",
@@ -93278,6 +93495,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -93287,6 +93505,7 @@
         105,
         16
       ],
+      "comment_inline": "16 bytes per column",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&10"
@@ -93434,6 +93653,7 @@
         165,
         134
       ],
+      "comment_inline": "Destination low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_dst",
@@ -93458,6 +93678,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -93479,6 +93700,7 @@
         133,
         134
       ],
+      "comment_inline": "New destination low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_dst",
@@ -93491,6 +93713,7 @@
         144,
         2
       ],
+      "comment_inline": "No carry",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "shift_return",
@@ -93503,6 +93726,7 @@
         230,
         135
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "inc",
       "operand": "zp_ptr_dst + 1",
@@ -93575,6 +93799,7 @@
         199,
         179
       ],
+      "comment_inline": "Second copy",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "shift_mode_0_once",
@@ -93642,6 +93867,7 @@
         133,
         135
       ],
+      "comment_inline": "Source high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_dst + 1",
@@ -93666,6 +93892,7 @@
         165,
         134
       ],
+      "comment_inline": "Destination low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_dst",
@@ -93678,6 +93905,7 @@
         133,
         132
       ],
+      "comment_inline": "becomes the source",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src",
@@ -93770,6 +93998,7 @@
         201,
         255
       ],
+      "comment_inline": "C set for a mask",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -93780,6 +94009,7 @@
         169,
         0
       ],
+      "comment_inline": "Column offset 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -93789,6 +94019,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "Save C",
       "type": "code",
       "mnemonic": "php"
     },
@@ -93822,6 +94053,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "Row",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -93831,6 +94063,7 @@
         5,
         138
       ],
+      "comment_inline": "plus column offset",
       "type": "code",
       "mnemonic": "ora",
       "operand": "zp_ptr_buffer_index",
@@ -93842,6 +94075,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "as the index",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -93916,6 +94150,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -93925,6 +94160,7 @@
         105,
         16
       ],
+      "comment_inline": "16 bytes per column",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&10"
@@ -94113,6 +94349,7 @@
         201,
         255
       ],
+      "comment_inline": "C set for a mask",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -94123,6 +94360,7 @@
         169,
         0
       ],
+      "comment_inline": "Column offset 0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -94132,6 +94370,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "Save C",
       "type": "code",
       "mnemonic": "php"
     },
@@ -94165,6 +94404,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "Row",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -94174,6 +94414,7 @@
         5,
         138
       ],
+      "comment_inline": "plus column offset",
       "type": "code",
       "mnemonic": "ora",
       "operand": "zp_ptr_buffer_index",
@@ -94185,6 +94426,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "as the index",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -94358,6 +94600,7 @@
       "bytes": [
         74
       ],
+      "comment_inline": "into the left position, via C",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -94388,6 +94631,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -94397,6 +94641,7 @@
         105,
         16
       ],
+      "comment_inline": "16 bytes per column",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&10"
@@ -94541,6 +94786,7 @@
         145,
         134
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_ptr_dst),y",
@@ -94552,6 +94798,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -94561,6 +94808,7 @@
         16,
         249
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "copy_shape_unshifted_loop",
@@ -94625,6 +94873,7 @@
         133,
         140
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr",
@@ -94638,6 +94887,7 @@
         22,
         9
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_top",
@@ -94650,6 +94900,7 @@
         70,
         140
       ],
+      "comment_inline": "/ 2",
       "type": "code",
       "mnemonic": "lsr",
       "operand": "zp_ptr_new_addr",
@@ -94670,6 +94921,7 @@
         70,
         140
       ],
+      "comment_inline": "/ 4",
       "type": "code",
       "mnemonic": "lsr",
       "operand": "zp_ptr_new_addr",
@@ -94691,6 +94943,7 @@
         22,
         9
       ],
+      "comment_inline": "Top in pixel rows",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_top",
@@ -94711,6 +94964,7 @@
       "bytes": [
         74
       ],
+      "comment_inline": "/ 8:",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -94719,6 +94973,7 @@
       "bytes": [
         74
       ],
+      "comment_inline": "character rows",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -94727,6 +94982,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "into X",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -94830,6 +95086,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -94839,6 +95096,7 @@
         105,
         32
       ],
+      "comment_inline": "32: the rows below the screen",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&20",
@@ -94849,6 +95107,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "into X",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -94872,6 +95131,7 @@
         73,
         7
       ],
+      "comment_inline": "Reverse the pixel row",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#7"
@@ -94883,6 +95143,7 @@
         22,
         9
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_top",
@@ -94896,6 +95157,7 @@
         22,
         9
       ],
+      "comment_inline": "less 1",
       "type": "code",
       "mnemonic": "dec",
       "operand": "ptr_top",
@@ -94940,6 +95202,7 @@
         133,
         141
       ],
+      "comment_inline": "Address high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr + 1",
@@ -94965,6 +95228,7 @@
         67,
         185
       ],
+      "comment_inline": "Row start low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_row_addr_lo,x",
@@ -94983,6 +95247,7 @@
         133,
         140
       ],
+      "comment_inline": "Address low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr",
@@ -95043,6 +95308,7 @@
         105,
         5
       ],
+      "comment_inline": "Plus 5 (&0500 graphics units)",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#5"
@@ -95056,6 +95322,7 @@
       "labels": [
         "screen_addr_column"
       ],
+      "comment_inline": "High byte",
       "xref_summaries": [
         "&b48d referenced 1 time by &b488"
       ],
@@ -95091,6 +95358,7 @@
         70,
         136
       ],
+      "comment_inline": "Left edge / 2",
       "type": "code",
       "mnemonic": "lsr",
       "operand": "zp_ptr_fill",
@@ -95102,6 +95370,7 @@
       "bytes": [
         106
       ],
+      "comment_inline": "low byte",
       "type": "code",
       "mnemonic": "ror"
     },
@@ -95131,6 +95400,7 @@
         101,
         140
       ],
+      "comment_inline": "Add to the row address",
       "type": "code",
       "mnemonic": "adc",
       "operand": "zp_ptr_new_addr",
@@ -95143,6 +95413,7 @@
         133,
         140
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr",
@@ -95155,6 +95426,7 @@
         165,
         136
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_fill",
@@ -95167,6 +95439,7 @@
         101,
         141
       ],
+      "comment_inline": "with the carry",
       "type": "code",
       "mnemonic": "adc",
       "operand": "zp_ptr_new_addr + 1",
@@ -95191,6 +95464,7 @@
         133,
         141
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr + 1",
@@ -95240,6 +95514,7 @@
         73,
         7
       ],
+      "comment_inline": "Count from the top",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#7"
@@ -95263,6 +95538,7 @@
         133,
         140
       ],
+      "comment_inline": "Address of the pixel row",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_new_addr",
@@ -95288,6 +95564,7 @@
       "bytes": [
         74
       ],
+      "comment_inline": "/ 4: steps of four units",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -95324,6 +95601,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -95411,6 +95689,7 @@
         201,
         255
       ],
+      "comment_inline": "&FF?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -95519,6 +95798,7 @@
       "labels": [
         "bytev_save_zp_loop"
       ],
+      "comment_inline": "&A8+X",
       "xref_summaries": [
         "&b4cc referenced 1 time by &b4d0"
       ],
@@ -95539,6 +95819,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -95547,6 +95828,7 @@
       "bytes": [
         202
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -95556,6 +95838,7 @@
         16,
         250
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "bytev_save_zp_loop",
@@ -95582,6 +95865,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,y",
@@ -95603,6 +95887,7 @@
         105,
         3
       ],
+      "comment_inline": "plus 3",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#3"
@@ -95613,6 +95898,7 @@
         133,
         171
       ],
+      "comment_inline": "Pointer high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_cmd_handler + 1",
@@ -95662,6 +95948,7 @@
         177,
         170
       ],
+      "comment_inline": "ext_vector_table_ptr low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_cmd_handler),y",
@@ -95683,6 +95970,7 @@
         105,
         78
       ],
+      "comment_inline": "plus &4E: IND3V's entry",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&4e",
@@ -95694,6 +95982,7 @@
         133,
         168
       ],
+      "comment_inline": "Destination low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_tmp_ptr",
@@ -95705,6 +95994,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -95714,6 +96004,7 @@
         177,
         170
       ],
+      "comment_inline": "ext_vector_table_ptr high",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_cmd_handler),y",
@@ -95726,6 +96017,7 @@
         133,
         169
       ],
+      "comment_inline": "Destination high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_tmp_ptr + 1",
@@ -95762,6 +96054,7 @@
         133,
         170
       ],
+      "comment_inline": "Source low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_cmd_handler",
@@ -95810,6 +96103,7 @@
         145,
         168
       ],
+      "comment_inline": "to IND3V's entry",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_tmp_ptr),y",
@@ -95821,6 +96115,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -95830,6 +96125,7 @@
         16,
         249
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "bytev_copy_entry_loop",
@@ -95855,6 +96151,7 @@
       "labels": [
         "bytev_restore_zp_loop"
       ],
+      "comment_inline": "Saved byte",
       "xref_summaries": [
         "&b4fb referenced 1 time by &b501"
       ],
@@ -95873,6 +96170,7 @@
         149,
         168
       ],
+      "comment_inline": "back to &A8+X",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_tmp_ptr,x",
@@ -95884,6 +96182,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -95893,6 +96192,7 @@
         224,
         4
       ],
+      "comment_inline": "Four bytes?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#4"
@@ -95903,6 +96203,7 @@
         208,
         248
       ],
+      "comment_inline": "No: loop",
       "type": "code",
       "mnemonic": "bne",
       "operand": "bytev_restore_zp_loop",
@@ -95988,6 +96289,7 @@
         240,
         33
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
       "operand": "adval_buttons",
@@ -96077,6 +96379,7 @@
       "bytes": [
         10
       ],
+      "comment_inline": "Times 2",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -96086,6 +96389,7 @@
         105,
         246
       ],
+      "comment_inline": "minus 10",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&f6"
@@ -96095,6 +96399,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "as the index",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -96117,6 +96422,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "into X",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -96125,6 +96431,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -96147,6 +96454,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "into Y",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -96523,6 +96831,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "(high byte)",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -96552,6 +96861,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "(low byte)",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -96674,6 +96984,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -96683,6 +96994,7 @@
         165,
         133
       ],
+      "comment_inline": "&85",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_ptr_src + 1",
@@ -96706,6 +97018,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -96747,6 +97060,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,y",
@@ -96768,6 +97082,7 @@
         105,
         3
       ],
+      "comment_inline": "plus 3",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#3"
@@ -96778,6 +97093,7 @@
         133,
         133
       ],
+      "comment_inline": "Pointer high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src + 1",
@@ -96814,6 +97130,7 @@
         133,
         132
       ],
+      "comment_inline": "Pointer low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src",
@@ -96904,6 +97221,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Put it back",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -96966,6 +97284,7 @@
         201,
         4
       ],
+      "comment_inline": "X high 4?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#4"
@@ -96976,6 +97295,7 @@
         208,
         7
       ],
+      "comment_inline": "No: room to increase",
       "type": "code",
       "mnemonic": "bne",
       "operand": "irq_x_increase",
@@ -96989,6 +97309,7 @@
         4,
         9
       ],
+      "comment_inline": "X low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_x",
@@ -97001,6 +97322,7 @@
         201,
         252
       ],
+      "comment_inline": "&FC or more?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&fc"
@@ -97050,6 +97372,7 @@
         105,
         4
       ],
+      "comment_inline": "Plus 4 (C is clear)",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#4"
@@ -97061,6 +97384,7 @@
         4,
         9
       ],
+      "comment_inline": "X low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_x",
@@ -97073,6 +97397,7 @@
         144,
         3
       ],
+      "comment_inline": "No carry",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "irq_x_done",
@@ -97086,6 +97411,7 @@
         5,
         9
       ],
+      "comment_inline": "X high",
       "type": "code",
       "mnemonic": "inc",
       "operand": "ptr_x + 1",
@@ -97162,6 +97488,7 @@
         5,
         9
       ],
+      "comment_inline": "and high both zero?",
       "type": "code",
       "mnemonic": "ora",
       "operand": "ptr_x + 1",
@@ -97212,6 +97539,7 @@
       "bytes": [
         56
       ],
+      "comment_inline": "Prepare to subtract",
       "type": "code",
       "mnemonic": "sec"
     },
@@ -97221,6 +97549,7 @@
         233,
         4
       ],
+      "comment_inline": "4",
       "type": "code",
       "mnemonic": "sbc",
       "operand": "#4"
@@ -97232,6 +97561,7 @@
         4,
         9
       ],
+      "comment_inline": "X low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_x",
@@ -97245,6 +97575,7 @@
         5,
         9
       ],
+      "comment_inline": "X high",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_x + 1",
@@ -97269,6 +97600,7 @@
         233,
         0
       ],
+      "comment_inline": "with the borrow",
       "type": "code",
       "mnemonic": "sbc",
       "operand": "#0"
@@ -97280,6 +97612,7 @@
         5,
         9
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_x + 1",
@@ -97423,6 +97756,7 @@
         201,
         3
       ],
+      "comment_inline": "Y high 3 or more?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#3"
@@ -97434,6 +97768,7 @@
         6,
         9
       ],
+      "comment_inline": "Y low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "ptr_y",
@@ -97446,6 +97781,7 @@
         144,
         4
       ],
+      "comment_inline": "No: room to increase",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "irq_y_increase",
@@ -97458,6 +97794,7 @@
         201,
         252
       ],
+      "comment_inline": "&FC or more?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&fc"
@@ -97468,6 +97805,7 @@
         176,
         37
       ],
+      "comment_inline": "Yes: no change",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "irq_done",
@@ -97504,6 +97842,7 @@
         6,
         9
       ],
+      "comment_inline": "Y low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_y",
@@ -97516,6 +97855,7 @@
         144,
         30
       ],
+      "comment_inline": "No carry",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "irq_done",
@@ -97529,6 +97869,7 @@
         7,
         9
       ],
+      "comment_inline": "Y high",
       "type": "code",
       "mnemonic": "inc",
       "operand": "ptr_y + 1",
@@ -97593,6 +97934,7 @@
         7,
         9
       ],
+      "comment_inline": "and high both zero?",
       "type": "code",
       "mnemonic": "ora",
       "operand": "ptr_y + 1",
@@ -97643,6 +97985,7 @@
       "bytes": [
         56
       ],
+      "comment_inline": "Prepare to subtract",
       "type": "code",
       "mnemonic": "sec"
     },
@@ -97652,6 +97995,7 @@
         233,
         4
       ],
+      "comment_inline": "4",
       "type": "code",
       "mnemonic": "sbc",
       "operand": "#4"
@@ -97663,6 +98007,7 @@
         6,
         9
       ],
+      "comment_inline": "Y low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_y",
@@ -97675,6 +98020,7 @@
         176,
         6
       ],
+      "comment_inline": "No borrow",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "irq_done",
@@ -97688,6 +98034,7 @@
         7,
         9
       ],
+      "comment_inline": "Y high",
       "type": "code",
       "mnemonic": "dec",
       "operand": "ptr_y + 1",
@@ -97815,6 +98162,7 @@
         133,
         133
       ],
+      "comment_inline": "&85",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src + 1",
@@ -97848,6 +98196,7 @@
         133,
         132
       ],
+      "comment_inline": "&84",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_ptr_src",
@@ -97969,6 +98318,7 @@
         149,
         13
       ],
+      "comment_inline": "to 4",
       "type": "code",
       "mnemonic": "sta",
       "operand": "poll_prescaler",
@@ -98034,6 +98384,7 @@
         208,
         3
       ],
+      "comment_inline": "Low byte nonzero",
       "type": "code",
       "mnemonic": "bne",
       "operand": "poll_dec_timeout_low",
@@ -98047,6 +98398,7 @@
         148,
         13
       ],
+      "comment_inline": "Borrow from the high byte",
       "type": "code",
       "mnemonic": "dec",
       "operand": "video_timeout + 1",
@@ -98075,6 +98427,7 @@
       "labels": [
         "poll_dec_timeout_low"
       ],
+      "comment_inline": "Low byte",
       "xref_summaries": [
         "&b634 referenced 1 time by &b62f"
       ],
@@ -98962,6 +99315,7 @@
         162,
         0
       ],
+      "comment_inline": "X=0",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -98972,6 +99326,7 @@
         160,
         255
       ],
+      "comment_inline": "Y=&FF: read",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&ff"
@@ -99004,6 +99359,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "Y = the character",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -99289,6 +99645,7 @@
         4,
         9
       ],
+      "comment_inline": "Private byte to &0904+Y",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_x,y",
@@ -99300,6 +99657,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "Old &0904+Y",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -99309,6 +99667,7 @@
         145,
         132
       ],
+      "comment_inline": "to the private copy",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_ptr_src),y",
@@ -99410,6 +99769,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,x",
@@ -99431,6 +99791,7 @@
         105,
         3
       ],
+      "comment_inline": "plus 3",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#3"
@@ -99441,6 +99802,7 @@
         133,
         173
       ],
+      "comment_inline": "Pointer high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_swap_ptr + 1",
@@ -99477,6 +99839,7 @@
         133,
         172
       ],
+      "comment_inline": "Pointer low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_swap_ptr",
@@ -99540,6 +99903,7 @@
         51,
         9
       ],
+      "comment_inline": "Private byte to &0933+Y",
       "type": "code",
       "mnemonic": "sta",
       "operand": "video_state,y",
@@ -99551,6 +99915,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "Old byte",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -99560,6 +99925,7 @@
         145,
         172
       ],
+      "comment_inline": "to the private copy",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_swap_ptr),y",
@@ -99654,6 +100020,7 @@
       "labels": [
         "parse16_save_loop"
       ],
+      "comment_inline": "parse_scratch+X",
       "xref_summaries": [
         "&b706 referenced 1 time by &b70b"
       ],
@@ -99674,6 +100041,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -99682,6 +100050,7 @@
       "bytes": [
         202
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -99691,6 +100060,7 @@
         16,
         249
       ],
+      "comment_inline": "Four bytes",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "parse16_save_loop",
@@ -99715,6 +100085,7 @@
         59,
         9
       ],
+      "comment_inline": "Value low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch",
@@ -99728,6 +100099,7 @@
         60,
         9
       ],
+      "comment_inline": "Value high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch + 1",
@@ -99760,6 +100132,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "php"
     },
@@ -99843,6 +100216,7 @@
         240,
         91
       ],
+      "comment_inline": "Yes: done",
       "type": "code",
       "mnemonic": "beq",
       "operand": "parse16_done",
@@ -99866,6 +100240,7 @@
         240,
         87
       ],
+      "comment_inline": "Yes: done",
       "type": "code",
       "mnemonic": "beq",
       "operand": "parse16_done",
@@ -99941,6 +100316,7 @@
         61,
         9
       ],
+      "comment_inline": "Copy the value",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch + 2",
@@ -99966,6 +100342,7 @@
         60,
         9
       ],
+      "comment_inline": "high byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "parse_scratch + 1",
@@ -99991,6 +100368,7 @@
         62,
         9
       ],
+      "comment_inline": "for adding later",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch + 3",
@@ -100038,6 +100416,7 @@
         60,
         9
       ],
+      "comment_inline": "* 2 high",
       "type": "code",
       "mnemonic": "rol",
       "operand": "parse_scratch + 1",
@@ -100085,6 +100464,7 @@
         60,
         9
       ],
+      "comment_inline": "* 4 high",
       "type": "code",
       "mnemonic": "rol",
       "operand": "parse_scratch + 1",
@@ -100149,6 +100529,7 @@
         59,
         9
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch",
@@ -100162,6 +100543,7 @@
         60,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "parse_scratch + 1",
@@ -100187,6 +100569,7 @@
         62,
         9
       ],
+      "comment_inline": "plus the copy",
       "type": "code",
       "mnemonic": "adc",
       "operand": "parse_scratch + 3",
@@ -100225,6 +100608,7 @@
         60,
         9
       ],
+      "comment_inline": "* 5 high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch + 1",
@@ -100264,6 +100648,7 @@
         60,
         9
       ],
+      "comment_inline": "* 10 high",
       "type": "code",
       "mnemonic": "rol",
       "operand": "parse_scratch + 1",
@@ -100335,6 +100720,7 @@
         59,
         9
       ],
+      "comment_inline": "plus the value low",
       "type": "code",
       "mnemonic": "adc",
       "operand": "parse_scratch",
@@ -100348,6 +100734,7 @@
         59,
         9
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch",
@@ -100360,6 +100747,7 @@
         144,
         5
       ],
+      "comment_inline": "No carry",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "parse16_next",
@@ -100373,6 +100761,7 @@
         60,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "inc",
       "operand": "parse_scratch + 1",
@@ -100430,6 +100819,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "C clear: valid",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -100438,6 +100828,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "php"
     },
@@ -100513,6 +100904,7 @@
       "bytes": [
         56
       ],
+      "comment_inline": "C set: error",
       "type": "code",
       "mnemonic": "sec"
     },
@@ -100521,6 +100913,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "on the stack",
       "type": "code",
       "mnemonic": "php"
     },
@@ -100573,6 +100966,7 @@
         133,
         175
       ],
+      "comment_inline": "kept",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_number_value",
@@ -100621,6 +101015,7 @@
         59,
         9
       ],
+      "comment_inline": "Restore parse_scratch",
       "type": "code",
       "mnemonic": "sta",
       "operand": "parse_scratch",
@@ -100632,6 +101027,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "next byte",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -100665,6 +101061,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "next byte",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -100698,6 +101095,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "next byte",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -100744,6 +101142,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -100757,6 +101156,7 @@
       "labels": [
         "star_tmax"
       ],
+      "comment_inline": "Y=0",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "start_arguments",
@@ -100804,6 +101204,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Save X low",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -100887,6 +101288,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "X high",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -100974,6 +101376,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -100984,6 +101387,7 @@
         0,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "ptr_bound_x,y",
@@ -101029,6 +101433,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "(two bytes)",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -101094,6 +101499,7 @@
       "labels": [
         "star_tset"
       ],
+      "comment_inline": "Y=0",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "start_arguments",
@@ -101141,6 +101547,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Save X low",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -101247,6 +101654,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "X=0",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -101292,6 +101700,7 @@
         162,
         3
       ],
+      "comment_inline": "(high byte 3)",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#3"
@@ -101351,6 +101760,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "X high",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -101416,6 +101826,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "X=0",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -101461,6 +101872,7 @@
         162,
         4
       ],
+      "comment_inline": "(high byte 4)",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#4"
@@ -101537,6 +101949,7 @@
         132,
         169
       ],
+      "comment_inline": "at zp_tmp_ptr",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_tmp_ptr + 1",
@@ -101629,6 +102042,7 @@
         177,
         168
       ],
+      "comment_inline": "Second character",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_tmp_ptr),y",
@@ -101887,6 +102301,7 @@
         169,
         184
       ],
+      "comment_inline": "Next table byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_video_commands,x",
@@ -101899,6 +102314,7 @@
         16,
         250
       ],
+      "comment_inline": "Until the address byte",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "video_skip_entry_loop",
@@ -101919,6 +102335,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Step over the address",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -102102,6 +102519,7 @@
         240,
         8
       ],
+      "comment_inline": "Yes: matched",
       "type": "code",
       "mnemonic": "beq",
       "operand": "video_find_address",
@@ -102125,6 +102543,7 @@
         240,
         4
       ],
+      "comment_inline": "Yes: matched",
       "type": "code",
       "mnemonic": "beq",
       "operand": "video_find_address",
@@ -102195,6 +102614,7 @@
         169,
         184
       ],
+      "comment_inline": "Next table byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_video_commands,x",
@@ -102207,6 +102627,7 @@
         16,
         250
       ],
+      "comment_inline": "Until the address byte",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "video_find_address",
@@ -102277,6 +102698,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -102286,6 +102708,7 @@
         101,
         168
       ],
+      "comment_inline": "to zp_tmp_ptr low",
       "type": "code",
       "mnemonic": "adc",
       "operand": "zp_tmp_ptr",
@@ -102298,6 +102721,7 @@
         133,
         168
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_tmp_ptr",
@@ -102310,6 +102734,7 @@
         144,
         2
       ],
+      "comment_inline": "No carry",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "video_set_handler",
@@ -102361,6 +102786,7 @@
         133,
         171
       ],
+      "comment_inline": "Handler high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_cmd_handler + 1",
@@ -102411,6 +102837,7 @@
         133,
         170
       ],
+      "comment_inline": "Handler low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_cmd_handler",
@@ -102445,6 +102872,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "Restore the table offset",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -102581,6 +103009,7 @@
       "bytes": [
         202
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -102590,6 +103019,7 @@
         208,
         250
       ],
+      "comment_inline": "Until X wraps to 0",
       "type": "code",
       "mnemonic": "bne",
       "operand": "video_clear_buffer_loop",
@@ -102664,6 +103094,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "(two bytes)",
       "type": "code",
       "mnemonic": "pla"
     },

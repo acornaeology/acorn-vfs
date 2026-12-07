@@ -9646,36 +9646,36 @@ tbl_unset_name = copy_default_name_next+1
 ; &b045 referenced 1 time by &b649
 .move_pointer
     lda ptr_x                                                         ; b045: ad 04 09    ...      ; X low changed?
-    cmp ptr_drawn_x                                                   ; b048: cd 0e 09    ...   
-    bne move_pointer_redraw                                           ; b04b: d0 18       ..    
+    cmp ptr_drawn_x                                                   ; b048: cd 0e 09    ...      ; against where it was drawn
+    bne move_pointer_redraw                                           ; b04b: d0 18       ..       ; Changed: redraw
     lda ptr_y                                                         ; b04d: ad 06 09    ...      ; Y low changed?
-    cmp ptr_drawn_y                                                   ; b050: cd 10 09    ...   
-    bne move_pointer_redraw                                           ; b053: d0 10       ..    
+    cmp ptr_drawn_y                                                   ; b050: cd 10 09    ...      ; against where it was drawn
+    bne move_pointer_redraw                                           ; b053: d0 10       ..       ; Changed: redraw
     lda ptr_x + 1                                                     ; b055: ad 05 09    ...      ; X high changed?
-    cmp ptr_drawn_x + 1                                               ; b058: cd 0f 09    ...   
-    bne move_pointer_redraw                                           ; b05b: d0 08       ..    
+    cmp ptr_drawn_x + 1                                               ; b058: cd 0f 09    ...      ; against where it was drawn
+    bne move_pointer_redraw                                           ; b05b: d0 08       ..       ; Changed: redraw
     lda ptr_y + 1                                                     ; b05d: ad 07 09    ...      ; Y high changed?
-    cmp ptr_drawn_y + 1                                               ; b060: cd 11 09    ...   
+    cmp ptr_drawn_y + 1                                               ; b060: cd 11 09    ...      ; against where it was drawn
     beq pointer_return                                                ; b063: f0 bc       ..       ; No: nothing to do
 ; &b065 referenced 3 times by &b04b, &b053, &b05b
 .move_pointer_redraw
     lda acccon                                                        ; b065: ad 34 fe    .4.      ; Save ACCCON
-    sta ptr_saved_acccon                                              ; b068: 8d 32 09    .2.   
+    sta ptr_saved_acccon                                              ; b068: 8d 32 09    .2.      ; to restore afterwards
     and #&fb                                                          ; b06b: 29 fb       ).       ; Clear bit 2 (X)
     bit #2                                                            ; b06d: 89 02       ..       ; Bit 1 (E) set?
-    beq move_pointer_set_acccon                                       ; b06f: f0 02       ..    
+    beq move_pointer_set_acccon                                       ; b06f: f0 02       ..       ; No: leave X clear
     ora #4                                                            ; b071: 09 04       ..       ; Yes: set X to match
 ; &b073 referenced 1 time by &b06f
 .move_pointer_set_acccon
     sta acccon                                                        ; b073: 8d 34 fe    .4.      ; CPU now sees the memory the VDU drivers use
     lda ptr_y                                                         ; b076: ad 06 09    ...      ; Remember the new position
-    sta ptr_drawn_y                                                   ; b079: 8d 10 09    ...   
-    lda ptr_y + 1                                                     ; b07c: ad 07 09    ...   
-    sta ptr_drawn_y + 1                                               ; b07f: 8d 11 09    ...   
-    lda ptr_x                                                         ; b082: ad 04 09    ...   
-    sta ptr_drawn_x                                                   ; b085: 8d 0e 09    ...   
-    lda ptr_x + 1                                                     ; b088: ad 05 09    ...   
-    sta ptr_drawn_x + 1                                               ; b08b: 8d 0f 09    ...   
+    sta ptr_drawn_y                                                   ; b079: 8d 10 09    ...      ; as the drawn Y
+    lda ptr_y + 1                                                     ; b07c: ad 07 09    ...      ; Y high
+    sta ptr_drawn_y + 1                                               ; b07f: 8d 11 09    ...      ; likewise
+    lda ptr_x                                                         ; b082: ad 04 09    ...      ; X low
+    sta ptr_drawn_x                                                   ; b085: 8d 0e 09    ...      ; as the drawn X
+    lda ptr_x + 1                                                     ; b088: ad 05 09    ...      ; X high
+    sta ptr_drawn_x + 1                                               ; b08b: 8d 0f 09    ...      ; likewise
     cmp ptr_bound_x + 1                                               ; b08e: cd 01 09    ...      ; X beyond the X boundary?
     bcc shape_within_x                                                ; b091: 90 13       ..       ; Below: within
     beq shape_compare_x_low                                           ; b093: f0 02       ..       ; Equal: compare low bytes
@@ -9688,17 +9688,17 @@ tbl_unset_name = copy_default_name_next+1
 ; &b09f referenced 1 time by &b095
 .shape_beyond_x
     lda ptr_shape                                                     ; b09f: ad 0b 09    ...      ; Shape bit 0 set
-    ora #1                                                            ; b0a2: 09 01       ..    
-    bne shape_check_y                                                 ; b0a4: d0 05       ..    
+    ora #1                                                            ; b0a2: 09 01       ..       ; for beyond
+    bne shape_check_y                                                 ; b0a4: d0 05       ..       ; Always
 ; &b0a6 referenced 2 times by &b091, &b09d
 .shape_within_x
     lda ptr_shape                                                     ; b0a6: ad 0b 09    ...      ; Shape bit 0 clear
-    and #2                                                            ; b0a9: 29 02       ).    
+    and #2                                                            ; b0a9: 29 02       ).       ; keeping bit 1
 ; &b0ab referenced 1 time by &b0a4
 .shape_check_y
     tay                                                               ; b0ab: a8          .        ; Keep it
     lda ptr_y + 1                                                     ; b0ac: ad 07 09    ...      ; Y beyond the Y boundary?
-    cmp ptr_bound_y + 1                                               ; b0af: cd 03 09    ...   
+    cmp ptr_bound_y + 1                                               ; b0af: cd 03 09    ...      ; against its boundary
     bcc shape_within_y                                                ; b0b2: 90 11       ..       ; Below: within
     beq shape_compare_y_low                                           ; b0b4: f0 02       ..       ; Equal: compare low bytes
     bcs shape_beyond_y                                                ; b0b6: b0 08       ..       ; Above: beyond
@@ -9710,12 +9710,12 @@ tbl_unset_name = copy_default_name_next+1
 ; &b0c0 referenced 1 time by &b0b6
 .shape_beyond_y
     tya                                                               ; b0c0: 98          .        ; Shape bit 1 set
-    ora #2                                                            ; b0c1: 09 02       ..    
-    bne shape_check_changed                                           ; b0c3: d0 03       ..    
+    ora #2                                                            ; b0c1: 09 02       ..       ; for beyond
+    bne shape_check_changed                                           ; b0c3: d0 03       ..       ; Always
 ; &b0c5 referenced 2 times by &b0b2, &b0be
 .shape_within_y
     tya                                                               ; b0c5: 98          .        ; Shape bit 1 clear
-    and #1                                                            ; b0c6: 29 01       ).    
+    and #1                                                            ; b0c6: 29 01       ).       ; keeping bit 0
 ; &b0c8 referenced 1 time by &b0c3
 .shape_check_changed
     cmp ptr_shape                                                     ; b0c8: cd 0b 09    ...      ; Same shape as before?
@@ -9725,60 +9725,60 @@ tbl_unset_name = copy_default_name_next+1
 .draw_pointer
     ldy ptr_x                                                         ; b0d0: ac 04 09    ...      ; X low
     lda ptr_screen_mode                                               ; b0d3: ad 08 09    ...      ; MODE 2
-    cmp #2                                                            ; b0d6: c9 02       ..    
-    bne draw_apply_hot_spot                                           ; b0d8: d0 0f       ..    
+    cmp #2                                                            ; b0d6: c9 02       ..       ; is the screen mode
+    bne draw_apply_hot_spot                                           ; b0d8: d0 0f       ..       ; No
     lda ptr_x + 1                                                     ; b0da: ad 05 09    ...      ; at the right edge (&04F8 or more)?
-    cmp #4                                                            ; b0dd: c9 04       ..    
-    bne draw_apply_hot_spot                                           ; b0df: d0 08       ..    
-    cpy #&f8                                                          ; b0e1: c0 f8       ..    
-    bcc draw_apply_hot_spot                                           ; b0e3: 90 04       ..    
+    cmp #4                                                            ; b0dd: c9 04       ..       ; X high 4
+    bne draw_apply_hot_spot                                           ; b0df: d0 08       ..       ; No
+    cpy #&f8                                                          ; b0e1: c0 f8       ..       ; and low &F8 or more?
+    bcc draw_apply_hot_spot                                           ; b0e3: 90 04       ..       ; No
     dey                                                               ; b0e5: 88          .        ; Yes: move it 4 left
-    dey                                                               ; b0e6: 88          .     
-    dey                                                               ; b0e7: 88          .     
-    dey                                                               ; b0e8: 88          .     
+    dey                                                               ; b0e6: 88          .        ; (four DEYs)
+    dey                                                               ; b0e7: 88          .        ; (four DEYs)
+    dey                                                               ; b0e8: 88          .        ; (four DEYs)
 ; &b0e9 referenced 3 times by &b0d8, &b0df, &b0e3
 .draw_apply_hot_spot
     ldx ptr_shape                                                     ; b0e9: ae 0b 09    ...      ; Shape
     tya                                                               ; b0ec: 98          .        ; Left edge = X - hot spot X
-    sec                                                               ; b0ed: 38          8     
-    sbc tbl_hot_spot_x,x                                              ; b0ee: fd a0 b9    ...   
-    sta ptr_left                                                      ; b0f1: 8d 12 09    ...   
-    lda ptr_x + 1                                                     ; b0f4: ad 05 09    ...   
-    sbc #0                                                            ; b0f7: e9 00       ..    
-    sta ptr_left + 1                                                  ; b0f9: 8d 13 09    ...   
+    sec                                                               ; b0ed: 38          8        ; Prepare to subtract
+    sbc tbl_hot_spot_x,x                                              ; b0ee: fd a0 b9    ...      ; the hot spot's X offset
+    sta ptr_left                                                      ; b0f1: 8d 12 09    ...      ; Left edge low
+    lda ptr_x + 1                                                     ; b0f4: ad 05 09    ...      ; High byte
+    sbc #0                                                            ; b0f7: e9 00       ..       ; with the borrow
+    sta ptr_left + 1                                                  ; b0f9: 8d 13 09    ...      ; Left edge high
     lda tbl_hot_spot_y,x                                              ; b0fc: bd a4 b9    ...      ; Top = Y + hot spot Y
-    clc                                                               ; b0ff: 18          .     
-    adc ptr_y                                                         ; b100: 6d 06 09    m..   
-    sta ptr_top                                                       ; b103: 8d 16 09    ...   
-    lda ptr_y + 1                                                     ; b106: ad 07 09    ...   
-    adc #0                                                            ; b109: 69 00       i.    
-    sta ptr_top + 1                                                   ; b10b: 8d 17 09    ...   
+    clc                                                               ; b0ff: 18          .        ; Prepare to add
+    adc ptr_y                                                         ; b100: 6d 06 09    m..      ; Y low
+    sta ptr_top                                                       ; b103: 8d 16 09    ...      ; Top low
+    lda ptr_y + 1                                                     ; b106: ad 07 09    ...      ; High byte
+    adc #0                                                            ; b109: 69 00       i.       ; with the carry
+    sta ptr_top + 1                                                   ; b10b: 8d 17 09    ...      ; Top high
     jsr screen_address_for_pointer                                    ; b10e: 20 4c b4     L.      ; Find the screen address
     ldy romsel_copy                                                   ; b111: a4 f4       ..       ; Shifted shape in the first page
-    lda rom_wksp_table,y                                              ; b113: b9 f0 0d    ...   
+    lda rom_wksp_table,y                                              ; b113: b9 f0 0d    ...      ; Our workspace page
     inc a                                                             ; b116: 1a          .        ; of private workspace
-    sta zp_ptr_src + 1                                                ; b117: 85 85       ..    
+    sta zp_ptr_src + 1                                                ; b117: 85 85       ..       ; as the shape page
     lda tbl_shift_offset,x                                            ; b119: bd 90 b9    ...      ; at the offset for the shift
-    sta zp_ptr_src                                                    ; b11c: 85 84       ..    
+    sta zp_ptr_src                                                    ; b11c: 85 84       ..       ; Shape source
     jsr erase_pointer                                                 ; b11e: 20 40 b2     @.      ; Erase the pointer where it was
     lda ptr_left                                                      ; b121: ad 12 09    ...      ; Remember the left edge
-    sta ptr_erase_left                                                ; b124: 8d 14 09    ...   
+    sta ptr_erase_left                                                ; b124: 8d 14 09    ...      ; low
     lda ptr_left + 1                                                  ; b127: ad 13 09    ...      ; for erasing next time
-    sta ptr_erase_left + 1                                            ; b12a: 8d 15 09    ...   
+    sta ptr_erase_left + 1                                            ; b12a: 8d 15 09    ...      ; high
     lda zp_ptr_new_addr + 1                                           ; b12d: a5 8d       ..       ; Push the new address twice:
-    pha                                                               ; b12f: 48          H     
+    pha                                                               ; b12f: 48          H        ; high
     lda zp_ptr_new_addr                                               ; b130: a5 8c       ..       ; one copy is the column start,
-    pha                                                               ; b132: 48          H     
+    pha                                                               ; b132: 48          H        ; low
     lda zp_ptr_new_addr + 1                                           ; b133: a5 8d       ..       ; the other becomes
-    pha                                                               ; b135: 48          H     
+    pha                                                               ; b135: 48          H        ; high
     lda zp_ptr_new_addr                                               ; b136: a5 8c       ..       ; zp_ptr_old_addr
-    pha                                                               ; b138: 48          H     
+    pha                                                               ; b138: 48          H        ; low
     ldx #0                                                            ; b139: a2 00       ..       ; Buffer index 0
-    stx zp_ptr_buffer_index                                           ; b13b: 86 8a       ..    
+    stx zp_ptr_buffer_index                                           ; b13b: 86 8a       ..       ; Start at buffer byte 0
 ; &b13d referenced 2 times by &b196, &b1d1
 .draw_column_start
     ldy #0                                                            ; b13d: a0 00       ..       ; Screen offset 0
-    sty zp_ptr_screen_index                                           ; b13f: 84 89       ..    
+    sty zp_ptr_screen_index                                           ; b13f: 84 89       ..       ; Start at the column's first byte
     lda zp_ptr_new_addr + 1                                           ; b141: a5 8d       ..       ; Address in screen memory?
     bmi draw_skip_column                                              ; b143: 30 60       0`       ; &8000 or above: skip the column
     cmp #&30                                                          ; b145: c9 30       .0       ; Below &3000?
@@ -9791,89 +9791,89 @@ tbl_unset_name = copy_default_name_next+1
 ; &b155 referenced 2 times by &b150, &b180
 .draw_byte_loop
     ldy zp_ptr_screen_index                                           ; b155: a4 89       ..       ; Screen byte
-    lda (zp_ptr_new_addr),y                                           ; b157: b1 8c       ..    
+    lda (zp_ptr_new_addr),y                                           ; b157: b1 8c       ..       ; from the screen
     ldy zp_ptr_buffer_index                                           ; b159: a4 8a       ..       ; Save it in the background buffer
-    sta (zp_ptr_dst),y                                                ; b15b: 91 86       ..    
+    sta (zp_ptr_dst),y                                                ; b15b: 91 86       ..       ; in the next buffer byte
     inc zp_ptr_src + 1                                                ; b15d: e6 85       ..       ; Mask
-    lda (zp_ptr_src),y                                                ; b15f: b1 84       ..    
-    dec zp_ptr_src + 1                                                ; b161: c6 85       ..    
+    lda (zp_ptr_src),y                                                ; b15f: b1 84       ..       ; from the next page
+    dec zp_ptr_src + 1                                                ; b161: c6 85       ..       ; Back to the shape page
     ldy zp_ptr_screen_index                                           ; b163: a4 89       ..       ; Screen AND mask
-    and (zp_ptr_new_addr),y                                           ; b165: 31 8c       1.    
-    ldy zp_ptr_buffer_index                                           ; b167: a4 8a       ..    
+    and (zp_ptr_new_addr),y                                           ; b165: 31 8c       1.       ; Keep the screen where the mask is set
+    ldy zp_ptr_buffer_index                                           ; b167: a4 8a       ..       ; Buffer index
     ora (zp_ptr_src),y                                                ; b169: 11 84       ..       ; OR shape
-    ldy zp_ptr_screen_index                                           ; b16b: a4 89       ..    
+    ldy zp_ptr_screen_index                                           ; b16b: a4 89       ..       ; Screen index
     sta (zp_ptr_new_addr),y                                           ; b16d: 91 8c       ..       ; Back to the screen
     inc zp_ptr_buffer_index                                           ; b16f: e6 8a       ..       ; Next buffer byte
     lda zp_ptr_buffer_index                                           ; b171: a5 8a       ..       ; Column of 16 done?
-    and #&0f                                                          ; b173: 29 0f       ).    
+    and #&0f                                                          ; b173: 29 0f       ).       ; Every 16th byte
     beq draw_next_column                                              ; b175: f0 37       .7       ; Yes: next column
     inc zp_ptr_screen_index                                           ; b177: e6 89       ..       ; Next screen byte
     lda zp_ptr_screen_index                                           ; b179: a5 89       ..       ; Still in this character row?
-    clc                                                               ; b17b: 18          .     
-    adc zp_ptr_new_addr                                               ; b17c: 65 8c       e.    
-    and #7                                                            ; b17e: 29 07       ).    
+    clc                                                               ; b17b: 18          .        ; Prepare to add
+    adc zp_ptr_new_addr                                               ; b17c: 65 8c       e.       ; Address of the next byte
+    and #7                                                            ; b17e: 29 07       ).       ; crosses into the next character row?
     bne draw_byte_loop                                                ; b180: d0 d3       ..       ; Yes
 ; &b182 referenced 1 time by &b1a2
 .draw_next_char_row
     ldy ptr_screen_mode                                               ; b182: ac 08 09    ...      ; Next character row down
     lda zp_ptr_new_addr                                               ; b185: a5 8c       ..       ; Start of the row
-    and #&f8                                                          ; b187: 29 f8       ).    
-    clc                                                               ; b189: 18          .     
+    and #&f8                                                          ; b187: 29 f8       ).       ; Start of this character row
+    clc                                                               ; b189: 18          .        ; Prepare to add
     adc tbl_row_length_lo,y                                           ; b18a: 79 8a b9    y..      ; plus the row length
-    sta zp_ptr_new_addr                                               ; b18d: 85 8c       ..    
-    lda zp_ptr_new_addr + 1                                           ; b18f: a5 8d       ..    
-    adc tbl_row_length_hi,y                                           ; b191: 79 8d b9    y..   
-    sta zp_ptr_new_addr + 1                                           ; b194: 85 8d       ..    
+    sta zp_ptr_new_addr                                               ; b18d: 85 8c       ..       ; Low byte
+    lda zp_ptr_new_addr + 1                                           ; b18f: a5 8d       ..       ; High byte
+    adc tbl_row_length_hi,y                                           ; b191: 79 8d b9    y..      ; with the carry
+    sta zp_ptr_new_addr + 1                                           ; b194: 85 8d       ..       ; Next row's address
     jmp draw_column_start                                             ; b196: 4c 3d b1    L=.      ; Continue the column
 ; &b199 referenced 1 time by &b147
 .draw_below_screen
     lda zp_ptr_new_addr                                               ; b199: a5 8c       ..       ; Rows above the screen:
     and #7                                                            ; b19b: 29 07       ).       ; skip as many buffer bytes
-    clc                                                               ; b19d: 18          .     
-    adc zp_ptr_buffer_index                                           ; b19e: 65 8a       e.    
-    sta zp_ptr_buffer_index                                           ; b1a0: 85 8a       ..    
+    clc                                                               ; b19d: 18          .        ; Prepare to add
+    adc zp_ptr_buffer_index                                           ; b19e: 65 8a       e.       ; pixel rows to skip
+    sta zp_ptr_buffer_index                                           ; b1a0: 85 8a       ..       ; Buffer index advanced
     jmp draw_next_char_row                                            ; b1a2: 4c 82 b1    L..      ; Next character row
 ; &b1a5 referenced 2 times by &b143, &b14c
 .draw_skip_column
     lda zp_ptr_buffer_index                                           ; b1a5: a5 8a       ..       ; Skip the rest of the column
-    and #&f0                                                          ; b1a7: 29 f0       ).    
-    clc                                                               ; b1a9: 18          .     
-    adc #&10                                                          ; b1aa: 69 10       i.    
-    sta zp_ptr_buffer_index                                           ; b1ac: 85 8a       ..    
+    and #&f0                                                          ; b1a7: 29 f0       ).       ; Start of this column
+    clc                                                               ; b1a9: 18          .        ; Prepare to add
+    adc #&10                                                          ; b1aa: 69 10       i.       ; plus 16: next column
+    sta zp_ptr_buffer_index                                           ; b1ac: 85 8a       ..       ; Buffer index
 ; &b1ae referenced 1 time by &b175
 .draw_next_column
     lda ptr_left                                                      ; b1ae: ad 12 09    ...      ; Left edge 16 units right
-    clc                                                               ; b1b1: 18          .     
-    adc #&10                                                          ; b1b2: 69 10       i.    
-    sta ptr_left                                                      ; b1b4: 8d 12 09    ...   
-    bcc draw_next_column_addr                                         ; b1b7: 90 03       ..    
-    inc ptr_left + 1                                                  ; b1b9: ee 13 09    ...   
+    clc                                                               ; b1b1: 18          .        ; Prepare to add
+    adc #&10                                                          ; b1b2: 69 10       i.       ; 16 units
+    sta ptr_left                                                      ; b1b4: 8d 12 09    ...      ; Low byte
+    bcc draw_next_column_addr                                         ; b1b7: 90 03       ..       ; No carry
+    inc ptr_left + 1                                                  ; b1b9: ee 13 09    ...      ; High byte
 ; &b1bc referenced 1 time by &b1b7
 .draw_next_column_addr
     pla                                                               ; b1bc: 68          h        ; Column start
     clc                                                               ; b1bd: 18          .        ; plus 8: next byte column
-    adc #8                                                            ; b1be: 69 08       i.    
-    sta zp_ptr_new_addr                                               ; b1c0: 85 8c       ..    
-    pla                                                               ; b1c2: 68          h     
-    adc #0                                                            ; b1c3: 69 00       i.    
-    sta zp_ptr_new_addr + 1                                           ; b1c5: 85 8d       ..    
+    adc #8                                                            ; b1be: 69 08       i.       ; 8 bytes on
+    sta zp_ptr_new_addr                                               ; b1c0: 85 8c       ..       ; New column address low
+    pla                                                               ; b1c2: 68          h        ; Column start high
+    adc #0                                                            ; b1c3: 69 00       i.       ; with the carry
+    sta zp_ptr_new_addr + 1                                           ; b1c5: 85 8d       ..       ; New column address high
     pha                                                               ; b1c7: 48          H        ; Push it back
-    lda zp_ptr_new_addr                                               ; b1c8: a5 8c       ..    
-    pha                                                               ; b1ca: 48          H     
+    lda zp_ptr_new_addr                                               ; b1c8: a5 8c       ..       ; Low byte
+    pha                                                               ; b1ca: 48          H        ; pushed too
     lda zp_ptr_buffer_index                                           ; b1cb: a5 8a       ..       ; All four columns?
-    cmp #&40                                                          ; b1cd: c9 40       .@    
+    cmp #&40                                                          ; b1cd: c9 40       .@       ; 64 bytes done?
     beq draw_done                                                     ; b1cf: f0 03       ..       ; Yes
     jmp draw_column_start                                             ; b1d1: 4c 3d b1    L=.      ; No: next column
 ; &b1d4 referenced 2 times by &b152, &b1cf
 .draw_done
     pla                                                               ; b1d4: 68          h        ; Discard the column start
-    pla                                                               ; b1d5: 68          h     
+    pla                                                               ; b1d5: 68          h        ; (two bytes)
     pla                                                               ; b1d6: 68          h        ; New address becomes
-    sta zp_ptr_old_addr                                               ; b1d7: 85 8e       ..    
+    sta zp_ptr_old_addr                                               ; b1d7: 85 8e       ..       ; low
     pla                                                               ; b1d9: 68          h        ; zp_ptr_old_addr
-    sta zp_ptr_old_addr + 1                                           ; b1da: 85 8f       ..    
+    sta zp_ptr_old_addr + 1                                           ; b1da: 85 8f       ..       ; high
     lda ptr_saved_acccon                                              ; b1dc: ad 32 09    .2.      ; Restore ACCCON
-    sta acccon                                                        ; b1df: 8d 34 fe    .4.   
+    sta acccon                                                        ; b1df: 8d 34 fe    .4.      ; Put it back
     rts                                                               ; b1e2: 60          `        ; Return
 ; ***************************************************************************************
 ; Leave the pointer driver context
@@ -9883,16 +9883,16 @@ tbl_unset_name = copy_default_name_next+1
 ; &b1e3 referenced 6 times by &941c, &a78f, &af4e, &b2dd, &b64c, &b7c6
 .pointer_leave
     lda zp_ptr_old_addr                                               ; b1e3: a5 8e       ..       ; Save the driver's &8E
-    sta ptr_saved_8e                                                  ; b1e5: 8d 24 09    .$.   
+    sta ptr_saved_8e                                                  ; b1e5: 8d 24 09    .$.      ; low
     lda zp_ptr_old_addr + 1                                           ; b1e8: a5 8f       ..       ; and &8F
-    sta ptr_saved_8e + 1                                              ; b1ea: 8d 25 09    .%.   
+    sta ptr_saved_8e + 1                                              ; b1ea: 8d 25 09    .%.      ; high
     ldx #&0c                                                          ; b1ed: a2 0c       ..       ; Restore the user's zero page &84-&90
 ; &b1ef referenced 1 time by &b1f5
 .restore_user_zp_loop
-    lda ptr_saved_user_zp,x                                           ; b1ef: bd 26 09    .&.   
-    sta zp_ptr_src,x                                                  ; b1f2: 95 84       ..    
-    dex                                                               ; b1f4: ca          .     
-    bpl restore_user_zp_loop                                          ; b1f5: 10 f8       ..    
+    lda ptr_saved_user_zp,x                                           ; b1ef: bd 26 09    .&.      ; Saved byte
+    sta zp_ptr_src,x                                                  ; b1f2: 95 84       ..       ; back to &84+X
+    dex                                                               ; b1f4: ca          .        ; Next
+    bpl restore_user_zp_loop                                          ; b1f5: 10 f8       ..       ; 13 bytes
 ; ***************************************************************************************
 ; Exchange the pointer driver block
 ;
@@ -9904,30 +9904,30 @@ tbl_unset_name = copy_default_name_next+1
     phx                                                               ; b1f8: da          .        ; X
     phy                                                               ; b1f9: 5a          Z        ; and Y
     lda zp_ptr_src                                                    ; b1fa: a5 84       ..       ; Save &84
-    pha                                                               ; b1fc: 48          H     
+    pha                                                               ; b1fc: 48          H        ; on the stack
     lda zp_ptr_src + 1                                                ; b1fd: a5 85       ..       ; and &85
-    pha                                                               ; b1ff: 48          H     
+    pha                                                               ; b1ff: 48          H        ; on the stack
     ldx romsel_copy                                                   ; b200: a6 f4       ..       ; Our workspace page
-    lda rom_wksp_table,x                                              ; b202: bd f0 0d    ...   
+    lda rom_wksp_table,x                                              ; b202: bd f0 0d    ...      ; Workspace page
     clc                                                               ; b205: 18          .        ; plus 3
-    adc #3                                                            ; b206: 69 03       i.    
-    sta zp_ptr_src + 1                                                ; b208: 85 85       ..    
+    adc #3                                                            ; b206: 69 03       i.       ; plus 3
+    sta zp_ptr_src + 1                                                ; b208: 85 85       ..       ; Pointer high
     lda #&40                                                          ; b20a: a9 40       .@       ; offset &40
-    sta zp_ptr_src                                                    ; b20c: 85 84       ..    
+    sta zp_ptr_src                                                    ; b20c: 85 84       ..       ; Pointer low
     ldy #&32                                                          ; b20e: a0 32       .2       ; 51 bytes
 ; &b210 referenced 1 time by &b21c
 .swap_pointer_block_loop
     ldx ptr_bound_x,y                                                 ; b210: be 00 09    ...      ; Exchange &0900+Y
     lda (zp_ptr_src),y                                                ; b213: b1 84       ..       ; with the private copy
-    sta ptr_bound_x,y                                                 ; b215: 99 00 09    ...   
-    txa                                                               ; b218: 8a          .     
-    sta (zp_ptr_src),y                                                ; b219: 91 84       ..    
+    sta ptr_bound_x,y                                                 ; b215: 99 00 09    ...      ; Private byte to &0900+Y
+    txa                                                               ; b218: 8a          .        ; Old &0900+Y
+    sta (zp_ptr_src),y                                                ; b219: 91 84       ..       ; to the private copy
     dey                                                               ; b21b: 88          .        ; Next
     bpl swap_pointer_block_loop                                       ; b21c: 10 f2       ..       ; Loop
     pla                                                               ; b21e: 68          h        ; Restore &85
-    sta zp_ptr_src + 1                                                ; b21f: 85 85       ..    
+    sta zp_ptr_src + 1                                                ; b21f: 85 85       ..       ; Restore &85
     pla                                                               ; b221: 68          h        ; and &84
-    sta zp_ptr_src                                                    ; b222: 85 84       ..    
+    sta zp_ptr_src                                                    ; b222: 85 84       ..       ; Restore &84
     ply                                                               ; b224: 7a          z        ; Restore Y
     plx                                                               ; b225: fa          .        ; X
     pla                                                               ; b226: 68          h        ; A
@@ -9943,14 +9943,14 @@ tbl_unset_name = copy_default_name_next+1
     ldx #&0c                                                          ; b22b: a2 0c       ..       ; Save the user's zero page &84-&90
 ; &b22d referenced 1 time by &b233
 .save_user_zp_loop
-    lda zp_ptr_src,x                                                  ; b22d: b5 84       ..    
-    sta ptr_saved_user_zp,x                                           ; b22f: 9d 26 09    .&.   
-    dex                                                               ; b232: ca          .     
-    bpl save_user_zp_loop                                             ; b233: 10 f8       ..    
+    lda zp_ptr_src,x                                                  ; b22d: b5 84       ..       ; User's &84+X
+    sta ptr_saved_user_zp,x                                           ; b22f: 9d 26 09    .&.      ; saved
+    dex                                                               ; b232: ca          .        ; Next
+    bpl save_user_zp_loop                                             ; b233: 10 f8       ..       ; 13 bytes
     lda ptr_saved_8e                                                  ; b235: ad 24 09    .$.      ; Driver's &8E
-    sta zp_ptr_old_addr                                               ; b238: 85 8e       ..    
+    sta zp_ptr_old_addr                                               ; b238: 85 8e       ..       ; &8E
     lda ptr_saved_8e + 1                                              ; b23a: ad 25 09    .%.      ; and &8F
-    sta zp_ptr_old_addr + 1                                           ; b23d: 85 8f       ..    
+    sta zp_ptr_old_addr + 1                                           ; b23d: 85 8f       ..       ; &8F
 ; &b23f referenced 1 time by &b24e
 .return_41
     rts                                                               ; b23f: 60          `        ; Return
@@ -9963,22 +9963,22 @@ tbl_unset_name = copy_default_name_next+1
 ; &b240 referenced 2 times by &b03b, &b11e
 .erase_pointer
     ldy romsel_copy                                                   ; b240: a4 f4       ..       ; Our workspace page
-    lda rom_wksp_table,y                                              ; b242: b9 f0 0d    ...   
+    lda rom_wksp_table,y                                              ; b242: b9 f0 0d    ...      ; Workspace page
     clc                                                               ; b245: 18          .        ; plus 3
-    adc #3                                                            ; b246: 69 03       i.    
+    adc #3                                                            ; b246: 69 03       i.       ; plus 3
     sta zp_ptr_dst + 1                                                ; b248: 85 87       ..       ; Saved background
-    stz zp_ptr_dst                                                    ; b24a: 64 86       d.    
+    stz zp_ptr_dst                                                    ; b24a: 64 86       d.       ; Offset 0
     lda zp_ptr_old_addr + 1                                           ; b24c: a5 8f       ..       ; Anything drawn?
     bmi return_41                                                     ; b24e: 30 ef       0.       ; No: return
     pha                                                               ; b250: 48          H        ; Push the address
-    lda zp_ptr_old_addr                                               ; b251: a5 8e       ..    
-    pha                                                               ; b253: 48          H     
+    lda zp_ptr_old_addr                                               ; b251: a5 8e       ..       ; Push the old address
+    pha                                                               ; b253: 48          H        ; low byte too
     ldy #0                                                            ; b254: a0 00       ..       ; Buffer index 0
-    sty zp_ptr_buffer_index                                           ; b256: 84 8a       ..    
+    sty zp_ptr_buffer_index                                           ; b256: 84 8a       ..       ; Buffer index 0
 ; &b258 referenced 2 times by &b29c, &b2c0
 .erase_column_start
     ldy #0                                                            ; b258: a0 00       ..       ; Screen offset 0
-    sty zp_ptr_screen_index                                           ; b25a: 84 89       ..    
+    sty zp_ptr_screen_index                                           ; b25a: 84 89       ..       ; Screen offset 0
     lda zp_ptr_old_addr + 1                                           ; b25c: a5 8f       ..       ; Address in screen memory?
     bmi erase_skip_column                                             ; b25e: 30 65       0e       ; &8000 or above: skip the column
     cmp #&30                                                          ; b260: c9 30       .0       ; Below &3000?
@@ -9990,74 +9990,74 @@ tbl_unset_name = copy_default_name_next+1
 ; &b26d referenced 1 time by &b286
 .erase_byte_loop
     ldy zp_ptr_buffer_index                                           ; b26d: a4 8a       ..       ; Saved byte
-    lda (zp_ptr_dst),y                                                ; b26f: b1 86       ..    
+    lda (zp_ptr_dst),y                                                ; b26f: b1 86       ..       ; Saved byte
     ldy zp_ptr_screen_index                                           ; b271: a4 89       ..       ; Back to the screen
-    sta (zp_ptr_old_addr),y                                           ; b273: 91 8e       ..    
+    sta (zp_ptr_old_addr),y                                           ; b273: 91 8e       ..       ; back to the screen
     inc zp_ptr_buffer_index                                           ; b275: e6 8a       ..       ; Next buffer byte
     lda zp_ptr_buffer_index                                           ; b277: a5 8a       ..       ; Column of 16 done?
-    and #&0f                                                          ; b279: 29 0f       ).    
+    and #&0f                                                          ; b279: 29 0f       ).       ; Every 16th byte
     beq erase_next_column                                             ; b27b: f0 22       ."       ; Yes: next column
     inc zp_ptr_screen_index                                           ; b27d: e6 89       ..       ; Next screen byte
     lda zp_ptr_screen_index                                           ; b27f: a5 89       ..       ; Still in this character row?
-    clc                                                               ; b281: 18          .     
-    adc zp_ptr_old_addr                                               ; b282: 65 8e       e.    
-    and #7                                                            ; b284: 29 07       ).    
+    clc                                                               ; b281: 18          .        ; Prepare to add
+    adc zp_ptr_old_addr                                               ; b282: 65 8e       e.       ; Address of the next byte
+    and #7                                                            ; b284: 29 07       ).       ; crosses into the next character row?
     bne erase_byte_loop                                               ; b286: d0 e5       ..       ; Yes
 ; &b288 referenced 1 time by &b2da
 .erase_next_char_row
     ldy ptr_screen_mode                                               ; b288: ac 08 09    ...      ; Next character row down
     lda zp_ptr_old_addr                                               ; b28b: a5 8e       ..       ; Start of the row
-    and #&f8                                                          ; b28d: 29 f8       ).    
-    clc                                                               ; b28f: 18          .     
+    and #&f8                                                          ; b28d: 29 f8       ).       ; Start of this character row
+    clc                                                               ; b28f: 18          .        ; Prepare to add
     adc tbl_row_length_lo,y                                           ; b290: 79 8a b9    y..      ; plus the row length
-    sta zp_ptr_old_addr                                               ; b293: 85 8e       ..    
-    lda zp_ptr_old_addr + 1                                           ; b295: a5 8f       ..    
-    adc tbl_row_length_hi,y                                           ; b297: 79 8d b9    y..   
-    sta zp_ptr_old_addr + 1                                           ; b29a: 85 8f       ..    
+    sta zp_ptr_old_addr                                               ; b293: 85 8e       ..       ; Low byte
+    lda zp_ptr_old_addr + 1                                           ; b295: a5 8f       ..       ; High byte
+    adc tbl_row_length_hi,y                                           ; b297: 79 8d b9    y..      ; with the carry
+    sta zp_ptr_old_addr + 1                                           ; b29a: 85 8f       ..       ; Next row's address
     jmp erase_column_start                                            ; b29c: 4c 58 b2    LX.      ; Continue the column
 ; &b29f referenced 2 times by &b27b, &b2ce
 .erase_next_column
     lda ptr_erase_left                                                ; b29f: ad 14 09    ...      ; Left edge 16 units right
-    clc                                                               ; b2a2: 18          .     
-    adc #&10                                                          ; b2a3: 69 10       i.    
-    sta ptr_erase_left                                                ; b2a5: 8d 14 09    ...   
-    bcc erase_next_column_addr                                        ; b2a8: 90 03       ..    
-    inc ptr_erase_left + 1                                            ; b2aa: ee 15 09    ...   
+    clc                                                               ; b2a2: 18          .        ; Prepare to add
+    adc #&10                                                          ; b2a3: 69 10       i.       ; 16 units
+    sta ptr_erase_left                                                ; b2a5: 8d 14 09    ...      ; Low byte
+    bcc erase_next_column_addr                                        ; b2a8: 90 03       ..       ; No carry
+    inc ptr_erase_left + 1                                            ; b2aa: ee 15 09    ...      ; High byte
 ; &b2ad referenced 1 time by &b2a8
 .erase_next_column_addr
     pla                                                               ; b2ad: 68          h        ; Column start
     clc                                                               ; b2ae: 18          .        ; plus 8: next byte column
-    adc #8                                                            ; b2af: 69 08       i.    
-    sta zp_ptr_old_addr                                               ; b2b1: 85 8e       ..    
-    pla                                                               ; b2b3: 68          h     
-    adc #0                                                            ; b2b4: 69 00       i.    
-    sta zp_ptr_old_addr + 1                                           ; b2b6: 85 8f       ..    
+    adc #8                                                            ; b2af: 69 08       i.       ; 8 bytes on
+    sta zp_ptr_old_addr                                               ; b2b1: 85 8e       ..       ; New column address low
+    pla                                                               ; b2b3: 68          h        ; Column start high
+    adc #0                                                            ; b2b4: 69 00       i.       ; with the carry
+    sta zp_ptr_old_addr + 1                                           ; b2b6: 85 8f       ..       ; New column address high
     pha                                                               ; b2b8: 48          H        ; Push it back
-    lda zp_ptr_old_addr                                               ; b2b9: a5 8e       ..    
-    pha                                                               ; b2bb: 48          H     
+    lda zp_ptr_old_addr                                               ; b2b9: a5 8e       ..       ; Low byte
+    pha                                                               ; b2bb: 48          H        ; pushed too
     ldy zp_ptr_buffer_index                                           ; b2bc: a4 8a       ..       ; All four columns?
-    cpy #&40                                                          ; b2be: c0 40       .@    
+    cpy #&40                                                          ; b2be: c0 40       .@       ; 64 bytes done?
     bne erase_column_start                                            ; b2c0: d0 96       ..       ; No: next column
 ; &b2c2 referenced 1 time by &b26b
 .erase_done
     pla                                                               ; b2c2: 68          h        ; Discard the column start
-    pla                                                               ; b2c3: 68          h     
+    pla                                                               ; b2c3: 68          h        ; (two bytes)
     rts                                                               ; b2c4: 60          `        ; Return
 ; &b2c5 referenced 2 times by &b25e, &b267
 .erase_skip_column
     lda zp_ptr_buffer_index                                           ; b2c5: a5 8a       ..       ; Skip the rest of the column
-    and #&f0                                                          ; b2c7: 29 f0       ).    
-    clc                                                               ; b2c9: 18          .     
-    adc #&10                                                          ; b2ca: 69 10       i.    
-    sta zp_ptr_buffer_index                                           ; b2cc: 85 8a       ..    
-    jmp erase_next_column                                             ; b2ce: 4c 9f b2    L..   
+    and #&f0                                                          ; b2c7: 29 f0       ).       ; Start of this column
+    clc                                                               ; b2c9: 18          .        ; Prepare to add
+    adc #&10                                                          ; b2ca: 69 10       i.       ; plus 16: next column
+    sta zp_ptr_buffer_index                                           ; b2cc: 85 8a       ..       ; Buffer index
+    jmp erase_next_column                                             ; b2ce: 4c 9f b2    L..      ; Next column
 ; &b2d1 referenced 1 time by &b262
 .erase_below_screen
     lda zp_ptr_old_addr                                               ; b2d1: a5 8e       ..       ; Rows above the screen:
     and #7                                                            ; b2d3: 29 07       ).       ; skip as many buffer bytes
-    clc                                                               ; b2d5: 18          .     
-    adc zp_ptr_buffer_index                                           ; b2d6: 65 8a       e.    
-    sta zp_ptr_buffer_index                                           ; b2d8: 85 8a       ..    
+    clc                                                               ; b2d5: 18          .        ; Prepare to add
+    adc zp_ptr_buffer_index                                           ; b2d6: 65 8a       e.       ; pixel rows to skip
+    sta zp_ptr_buffer_index                                           ; b2d8: 85 8a       ..       ; Buffer index advanced
     jmp erase_next_char_row                                           ; b2da: 4c 88 b2    L..      ; Next character row
 ; &b2dd referenced 1 time by &b2fc
 .bad_mode_error
@@ -10081,72 +10081,72 @@ tbl_unset_name = copy_default_name_next+1
 .build_pointer_shape
     sta ptr_shape                                                     ; b2ed: 8d 0b 09    ...      ; Remember the shape
     asl a                                                             ; b2f0: 0a          .        ; Times 64
-    asl a                                                             ; b2f1: 0a          .     
-    asl a                                                             ; b2f2: 0a          .     
-    asl a                                                             ; b2f3: 0a          .     
-    asl a                                                             ; b2f4: 0a          .     
-    asl a                                                             ; b2f5: 0a          .     
-    tay                                                               ; b2f6: a8          .     
+    asl a                                                             ; b2f1: 0a          .        ; (six shifts)
+    asl a                                                             ; b2f2: 0a          .        ; (six shifts)
+    asl a                                                             ; b2f3: 0a          .        ; (six shifts)
+    asl a                                                             ; b2f4: 0a          .        ; (six shifts)
+    asl a                                                             ; b2f5: 0a          .        ; (six shifts)
+    tay                                                               ; b2f6: a8          .        ; Y = offset of the shape
     lda ptr_screen_mode                                               ; b2f7: ad 08 09    ...      ; MODE 0-2?
-    cmp #3                                                            ; b2fa: c9 03       ..    
+    cmp #3                                                            ; b2fa: c9 03       ..       ; Above 2?
     bcs bad_mode_error                                                ; b2fc: b0 df       ..       ; No: "Bad MODE"
     pha                                                               ; b2fe: 48          H        ; Shapes for this MODE
-    clc                                                               ; b2ff: 18          .     
-    adc #>(tbl_pointer_shapes)                                        ; b300: 69 b9       i.    
-    sta zp_ptr_src + 1                                                ; b302: 85 85       ..    
-    lda #<(tbl_pointer_shapes)                                        ; b304: a9 a8       ..    
-    sta zp_ptr_src                                                    ; b306: 85 84       ..    
+    clc                                                               ; b2ff: 18          .        ; Prepare to add
+    adc #>(tbl_pointer_shapes)                                        ; b300: 69 b9       i.       ; Shape page for the MODE
+    sta zp_ptr_src + 1                                                ; b302: 85 85       ..       ; Source high
+    lda #<(tbl_pointer_shapes)                                        ; b304: a9 a8       ..       ; Low byte
+    sta zp_ptr_src                                                    ; b306: 85 84       ..       ; Source low
     pla                                                               ; b308: 68          h        ; Masks for this MODE
-    clc                                                               ; b309: 18          .     
-    adc #>(tbl_pointer_masks)                                         ; b30a: 69 bc       i.    
-    sta zp_ptr_dst + 1                                                ; b30c: 85 87       ..    
-    lda #<(tbl_pointer_masks)                                         ; b30e: a9 a8       ..    
-    sta zp_ptr_dst                                                    ; b310: 85 86       ..    
+    clc                                                               ; b309: 18          .        ; Prepare to add
+    adc #>(tbl_pointer_masks)                                         ; b30a: 69 bc       i.       ; Mask page for the MODE
+    sta zp_ptr_dst + 1                                                ; b30c: 85 87       ..       ; Mask source high
+    lda #<(tbl_pointer_masks)                                         ; b30e: a9 a8       ..       ; Low byte
+    sta zp_ptr_dst                                                    ; b310: 85 86       ..       ; Mask source low
     ldx romsel_copy                                                   ; b312: a6 f4       ..       ; First page of private workspace
-    lda rom_wksp_table,x                                              ; b314: bd f0 0d    ...   
-    inc a                                                             ; b317: 1a          .     
-    sta zp_ptr_new_addr + 1                                           ; b318: 85 8d       ..    
-    stz zp_ptr_new_addr                                               ; b31a: 64 8c       d.    
+    lda rom_wksp_table,x                                              ; b314: bd f0 0d    ...      ; Workspace page
+    inc a                                                             ; b317: 1a          .        ; plus 1
+    sta zp_ptr_new_addr + 1                                           ; b318: 85 8d       ..       ; Destination high
+    stz zp_ptr_new_addr                                               ; b31a: 64 8c       d.       ; Destination low 0
     sty zp_ptr_buffer_index                                           ; b31c: 84 8a       ..       ; Source index
     ldy #0                                                            ; b31e: a0 00       ..       ; Destination index 0
-    sty zp_ptr_screen_index                                           ; b320: 84 89       ..    
+    sty zp_ptr_screen_index                                           ; b320: 84 89       ..       ; Destination index 0
 ; &b322 referenced 1 time by &b33e
 .copy_shape_loop
     ldy zp_ptr_buffer_index                                           ; b322: a4 8a       ..       ; Shape byte
-    lda (zp_ptr_src),y                                                ; b324: b1 84       ..    
+    lda (zp_ptr_src),y                                                ; b324: b1 84       ..       ; Shape byte
     ldy zp_ptr_screen_index                                           ; b326: a4 89       ..       ; to the first page
-    sta (zp_ptr_new_addr),y                                           ; b328: 91 8c       ..    
+    sta (zp_ptr_new_addr),y                                           ; b328: 91 8c       ..       ; Store it
     ldy zp_ptr_buffer_index                                           ; b32a: a4 8a       ..       ; Mask byte
-    lda (zp_ptr_dst),y                                                ; b32c: b1 86       ..    
-    ldy zp_ptr_screen_index                                           ; b32e: a4 89       ..    
+    lda (zp_ptr_dst),y                                                ; b32c: b1 86       ..       ; Mask byte
+    ldy zp_ptr_screen_index                                           ; b32e: a4 89       ..       ; Destination index
     inc zp_ptr_new_addr + 1                                           ; b330: e6 8d       ..       ; to the second page
-    sta (zp_ptr_new_addr),y                                           ; b332: 91 8c       ..    
-    dec zp_ptr_new_addr + 1                                           ; b334: c6 8d       ..    
+    sta (zp_ptr_new_addr),y                                           ; b332: 91 8c       ..       ; Store it
+    dec zp_ptr_new_addr + 1                                           ; b334: c6 8d       ..       ; Back to the shape page
     inc zp_ptr_buffer_index                                           ; b336: e6 8a       ..       ; Next
-    inc zp_ptr_screen_index                                           ; b338: e6 89       ..    
-    ldy zp_ptr_screen_index                                           ; b33a: a4 89       ..    
+    inc zp_ptr_screen_index                                           ; b338: e6 89       ..       ; Next destination
+    ldy zp_ptr_screen_index                                           ; b33a: a4 89       ..       ; Destination index
     cpy #&40                                                          ; b33c: c0 40       .@       ; 64 bytes?
     bne copy_shape_loop                                               ; b33e: d0 e2       ..       ; No: loop
     stz zp_ptr_src                                                    ; b340: 64 84       d.       ; Shifted shape copies
-    lda #&40                                                          ; b342: a9 40       .@    
-    sta zp_ptr_dst                                                    ; b344: 85 86       ..    
+    lda #&40                                                          ; b342: a9 40       .@       ; offset &40
+    sta zp_ptr_dst                                                    ; b344: 85 86       ..       ; Destination low
     ldx romsel_copy                                                   ; b346: a6 f4       ..       ; from offset 0 to &40 of the first page
-    lda rom_wksp_table,x                                              ; b348: bd f0 0d    ...   
-    inc a                                                             ; b34b: 1a          .     
-    sta zp_ptr_src + 1                                                ; b34c: 85 85       ..    
-    sta zp_ptr_dst + 1                                                ; b34e: 85 87       ..    
+    lda rom_wksp_table,x                                              ; b348: bd f0 0d    ...      ; Workspace page
+    inc a                                                             ; b34b: 1a          .        ; plus 1
+    sta zp_ptr_src + 1                                                ; b34c: 85 85       ..       ; Source high
+    sta zp_ptr_dst + 1                                                ; b34e: 85 87       ..       ; Destination high
     lda #0                                                            ; b350: a9 00       ..       ; Shifting a shape
-    sta zp_ptr_fill                                                   ; b352: 85 88       ..    
+    sta zp_ptr_fill                                                   ; b352: 85 88       ..       ; Shift in zeros
     jsr shift_shape_copies                                            ; b354: 20 6b b3     k.      ; Make them
     stz zp_ptr_src                                                    ; b357: 64 84       d.       ; Shifted mask copies
-    lda #&40                                                          ; b359: a9 40       .@    
-    sta zp_ptr_dst                                                    ; b35b: 85 86       ..    
+    lda #&40                                                          ; b359: a9 40       .@       ; offset &40
+    sta zp_ptr_dst                                                    ; b35b: 85 86       ..       ; Destination low
     ldx romsel_copy                                                   ; b35d: a6 f4       ..       ; in the second page
-    lda rom_wksp_table,x                                              ; b35f: bd f0 0d    ...   
-    clc                                                               ; b362: 18          .     
-    adc #2                                                            ; b363: 69 02       i.    
-    sta zp_ptr_src + 1                                                ; b365: 85 85       ..    
-    sta zp_ptr_dst + 1                                                ; b367: 85 87       ..    
+    lda rom_wksp_table,x                                              ; b35f: bd f0 0d    ...      ; Workspace page
+    clc                                                               ; b362: 18          .        ; Prepare to add
+    adc #2                                                            ; b363: 69 02       i.       ; plus 2
+    sta zp_ptr_src + 1                                                ; b365: 85 85       ..       ; Source high
+    sta zp_ptr_dst + 1                                                ; b367: 85 87       ..       ; Destination high
     dec zp_ptr_fill                                                   ; b369: c6 88       ..       ; Shifting a mask
 ; ***************************************************************************************
 ; Make the shifted copies of a shape
@@ -10157,14 +10157,14 @@ tbl_unset_name = copy_default_name_next+1
 ; &b36b referenced 1 time by &b354
 .shift_shape_copies
     lda ptr_screen_mode                                               ; b36b: ad 08 09    ...      ; MODE 0?
-    beq shift_mode_0                                                  ; b36e: f0 51       .Q    
+    beq shift_mode_0                                                  ; b36e: f0 51       .Q       ; Yes
     cmp #1                                                            ; b370: c9 01       ..       ; MODE 1?
-    beq shift_mode_1                                                  ; b372: f0 03       ..    
+    beq shift_mode_1                                                  ; b372: f0 03       ..       ; Yes
     jmp shift_mode_2                                                  ; b374: 4c fe b3    L..      ; MODE 2
 ; &b377 referenced 1 time by &b372
 .shift_mode_1
     jsr shift_mode_1_once                                             ; b377: 20 7d b3     }.      ; Three copies, one pixel apart
-    jsr shift_mode_1_once                                             ; b37a: 20 7d b3     }.   
+    jsr shift_mode_1_once                                             ; b37a: 20 7d b3     }.      ; Second copy
 ; ***************************************************************************************
 ; Shift a MODE 1 shape one pixel right
 ;
@@ -10177,27 +10177,27 @@ tbl_unset_name = copy_default_name_next+1
 ; &b37f referenced 1 time by &b3ad
 .shift1_row_loop
     lda zp_ptr_fill                                                   ; b37f: a5 88       ..       ; Fill bit: C set for a mask
-    cmp #&ff                                                          ; b381: c9 ff       ..    
-    lda #0                                                            ; b383: a9 00       ..    
-    php                                                               ; b385: 08          .     
+    cmp #&ff                                                          ; b381: c9 ff       ..       ; C set for a mask
+    lda #0                                                            ; b383: a9 00       ..       ; Column offset 0
+    php                                                               ; b385: 08          .        ; Save C
 ; &b386 referenced 1 time by &b3a7
 .shift1_column_loop
     sta zp_ptr_buffer_index                                           ; b386: 85 8a       ..       ; Column offset
-    txa                                                               ; b388: 8a          .     
-    ora zp_ptr_buffer_index                                           ; b389: 05 8a       ..    
-    tay                                                               ; b38b: a8          .     
+    txa                                                               ; b388: 8a          .        ; Row
+    ora zp_ptr_buffer_index                                           ; b389: 05 8a       ..       ; plus column offset
+    tay                                                               ; b38b: a8          .        ; as the index
     lda (zp_ptr_src),y                                                ; b38c: b1 84       ..       ; Byte
     plp                                                               ; b38e: 28          (        ; Bit from the byte to the left
-    bcs shift1_set_bit_4                                              ; b38f: b0 04       ..    
+    bcs shift1_set_bit_4                                              ; b38f: b0 04       ..       ; Bit set: set bit 4
     and #&ef                                                          ; b391: 29 ef       ).       ; into bit 4
-    bcc shift1_rotate                                                 ; b393: 90 02       ..    
+    bcc shift1_rotate                                                 ; b393: 90 02       ..       ; Always
 ; &b395 referenced 1 time by &b38f
 .shift1_set_bit_4
-    ora #&10                                                          ; b395: 09 10       ..    
+    ora #&10                                                          ; b395: 09 10       ..       ; Set bit 4
 ; &b397 referenced 1 time by &b393
 .shift1_rotate
     bit zp_ptr_fill                                                   ; b397: 24 88       $.       ; Mask?
-    bmi shift1_store                                                  ; b399: 30 01       0.    
+    bmi shift1_store                                                  ; b399: 30 01       0.       ; Yes: keep C (one)
     clc                                                               ; b39b: 18          .        ; No: shift in 0
 ; &b39c referenced 1 time by &b399
 .shift1_store
@@ -10205,8 +10205,8 @@ tbl_unset_name = copy_default_name_next+1
     php                                                               ; b39d: 08          .        ; Keep bit 0 for the next byte
     sta (zp_ptr_dst),y                                                ; b39e: 91 86       ..       ; Store
     lda zp_ptr_buffer_index                                           ; b3a0: a5 8a       ..       ; Next column
-    clc                                                               ; b3a2: 18          .     
-    adc #&10                                                          ; b3a3: 69 10       i.    
+    clc                                                               ; b3a2: 18          .        ; Prepare to add
+    adc #&10                                                          ; b3a3: 69 10       i.       ; 16 bytes per column
     cmp #&40                                                          ; b3a5: c9 40       .@       ; Four columns?
     bne shift1_column_loop                                            ; b3a7: d0 dd       ..       ; No
     plp                                                               ; b3a9: 28          (        ; Drop the last bit
@@ -10217,20 +10217,20 @@ tbl_unset_name = copy_default_name_next+1
 .shift_next_copy
     lda zp_ptr_src + 1                                                ; b3af: a5 85       ..       ; Next copy:
     sta zp_ptr_dst + 1                                                ; b3b1: 85 87       ..       ; the destination
-    lda zp_ptr_dst                                                    ; b3b3: a5 86       ..    
+    lda zp_ptr_dst                                                    ; b3b3: a5 86       ..       ; Destination low
     sta zp_ptr_src                                                    ; b3b5: 85 84       ..       ; becomes the source
-    clc                                                               ; b3b7: 18          .     
+    clc                                                               ; b3b7: 18          .        ; Prepare to add
     adc #&40                                                          ; b3b8: 69 40       i@       ; and the next 64 bytes the destination
-    sta zp_ptr_dst                                                    ; b3ba: 85 86       ..    
-    bcc shift_return                                                  ; b3bc: 90 02       ..    
-    inc zp_ptr_dst + 1                                                ; b3be: e6 87       ..    
+    sta zp_ptr_dst                                                    ; b3ba: 85 86       ..       ; New destination low
+    bcc shift_return                                                  ; b3bc: 90 02       ..       ; No carry
+    inc zp_ptr_dst + 1                                                ; b3be: e6 87       ..       ; High byte
 ; &b3c0 referenced 1 time by &b3bc
 .shift_return
     rts                                                               ; b3c0: 60          `        ; Return
 ; &b3c1 referenced 1 time by &b36e
 .shift_mode_0
     jsr shift_mode_0_once                                             ; b3c1: 20 c7 b3     ..      ; Three copies, two pixels apart
-    jsr shift_mode_0_once                                             ; b3c4: 20 c7 b3     ..   
+    jsr shift_mode_0_once                                             ; b3c4: 20 c7 b3     ..      ; Second copy
 ; ***************************************************************************************
 ; Shift a MODE 0 shape two pixels right
 ;
@@ -10240,9 +10240,9 @@ tbl_unset_name = copy_default_name_next+1
 .shift_mode_0_once
     jsr rotate_shape_right                                            ; b3c7: 20 d8 b3     ..      ; Rotate once
     lda zp_ptr_src + 1                                                ; b3ca: a5 85       ..       ; into the destination,
-    sta zp_ptr_dst + 1                                                ; b3cc: 85 87       ..    
-    lda zp_ptr_dst                                                    ; b3ce: a5 86       ..    
-    sta zp_ptr_src                                                    ; b3d0: 85 84       ..    
+    sta zp_ptr_dst + 1                                                ; b3cc: 85 87       ..       ; Source high
+    lda zp_ptr_dst                                                    ; b3ce: a5 86       ..       ; Destination low
+    sta zp_ptr_src                                                    ; b3d0: 85 84       ..       ; becomes the source
     jsr rotate_shape_right                                            ; b3d2: 20 d8 b3     ..      ; then again in place
     jmp shift_next_copy                                               ; b3d5: 4c af b3    L..      ; Next copy
 ; ***************************************************************************************
@@ -10256,23 +10256,23 @@ tbl_unset_name = copy_default_name_next+1
 ; &b3da referenced 1 time by &b3fb
 .rotate_row_loop
     lda zp_ptr_fill                                                   ; b3da: a5 88       ..       ; Fill bit: C set for a mask
-    cmp #&ff                                                          ; b3dc: c9 ff       ..    
-    lda #0                                                            ; b3de: a9 00       ..    
-    php                                                               ; b3e0: 08          .     
+    cmp #&ff                                                          ; b3dc: c9 ff       ..       ; C set for a mask
+    lda #0                                                            ; b3de: a9 00       ..       ; Column offset 0
+    php                                                               ; b3e0: 08          .        ; Save C
 ; &b3e1 referenced 1 time by &b3f5
 .rotate_column_loop
     sta zp_ptr_buffer_index                                           ; b3e1: 85 8a       ..       ; Column offset
-    txa                                                               ; b3e3: 8a          .     
-    ora zp_ptr_buffer_index                                           ; b3e4: 05 8a       ..    
-    tay                                                               ; b3e6: a8          .     
+    txa                                                               ; b3e3: 8a          .        ; Row
+    ora zp_ptr_buffer_index                                           ; b3e4: 05 8a       ..       ; plus column offset
+    tay                                                               ; b3e6: a8          .        ; as the index
     lda (zp_ptr_src),y                                                ; b3e7: b1 84       ..       ; Byte
     plp                                                               ; b3e9: 28          (        ; Carry in
     ror a                                                             ; b3ea: 6a          j        ; Rotate right
     php                                                               ; b3eb: 08          .        ; Carry out
     sta (zp_ptr_dst),y                                                ; b3ec: 91 86       ..       ; Store
     lda zp_ptr_buffer_index                                           ; b3ee: a5 8a       ..       ; Next column
-    clc                                                               ; b3f0: 18          .     
-    adc #&10                                                          ; b3f1: 69 10       i.    
+    clc                                                               ; b3f0: 18          .        ; Prepare to add
+    adc #&10                                                          ; b3f1: 69 10       i.       ; 16 bytes per column
     cmp #&40                                                          ; b3f3: c9 40       .@       ; Four columns?
     bne rotate_column_loop                                            ; b3f5: d0 ea       ..       ; No
     plp                                                               ; b3f7: 28          (        ; Drop the last bit
@@ -10297,15 +10297,15 @@ tbl_unset_name = copy_default_name_next+1
 ; &b409 referenced 1 time by &b43b
 .shift2_row_loop
     lda zp_ptr_fill                                                   ; b409: a5 88       ..       ; Fill: C set for a mask
-    cmp #&ff                                                          ; b40b: c9 ff       ..    
-    lda #0                                                            ; b40d: a9 00       ..    
-    php                                                               ; b40f: 08          .     
+    cmp #&ff                                                          ; b40b: c9 ff       ..       ; C set for a mask
+    lda #0                                                            ; b40d: a9 00       ..       ; Column offset 0
+    php                                                               ; b40f: 08          .        ; Save C
 ; &b410 referenced 1 time by &b435
 .shift2_column_loop
     sta zp_ptr_buffer_index                                           ; b410: 85 8a       ..       ; Column offset
-    txa                                                               ; b412: 8a          .     
-    ora zp_ptr_buffer_index                                           ; b413: 05 8a       ..    
-    tay                                                               ; b415: a8          .     
+    txa                                                               ; b412: 8a          .        ; Row
+    ora zp_ptr_buffer_index                                           ; b413: 05 8a       ..       ; plus column offset
+    tay                                                               ; b415: a8          .        ; as the index
     lda (zp_ptr_src),y                                                ; b416: b1 84       ..       ; Byte
     and #&aa                                                          ; b418: 29 aa       ).       ; Left pixel
     lsr a                                                             ; b41a: 4a          J        ; into the right position
@@ -10322,11 +10322,11 @@ tbl_unset_name = copy_default_name_next+1
     sta (zp_ptr_dst),y                                                ; b426: 91 86       ..       ; Store
     lda (zp_ptr_src),y                                                ; b428: b1 84       ..       ; Right pixel
     and #&55                                                          ; b42a: 29 55       )U       ; for the next byte
-    lsr a                                                             ; b42c: 4a          J     
+    lsr a                                                             ; b42c: 4a          J        ; into the left position, via C
     php                                                               ; b42d: 08          .        ; Carry it
     lda zp_ptr_buffer_index                                           ; b42e: a5 8a       ..       ; Next column
-    clc                                                               ; b430: 18          .     
-    adc #&10                                                          ; b431: 69 10       i.    
+    clc                                                               ; b430: 18          .        ; Prepare to add
+    adc #&10                                                          ; b431: 69 10       i.       ; 16 bytes per column
     cmp #&40                                                          ; b433: c9 40       .@       ; Four columns?
     bne shift2_column_loop                                            ; b435: d0 d9       ..       ; No
     plp                                                               ; b437: 28          (        ; Drop it
@@ -10340,9 +10340,9 @@ tbl_unset_name = copy_default_name_next+1
 ; &b442 referenced 1 time by &b447
 .copy_shape_unshifted_loop
     lda (zp_ptr_src),y                                                ; b442: b1 84       ..       ; Copy unchanged
-    sta (zp_ptr_dst),y                                                ; b444: 91 86       ..    
-    dey                                                               ; b446: 88          .     
-    bpl copy_shape_unshifted_loop                                     ; b447: 10 f9       ..    
+    sta (zp_ptr_dst),y                                                ; b444: 91 86       ..       ; Store it
+    dey                                                               ; b446: 88          .        ; Next
+    bpl copy_shape_unshifted_loop                                     ; b447: 10 f9       ..       ; Loop
     jmp shift_next_copy                                               ; b449: 4c af b3    L..      ; Next copy
 ; ***************************************************************************************
 ; Find the screen address for the pointer
@@ -10357,17 +10357,17 @@ tbl_unset_name = copy_default_name_next+1
 ; &b44c referenced 1 time by &b10e
 .screen_address_for_pointer
     lda ptr_top + 1                                                   ; b44c: ad 17 09    ...      ; Top / 4
-    sta zp_ptr_new_addr                                               ; b44f: 85 8c       ..    
-    lda ptr_top                                                       ; b451: ad 16 09    ...   
-    lsr zp_ptr_new_addr                                               ; b454: 46 8c       F.    
+    sta zp_ptr_new_addr                                               ; b44f: 85 8c       ..       ; High byte
+    lda ptr_top                                                       ; b451: ad 16 09    ...      ; Low byte
+    lsr zp_ptr_new_addr                                               ; b454: 46 8c       F.       ; / 2
     ror a                                                             ; b456: 6a          j     
-    lsr zp_ptr_new_addr                                               ; b457: 46 8c       F.    
+    lsr zp_ptr_new_addr                                               ; b457: 46 8c       F.       ; / 4
     ror a                                                             ; b459: 6a          j     
-    sta ptr_top                                                       ; b45a: 8d 16 09    ...   
+    sta ptr_top                                                       ; b45a: 8d 16 09    ...      ; Top in pixel rows
     lsr a                                                             ; b45d: 4a          J        ; Character row from the bottom
-    lsr a                                                             ; b45e: 4a          J     
-    lsr a                                                             ; b45f: 4a          J     
-    tax                                                               ; b460: aa          .     
+    lsr a                                                             ; b45e: 4a          J        ; / 8:
+    lsr a                                                             ; b45f: 4a          J        ; character rows
+    tax                                                               ; b460: aa          .        ; into X
     lda ptr_left + 1                                                  ; b461: ad 13 09    ...      ; Left edge negative?
     bpl screen_addr_check_top                                         ; b464: 10 01       ..       ; No
     inx                                                               ; b466: e8          .        ; Yes: one row up
@@ -10376,47 +10376,47 @@ tbl_unset_name = copy_default_name_next+1
     lda zp_ptr_new_addr                                               ; b467: a5 8c       ..       ; Above the screen?
     beq screen_addr_row                                               ; b469: f0 10       ..       ; No
     txa                                                               ; b46b: 8a          .        ; Rows 32 and 33
-    clc                                                               ; b46c: 18          .     
-    adc #&20                                                          ; b46d: 69 20       i     
-    tax                                                               ; b46f: aa          .     
+    clc                                                               ; b46c: 18          .        ; Prepare to add
+    adc #&20                                                          ; b46d: 69 20       i        ; 32: the rows below the screen
+    tax                                                               ; b46f: aa          .        ; into X
     lda ptr_top                                                       ; b470: ad 16 09    ...      ; Count pixel rows from the other end
-    eor #7                                                            ; b473: 49 07       I.    
-    sta ptr_top                                                       ; b475: 8d 16 09    ...   
-    dec ptr_top                                                       ; b478: ce 16 09    ...   
+    eor #7                                                            ; b473: 49 07       I.       ; Reverse the pixel row
+    sta ptr_top                                                       ; b475: 8d 16 09    ...      ; Store it
+    dec ptr_top                                                       ; b478: ce 16 09    ...      ; less 1
 ; &b47b referenced 1 time by &b469
 .screen_addr_row
     lda tbl_row_addr_hi,x                                             ; b47b: bd 65 b9    .e.      ; Row start address
-    sta zp_ptr_new_addr + 1                                           ; b47e: 85 8d       ..    
-    lda tbl_row_addr_lo,x                                             ; b480: bd 43 b9    .C.   
-    sta zp_ptr_new_addr                                               ; b483: 85 8c       ..    
+    sta zp_ptr_new_addr + 1                                           ; b47e: 85 8d       ..       ; Address high
+    lda tbl_row_addr_lo,x                                             ; b480: bd 43 b9    .C.      ; Row start low
+    sta zp_ptr_new_addr                                               ; b483: 85 8c       ..       ; Address low
     lda ptr_left + 1                                                  ; b485: ad 13 09    ...      ; Left edge high
     bpl screen_addr_column                                            ; b488: 10 03       ..       ; Not negative
     clc                                                               ; b48a: 18          .        ; Negative: wrap
-    adc #5                                                            ; b48b: 69 05       i.    
+    adc #5                                                            ; b48b: 69 05       i.       ; Plus 5 (&0500 graphics units)
 ; &b48d referenced 1 time by &b488
 .screen_addr_column
-    sta zp_ptr_fill                                                   ; b48d: 85 88       ..    
+    sta zp_ptr_fill                                                   ; b48d: 85 88       ..       ; High byte
     lda ptr_left                                                      ; b48f: ad 12 09    ...      ; Left edge / 2
-    lsr zp_ptr_fill                                                   ; b492: 46 88       F.    
-    ror a                                                             ; b494: 6a          j     
+    lsr zp_ptr_fill                                                   ; b492: 46 88       F.       ; Left edge / 2
+    ror a                                                             ; b494: 6a          j        ; low byte
     and #&f8                                                          ; b495: 29 f8       ).       ; Byte column
     clc                                                               ; b497: 18          .        ; Add to the row address
-    adc zp_ptr_new_addr                                               ; b498: 65 8c       e.    
-    sta zp_ptr_new_addr                                               ; b49a: 85 8c       ..    
-    lda zp_ptr_fill                                                   ; b49c: a5 88       ..    
-    adc zp_ptr_new_addr + 1                                           ; b49e: 65 8d       e.    
-    sta zp_ptr_new_addr + 1                                           ; b4a0: 85 8d       ..    
+    adc zp_ptr_new_addr                                               ; b498: 65 8c       e.       ; Add to the row address
+    sta zp_ptr_new_addr                                               ; b49a: 85 8c       ..       ; Low byte
+    lda zp_ptr_fill                                                   ; b49c: a5 88       ..       ; High byte
+    adc zp_ptr_new_addr + 1                                           ; b49e: 65 8d       e.       ; with the carry
+    sta zp_ptr_new_addr + 1                                           ; b4a0: 85 8d       ..       ; High byte
     lda ptr_top                                                       ; b4a2: ad 16 09    ...      ; Pixel row within the character
     and #7                                                            ; b4a5: 29 07       ).       ; from the top
-    eor #7                                                            ; b4a7: 49 07       I.    
+    eor #7                                                            ; b4a7: 49 07       I.       ; Count from the top
     ora zp_ptr_new_addr                                               ; b4a9: 05 8c       ..       ; Add it
-    sta zp_ptr_new_addr                                               ; b4ab: 85 8c       ..    
+    sta zp_ptr_new_addr                                               ; b4ab: 85 8c       ..       ; Address of the pixel row
     lda ptr_left                                                      ; b4ad: ad 12 09    ...      ; Left edge / 4
-    lsr a                                                             ; b4b0: 4a          J     
+    lsr a                                                             ; b4b0: 4a          J        ; / 4: steps of four units
     lsr a                                                             ; b4b1: 4a          J     
     and #3                                                            ; b4b2: 29 03       ).       ; Shift within the byte
     tax                                                               ; b4b4: aa          .        ; Return it in X
-    rts                                                               ; b4b5: 60          `     
+    rts                                                               ; b4b5: 60          `        ; Return
 .bytev_handler
     cmp #&80                                                          ; b4b6: c9 80       ..       ; OSBYTE &80 (ADVAL)?
     beq bytev_adval                                                   ; b4b8: f0 50       .P       ; Yes
@@ -10424,7 +10424,7 @@ tbl_unset_name = copy_default_name_next+1
 .bytev_pass_on
     pha                                                               ; b4ba: 48          H        ; Save A
     lda saved_bytev + 1                                               ; b4bb: ad 98 0d    ...      ; Old BYTEV in the MOS extended vector page?
-    cmp #&ff                                                          ; b4be: c9 ff       ..    
+    cmp #&ff                                                          ; b4be: c9 ff       ..       ; &FF?
     beq bytev_pass_via_ind3v                                          ; b4c0: f0 04       ..       ; Yes: pass it on through IND3V
     pla                                                               ; b4c2: 68          h        ; Restore A
     jmp (saved_bytev)                                                 ; b4c3: 6c 97 0d    l..      ; Pass to the old BYTEV
@@ -10437,41 +10437,41 @@ tbl_unset_name = copy_default_name_next+1
     ldx #3                                                            ; b4ca: a2 03       ..       ; Save &A8-&AB
 ; &b4cc referenced 1 time by &b4d0
 .bytev_save_zp_loop
-    lda zp_tmp_ptr,x                                                  ; b4cc: b5 a8       ..    
-    pha                                                               ; b4ce: 48          H     
-    dex                                                               ; b4cf: ca          .     
-    bpl bytev_save_zp_loop                                            ; b4d0: 10 fa       ..    
+    lda zp_tmp_ptr,x                                                  ; b4cc: b5 a8       ..       ; &A8+X
+    pha                                                               ; b4ce: 48          H        ; on the stack
+    dex                                                               ; b4cf: ca          .        ; Next
+    bpl bytev_save_zp_loop                                            ; b4d0: 10 fa       ..       ; Loop
     ldy romsel_copy                                                   ; b4d2: a4 f4       ..       ; Our workspace page
-    lda rom_wksp_table,y                                              ; b4d4: b9 f0 0d    ...   
+    lda rom_wksp_table,y                                              ; b4d4: b9 f0 0d    ...      ; Workspace page
     clc                                                               ; b4d7: 18          .        ; plus 3
-    adc #3                                                            ; b4d8: 69 03       i.    
-    sta zp_cmd_handler + 1                                            ; b4da: 85 ab       ..    
+    adc #3                                                            ; b4d8: 69 03       i.       ; plus 3
+    sta zp_cmd_handler + 1                                            ; b4da: 85 ab       ..       ; Pointer high
     stz zp_cmd_handler                                                ; b4dc: 64 aa       d.       ; (zp_cmd_handler) = private block
     ldy #&5b                                                          ; b4de: a0 5b       .[       ; Private copy of ext_vector_table_ptr
-    lda (zp_cmd_handler),y                                            ; b4e0: b1 aa       ..    
+    lda (zp_cmd_handler),y                                            ; b4e0: b1 aa       ..       ; ext_vector_table_ptr low
     clc                                                               ; b4e2: 18          .        ; plus &4E: IND3V's entry
-    adc #&4e                                                          ; b4e3: 69 4e       iN    
-    sta zp_tmp_ptr                                                    ; b4e5: 85 a8       ..    
-    iny                                                               ; b4e7: c8          .     
-    lda (zp_cmd_handler),y                                            ; b4e8: b1 aa       ..    
-    sta zp_tmp_ptr + 1                                                ; b4ea: 85 a9       ..    
+    adc #&4e                                                          ; b4e3: 69 4e       iN       ; plus &4E: IND3V's entry
+    sta zp_tmp_ptr                                                    ; b4e5: 85 a8       ..       ; Destination low
+    iny                                                               ; b4e7: c8          .        ; Next byte
+    lda (zp_cmd_handler),y                                            ; b4e8: b1 aa       ..       ; ext_vector_table_ptr high
+    sta zp_tmp_ptr + 1                                                ; b4ea: 85 a9       ..       ; Destination high
     lda #&5d                                                          ; b4ec: a9 5d       .]       ; Private copy of saved_bytev_ext
-    sta zp_cmd_handler                                                ; b4ee: 85 aa       ..    
+    sta zp_cmd_handler                                                ; b4ee: 85 aa       ..       ; Source low
     ldy #2                                                            ; b4f0: a0 02       ..       ; Three bytes
 ; &b4f2 referenced 1 time by &b4f7
 .bytev_copy_entry_loop
     lda (zp_cmd_handler),y                                            ; b4f2: b1 aa       ..       ; Copy the old BYTEV entry into IND3V's
-    sta (zp_tmp_ptr),y                                                ; b4f4: 91 a8       ..    
-    dey                                                               ; b4f6: 88          .     
-    bpl bytev_copy_entry_loop                                         ; b4f7: 10 f9       ..    
+    sta (zp_tmp_ptr),y                                                ; b4f4: 91 a8       ..       ; to IND3V's entry
+    dey                                                               ; b4f6: 88          .        ; Next
+    bpl bytev_copy_entry_loop                                         ; b4f7: 10 f9       ..       ; Loop
     ldx #0                                                            ; b4f9: a2 00       ..       ; Restore &A8-&AB
 ; &b4fb referenced 1 time by &b501
 .bytev_restore_zp_loop
-    pla                                                               ; b4fb: 68          h     
-    sta zp_tmp_ptr,x                                                  ; b4fc: 95 a8       ..    
-    inx                                                               ; b4fe: e8          .     
-    cpx #4                                                            ; b4ff: e0 04       ..    
-    bne bytev_restore_zp_loop                                         ; b501: d0 f8       ..    
+    pla                                                               ; b4fb: 68          h        ; Saved byte
+    sta zp_tmp_ptr,x                                                  ; b4fc: 95 a8       ..       ; back to &A8+X
+    inx                                                               ; b4fe: e8          .        ; Next
+    cpx #4                                                            ; b4ff: e0 04       ..       ; Four bytes?
+    bne bytev_restore_zp_loop                                         ; b501: d0 f8       ..       ; No: loop
     ply                                                               ; b503: 7a          z        ; Restore Y
     plx                                                               ; b504: fa          .        ; X
     plp                                                               ; b505: 28          (        ; flags
@@ -10480,7 +10480,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &b50a referenced 1 time by &b4b8
 .bytev_adval
     cpx #9                                                            ; b50a: e0 09       ..       ; ADVAL(9): buttons?
-    beq adval_buttons                                                 ; b50c: f0 21       .!    
+    beq adval_buttons                                                 ; b50c: f0 21       .!       ; Yes
     bcs bytev_pass_on                                                 ; b50e: b0 aa       ..       ; Above 9: pass on
     cpx #5                                                            ; b510: e0 05       ..       ; Below 5?
     bcc bytev_pass_on                                                 ; b512: 90 a6       ..       ; Yes: pass on
@@ -10488,14 +10488,14 @@ tbl_unset_name = copy_default_name_next+1
     sei                                                               ; b515: 78          x        ; Disable interrupts
     jsr swap_pointer_block                                            ; b516: 20 f7 b1     ..      ; Swap in the driver block
     txa                                                               ; b519: 8a          .        ; Offset 2*(X-5)
-    asl a                                                             ; b51a: 0a          .     
-    adc #&f6                                                          ; b51b: 69 f6       i.    
-    tay                                                               ; b51d: a8          .     
+    asl a                                                             ; b51a: 0a          .        ; Times 2
+    adc #&f6                                                          ; b51b: 69 f6       i.       ; minus 10
+    tay                                                               ; b51d: a8          .        ; as the index
     lda ptr_bound_x,y                                                 ; b51e: b9 00 09    ...      ; Low byte
-    tax                                                               ; b521: aa          .     
-    iny                                                               ; b522: c8          .     
+    tax                                                               ; b521: aa          .        ; into X
+    iny                                                               ; b522: c8          .        ; Next byte
     lda ptr_bound_x,y                                                 ; b523: b9 00 09    ...      ; High byte
-    tay                                                               ; b526: a8          .     
+    tay                                                               ; b526: a8          .        ; into Y
     jsr swap_pointer_block                                            ; b527: 20 f7 b1     ..      ; Swap the driver block out
     plp                                                               ; b52a: 28          (        ; Restore flags
 ; &b52b referenced 1 time by &b54d
@@ -10532,9 +10532,9 @@ tbl_unset_name = copy_default_name_next+1
     and #&18                                                          ; b556: 29 18       ).       ; CB1 or CB2?
     bne irq_pointer_moved                                             ; b558: d0 0d       ..       ; Yes: the pointer has moved
     lda #>(irq_chain_return)                                          ; b55a: a9 b5       ..       ; Push a return address
-    pha                                                               ; b55c: 48          H     
+    pha                                                               ; b55c: 48          H        ; (high byte)
     lda #<(irq_chain_return)                                          ; b55d: a9 66       .f       ; to the RTS at &B566
-    pha                                                               ; b55f: 48          H     
+    pha                                                               ; b55f: 48          H        ; (low byte)
     php                                                               ; b560: 08          .        ; and flags, for RTI
     lda zp_irq_a_save                                                 ; b561: a5 fc       ..       ; A as on entry
     jmp (saved_irq1v)                                                 ; b563: 6c 9d 0d    l..      ; Pass the interrupt on
@@ -10547,18 +10547,18 @@ tbl_unset_name = copy_default_name_next+1
     phy                                                               ; b56b: 5a          Z        ; Save Y
     tay                                                               ; b56c: a8          .        ; Y = interrupt bits
     lda zp_ptr_src                                                    ; b56d: a5 84       ..       ; Save &84 and &85
-    pha                                                               ; b56f: 48          H     
-    lda zp_ptr_src + 1                                                ; b570: a5 85       ..    
-    pha                                                               ; b572: 48          H     
+    pha                                                               ; b56f: 48          H        ; on the stack
+    lda zp_ptr_src + 1                                                ; b570: a5 85       ..       ; &85
+    pha                                                               ; b572: 48          H        ; on the stack
     phx                                                               ; b573: da          .        ; Save port B
     phy                                                               ; b574: 5a          Z        ; and the interrupt bits
     ldy romsel_copy                                                   ; b575: a4 f4       ..       ; Our workspace page
-    lda rom_wksp_table,y                                              ; b577: b9 f0 0d    ...   
+    lda rom_wksp_table,y                                              ; b577: b9 f0 0d    ...      ; Workspace page
     clc                                                               ; b57a: 18          .        ; plus 3
-    adc #3                                                            ; b57b: 69 03       i.    
-    sta zp_ptr_src + 1                                                ; b57d: 85 85       ..    
+    adc #3                                                            ; b57b: 69 03       i.       ; plus 3
+    sta zp_ptr_src + 1                                                ; b57d: 85 85       ..       ; Pointer high
     lda #&44                                                          ; b57f: a9 44       .D       ; offset &44
-    sta zp_ptr_src                                                    ; b581: 85 84       ..    
+    sta zp_ptr_src                                                    ; b581: 85 84       ..       ; Pointer low
     jsr swap_pointer_position                                         ; b583: 20 d4 b6     ..      ; Swap in the position
     ply                                                               ; b586: 7a          z        ; Interrupt bits
     jsr detect_pointer_device                                         ; b587: 20 5b b6     [.      ; Device type
@@ -10566,37 +10566,37 @@ tbl_unset_name = copy_default_name_next+1
     and #&10                                                          ; b58b: 29 10       ).       ; CB1: X moved?
     beq irq_check_y                                                   ; b58d: f0 3d       .=       ; No
     pla                                                               ; b58f: 68          h        ; Port B
-    pha                                                               ; b590: 48          H     
+    pha                                                               ; b590: 48          H        ; Put it back
     and tbl_dir_x,x                                                   ; b591: 3d cc b6    =..      ; X direction bit
     beq irq_x_decrease                                                ; b594: f0 1d       ..       ; Clear: decrease
     lda ptr_x + 1                                                     ; b596: ad 05 09    ...      ; At &04FC?
-    cmp #4                                                            ; b599: c9 04       ..    
-    bne irq_x_increase                                                ; b59b: d0 07       ..    
-    lda ptr_x                                                         ; b59d: ad 04 09    ...   
-    cmp #&fc                                                          ; b5a0: c9 fc       ..    
+    cmp #4                                                            ; b599: c9 04       ..       ; X high 4?
+    bne irq_x_increase                                                ; b59b: d0 07       ..       ; No: room to increase
+    lda ptr_x                                                         ; b59d: ad 04 09    ...      ; X low
+    cmp #&fc                                                          ; b5a0: c9 fc       ..       ; &FC or more?
     bcs irq_check_y                                                   ; b5a2: b0 28       .(       ; Yes: no change
 ; &b5a4 referenced 1 time by &b59b
 .irq_x_increase
     lda ptr_x                                                         ; b5a4: ad 04 09    ...      ; X + 4
-    adc #4                                                            ; b5a7: 69 04       i.    
-    sta ptr_x                                                         ; b5a9: 8d 04 09    ...   
-    bcc irq_x_done                                                    ; b5ac: 90 03       ..    
-    inc ptr_x + 1                                                     ; b5ae: ee 05 09    ...   
+    adc #4                                                            ; b5a7: 69 04       i.       ; Plus 4 (C is clear)
+    sta ptr_x                                                         ; b5a9: 8d 04 09    ...      ; X low
+    bcc irq_x_done                                                    ; b5ac: 90 03       ..       ; No carry
+    inc ptr_x + 1                                                     ; b5ae: ee 05 09    ...      ; X high
 ; &b5b1 referenced 1 time by &b5ac
 .irq_x_done
     bra irq_check_y                                                   ; b5b1: 80 19       ..       ; Done with X
 ; &b5b3 referenced 1 time by &b594
 .irq_x_decrease
     lda ptr_x                                                         ; b5b3: ad 04 09    ...      ; X already 0?
-    ora ptr_x + 1                                                     ; b5b6: 0d 05 09    ...   
+    ora ptr_x + 1                                                     ; b5b6: 0d 05 09    ...      ; and high both zero?
     beq irq_check_y                                                   ; b5b9: f0 11       ..       ; Yes: no change
     lda ptr_x                                                         ; b5bb: ad 04 09    ...      ; X - 4
-    sec                                                               ; b5be: 38          8     
-    sbc #4                                                            ; b5bf: e9 04       ..    
-    sta ptr_x                                                         ; b5c1: 8d 04 09    ...   
-    lda ptr_x + 1                                                     ; b5c4: ad 05 09    ...   
-    sbc #0                                                            ; b5c7: e9 00       ..    
-    sta ptr_x + 1                                                     ; b5c9: 8d 05 09    ...   
+    sec                                                               ; b5be: 38          8        ; Prepare to subtract
+    sbc #4                                                            ; b5bf: e9 04       ..       ; 4
+    sta ptr_x                                                         ; b5c1: 8d 04 09    ...      ; X low
+    lda ptr_x + 1                                                     ; b5c4: ad 05 09    ...      ; X high
+    sbc #0                                                            ; b5c7: e9 00       ..       ; with the borrow
+    sta ptr_x + 1                                                     ; b5c9: 8d 05 09    ...      ; Store it
 ; &b5cc referenced 4 times by &b58d, &b5a2, &b5b1, &b5b9
 .irq_check_y
     tya                                                               ; b5cc: 98          .        ; Interrupt bits
@@ -10606,29 +10606,29 @@ tbl_unset_name = copy_default_name_next+1
     and tbl_dir_y,x                                                   ; b5d2: 3d cb b6    =..      ; Y direction bit
     beq irq_y_decrease                                                ; b5d5: f0 1a       ..       ; Clear: decrease
     lda ptr_y + 1                                                     ; b5d7: ad 07 09    ...      ; At &03FC?
-    cmp #3                                                            ; b5da: c9 03       ..    
-    lda ptr_y                                                         ; b5dc: ad 06 09    ...   
-    bcc irq_y_increase                                                ; b5df: 90 04       ..    
-    cmp #&fc                                                          ; b5e1: c9 fc       ..    
-    bcs irq_done                                                      ; b5e3: b0 25       .%    
+    cmp #3                                                            ; b5da: c9 03       ..       ; Y high 3 or more?
+    lda ptr_y                                                         ; b5dc: ad 06 09    ...      ; Y low
+    bcc irq_y_increase                                                ; b5df: 90 04       ..       ; No: room to increase
+    cmp #&fc                                                          ; b5e1: c9 fc       ..       ; &FC or more?
+    bcs irq_done                                                      ; b5e3: b0 25       .%       ; Yes: no change
 ; &b5e5 referenced 1 time by &b5df
 .irq_y_increase
     adc #4                                                            ; b5e5: 69 04       i.       ; Y + 4
-    sta ptr_y                                                         ; b5e7: 8d 06 09    ...   
-    bcc irq_done                                                      ; b5ea: 90 1e       ..    
-    inc ptr_y + 1                                                     ; b5ec: ee 07 09    ...   
+    sta ptr_y                                                         ; b5e7: 8d 06 09    ...      ; Y low
+    bcc irq_done                                                      ; b5ea: 90 1e       ..       ; No carry
+    inc ptr_y + 1                                                     ; b5ec: ee 07 09    ...      ; Y high
     bra irq_done                                                      ; b5ef: 80 19       ..       ; Done
 ; &b5f1 referenced 1 time by &b5d5
 .irq_y_decrease
     lda ptr_y                                                         ; b5f1: ad 06 09    ...      ; Y already 0?
-    ora ptr_y + 1                                                     ; b5f4: 0d 07 09    ...   
+    ora ptr_y + 1                                                     ; b5f4: 0d 07 09    ...      ; and high both zero?
     beq irq_done                                                      ; b5f7: f0 11       ..       ; Yes: no change
     lda ptr_y                                                         ; b5f9: ad 06 09    ...      ; Y - 4
-    sec                                                               ; b5fc: 38          8     
-    sbc #4                                                            ; b5fd: e9 04       ..    
-    sta ptr_y                                                         ; b5ff: 8d 06 09    ...   
-    bcs irq_done                                                      ; b602: b0 06       ..    
-    dec ptr_y + 1                                                     ; b604: ce 07 09    ...   
+    sec                                                               ; b5fc: 38          8        ; Prepare to subtract
+    sbc #4                                                            ; b5fd: e9 04       ..       ; 4
+    sta ptr_y                                                         ; b5ff: 8d 06 09    ...      ; Y low
+    bcs irq_done                                                      ; b602: b0 06       ..       ; No borrow
+    dec ptr_y + 1                                                     ; b604: ce 07 09    ...      ; Y high
     bra irq_done                                                      ; b607: 80 01       ..       ; Done
 ; &b609 referenced 1 time by &b5cf
 .irq_discard_port
@@ -10638,9 +10638,9 @@ tbl_unset_name = copy_default_name_next+1
     lda user_via_orb_irb                                              ; b60a: ad 60 fe    .`.      ; Read port B: clear CB1 and CB2
     jsr swap_pointer_position                                         ; b60d: 20 d4 b6     ..      ; Swap the position out
     pla                                                               ; b610: 68          h        ; Restore &85
-    sta zp_ptr_src + 1                                                ; b611: 85 85       ..    
+    sta zp_ptr_src + 1                                                ; b611: 85 85       ..       ; &85
     pla                                                               ; b613: 68          h        ; and &84
-    sta zp_ptr_src                                                    ; b614: 85 84       ..    
+    sta zp_ptr_src                                                    ; b614: 85 84       ..       ; &84
     ply                                                               ; b616: 7a          z        ; Restore Y
     plx                                                               ; b617: fa          .        ; X
     lda zp_irq_a_save                                                 ; b618: a5 fc       ..       ; A as on entry
@@ -10661,15 +10661,15 @@ tbl_unset_name = copy_default_name_next+1
     bpl poll_count_request                                            ; b61f: 10 31       .1       ; No
     pha                                                               ; b621: 48          H        ; Save A
     lda #4                                                            ; b622: a9 04       ..       ; Reload the prescaler
-    sta poll_prescaler                                                ; b624: 8d 95 0d    ...   
+    sta poll_prescaler                                                ; b624: 8d 95 0d    ...      ; to 4
     lda video_timeout + 1                                             ; b627: ad 94 0d    ...      ; Timeout expired?
     bmi poll_check_pointer                                            ; b62a: 30 0b       0.       ; Yes: leave it
     lda video_timeout                                                 ; b62c: ad 93 0d    ...      ; Decrement it
-    bne poll_dec_timeout_low                                          ; b62f: d0 03       ..    
-    dec video_timeout + 1                                             ; b631: ce 94 0d    ...   
+    bne poll_dec_timeout_low                                          ; b62f: d0 03       ..       ; Low byte nonzero
+    dec video_timeout + 1                                             ; b631: ce 94 0d    ...      ; Borrow from the high byte
 ; &b634 referenced 1 time by &b62f
 .poll_dec_timeout_low
-    dec video_timeout                                                 ; b634: ce 93 0d    ...   
+    dec video_timeout                                                 ; b634: ce 93 0d    ...      ; Low byte
 ; &b637 referenced 1 time by &b62a
 .poll_check_pointer
     lda pointer_enabled                                               ; b637: ad 92 0d    ...      ; Pointer driver on?
@@ -10768,11 +10768,11 @@ tbl_unset_name = copy_default_name_next+1
     and tbl_button_c0,x                                               ; b6af: 3d ca b6    =..      ; Third button pressed?
     beq buttons_insert_key                                            ; b6b2: f0 0b       ..       ; Yes: insert &C0
     lda #osbyte_tab_char                                              ; b6b4: a9 db       ..       ; Read the TAB character
-    ldx #0                                                            ; b6b6: a2 00       ..    
-    ldy #&ff                                                          ; b6b8: a0 ff       ..    
+    ldx #0                                                            ; b6b6: a2 00       ..       ; X=0
+    ldy #&ff                                                          ; b6b8: a0 ff       ..       ; Y=&FF: read
     jsr osbyte                                                        ; b6ba: 20 f4 ff     ..      ; osbyte: tab char
     txa                                                               ; b6bd: 8a          .        ; into Y
-    tay                                                               ; b6be: a8          .     
+    tay                                                               ; b6be: a8          .        ; Y = the character
 ; &b6bf referenced 2 times by &b6a8, &b6b2
 .buttons_insert_key
     lda #osbyte_insert_input_buffer                                   ; b6bf: a9 99       ..       ; Insert Y into the keyboard buffer
@@ -10816,9 +10816,9 @@ tbl_unset_name = copy_default_name_next+1
 .swap_pointer_position_loop
     ldx ptr_x,y                                                       ; b6d6: be 04 09    ...      ; Exchange &0904+Y
     lda (zp_ptr_src),y                                                ; b6d9: b1 84       ..       ; with the private copy
-    sta ptr_x,y                                                       ; b6db: 99 04 09    ...   
-    txa                                                               ; b6de: 8a          .     
-    sta (zp_ptr_src),y                                                ; b6df: 91 84       ..    
+    sta ptr_x,y                                                       ; b6db: 99 04 09    ...      ; Private byte to &0904+Y
+    txa                                                               ; b6de: 8a          .        ; Old &0904+Y
+    sta (zp_ptr_src),y                                                ; b6df: 91 84       ..       ; to the private copy
     dey                                                               ; b6e1: 88          .        ; Next
     bpl swap_pointer_position_loop                                    ; b6e2: 10 f2       ..       ; Loop
     rts                                                               ; b6e4: 60          `        ; Return
@@ -10830,20 +10830,20 @@ tbl_unset_name = copy_default_name_next+1
 ; &b6e5 referenced 9 times by &91a7, &91b5, &ab8b, &abf7, &ac98, &ad56, &addd, &b882, &b8a3
 .swap_video_state
     ldx romsel_copy                                                   ; b6e5: a6 f4       ..       ; Our workspace page
-    lda rom_wksp_table,x                                              ; b6e7: bd f0 0d    ...   
+    lda rom_wksp_table,x                                              ; b6e7: bd f0 0d    ...      ; Workspace page
     clc                                                               ; b6ea: 18          .        ; plus 3
-    adc #3                                                            ; b6eb: 69 03       i.    
-    sta zp_swap_ptr + 1                                               ; b6ed: 85 ad       ..    
+    adc #3                                                            ; b6eb: 69 03       i.       ; plus 3
+    sta zp_swap_ptr + 1                                               ; b6ed: 85 ad       ..       ; Pointer high
     lda #&73                                                          ; b6ef: a9 73       .s       ; offset &73
-    sta zp_swap_ptr                                                   ; b6f1: 85 ac       ..    
+    sta zp_swap_ptr                                                   ; b6f1: 85 ac       ..       ; Pointer low
     ldy #7                                                            ; b6f3: a0 07       ..       ; 8 bytes
 ; &b6f5 referenced 1 time by &b701
 .swap_video_state_loop
     ldx video_state,y                                                 ; b6f5: be 33 09    .3.      ; Exchange video_state+Y
     lda (zp_swap_ptr),y                                               ; b6f8: b1 ac       ..       ; with the private copy
-    sta video_state,y                                                 ; b6fa: 99 33 09    .3.   
-    txa                                                               ; b6fd: 8a          .     
-    sta (zp_swap_ptr),y                                               ; b6fe: 91 ac       ..    
+    sta video_state,y                                                 ; b6fa: 99 33 09    .3.      ; Private byte to &0933+Y
+    txa                                                               ; b6fd: 8a          .        ; Old byte
+    sta (zp_swap_ptr),y                                               ; b6fe: 91 ac       ..       ; to the private copy
     dey                                                               ; b700: 88          .        ; Next
     bpl swap_video_state_loop                                         ; b701: 10 f2       ..       ; Loop
     rts                                                               ; b703: 60          `        ; Return
@@ -10867,15 +10867,15 @@ tbl_unset_name = copy_default_name_next+1
     ldx #3                                                            ; b704: a2 03       ..       ; Save parse_scratch
 ; &b706 referenced 1 time by &b70b
 .parse16_save_loop
-    lda parse_scratch,x                                               ; b706: bd 3b 09    .;.   
-    pha                                                               ; b709: 48          H     
-    dex                                                               ; b70a: ca          .     
-    bpl parse16_save_loop                                             ; b70b: 10 f9       ..    
+    lda parse_scratch,x                                               ; b706: bd 3b 09    .;.      ; parse_scratch+X
+    pha                                                               ; b709: 48          H        ; on the stack
+    dex                                                               ; b70a: ca          .        ; Next
+    bpl parse16_save_loop                                             ; b70b: 10 f9       ..       ; Four bytes
     lda #0                                                            ; b70d: a9 00       ..       ; Value = 0
-    sta parse_scratch                                                 ; b70f: 8d 3b 09    .;.   
-    sta parse_scratch + 1                                             ; b712: 8d 3c 09    .<.   
+    sta parse_scratch                                                 ; b70f: 8d 3b 09    .;.      ; Value low
+    sta parse_scratch + 1                                             ; b712: 8d 3c 09    .<.      ; Value high
     sec                                                               ; b715: 38          8        ; C set: no digits yet
-    php                                                               ; b716: 08          .     
+    php                                                               ; b716: 08          .        ; on the stack
     jsr skip_separators                                               ; b717: 20 59 ae     Y.      ; Skip spaces and commas
 ; &b71a referenced 1 time by &b77a
 .parse16_loop
@@ -10883,87 +10883,87 @@ tbl_unset_name = copy_default_name_next+1
     cmp #&20 ; ' '                                                    ; b71c: c9 20       .        ; Space?
     beq parse16_done                                                  ; b71e: f0 5f       ._       ; Yes: done
     cmp #&2c ; ','                                                    ; b720: c9 2c       .,       ; Comma?
-    beq parse16_done                                                  ; b722: f0 5b       .[    
+    beq parse16_done                                                  ; b722: f0 5b       .[       ; Yes: done
     cmp #&0d                                                          ; b724: c9 0d       ..       ; CR?
-    beq parse16_done                                                  ; b726: f0 57       .W    
+    beq parse16_done                                                  ; b726: f0 57       .W       ; Yes: done
     cmp #&30 ; '0'                                                    ; b728: c9 30       .0       ; Below '0'?
     bcc parse16_error                                                 ; b72a: 90 50       .P       ; Yes: error
     cmp #&3a ; ':'                                                    ; b72c: c9 3a       .:       ; Above '9'?
     bcs parse16_error                                                 ; b72e: b0 4c       .L       ; Yes: error
     lda parse_scratch                                                 ; b730: ad 3b 09    .;.      ; Copy the value
-    sta parse_scratch + 2                                             ; b733: 8d 3d 09    .=.   
-    lda parse_scratch + 1                                             ; b736: ad 3c 09    .<.   
-    sta parse_scratch + 3                                             ; b739: 8d 3e 09    .>.   
+    sta parse_scratch + 2                                             ; b733: 8d 3d 09    .=.      ; Copy the value
+    lda parse_scratch + 1                                             ; b736: ad 3c 09    .<.      ; high byte
+    sta parse_scratch + 3                                             ; b739: 8d 3e 09    .>.      ; for adding later
     lda parse_scratch                                                 ; b73c: ad 3b 09    .;.      ; Value * 2
     asl a                                                             ; b73f: 0a          .     
-    rol parse_scratch + 1                                             ; b740: 2e 3c 09    .<.   
+    rol parse_scratch + 1                                             ; b740: 2e 3c 09    .<.      ; - 2 high
     bcs parse16_error                                                 ; b743: b0 37       .7       ; Overflow
     asl a                                                             ; b745: 0a          .        ; - 4
-    rol parse_scratch + 1                                             ; b746: 2e 3c 09    .<.   
+    rol parse_scratch + 1                                             ; b746: 2e 3c 09    .<.      ; - 4 high
     bcs parse16_error                                                 ; b749: b0 31       .1       ; Overflow
     adc parse_scratch + 2                                             ; b74b: 6d 3d 09    m=.      ; - 5
-    sta parse_scratch                                                 ; b74e: 8d 3b 09    .;.   
-    lda parse_scratch + 1                                             ; b751: ad 3c 09    .<.   
-    adc parse_scratch + 3                                             ; b754: 6d 3e 09    m>.   
+    sta parse_scratch                                                 ; b74e: 8d 3b 09    .;.      ; Low byte
+    lda parse_scratch + 1                                             ; b751: ad 3c 09    .<.      ; High byte
+    adc parse_scratch + 3                                             ; b754: 6d 3e 09    m>.      ; plus the copy
     bcs parse16_error                                                 ; b757: b0 23       .#       ; Overflow
-    sta parse_scratch + 1                                             ; b759: 8d 3c 09    .<.   
+    sta parse_scratch + 1                                             ; b759: 8d 3c 09    .<.      ; - 5 high
     asl parse_scratch                                                 ; b75c: 0e 3b 09    .;.      ; - 10
-    rol parse_scratch + 1                                             ; b75f: 2e 3c 09    .<.   
+    rol parse_scratch + 1                                             ; b75f: 2e 3c 09    .<.      ; - 10 high
     bcs parse16_error                                                 ; b762: b0 18       ..       ; Overflow
     lda (zp_tmp_ptr),y                                                ; b764: b1 a8       ..       ; Digit
     and #&0f                                                          ; b766: 29 0f       ).       ; Its value
     clc                                                               ; b768: 18          .        ; Add it
-    adc parse_scratch                                                 ; b769: 6d 3b 09    m;.   
-    sta parse_scratch                                                 ; b76c: 8d 3b 09    .;.   
-    bcc parse16_next                                                  ; b76f: 90 05       ..    
-    inc parse_scratch + 1                                             ; b771: ee 3c 09    .<.   
+    adc parse_scratch                                                 ; b769: 6d 3b 09    m;.      ; plus the value low
+    sta parse_scratch                                                 ; b76c: 8d 3b 09    .;.      ; Low byte
+    bcc parse16_next                                                  ; b76f: 90 05       ..       ; No carry
+    inc parse_scratch + 1                                             ; b771: ee 3c 09    .<.      ; High byte
     beq parse16_error                                                 ; b774: f0 06       ..       ; Overflow
 ; &b776 referenced 1 time by &b76f
 .parse16_next
     plp                                                               ; b776: 28          (        ; A digit has been read: C clear
-    clc                                                               ; b777: 18          .     
-    php                                                               ; b778: 08          .     
+    clc                                                               ; b777: 18          .        ; C clear: valid
+    php                                                               ; b778: 08          .        ; on the stack
     iny                                                               ; b779: c8          .        ; Next character
     bne parse16_loop                                                  ; b77a: d0 9e       ..       ; Loop
 ; &b77c referenced 7 times by &b72a, &b72e, &b743, &b749, &b757, &b762, &b774
 .parse16_error
     plp                                                               ; b77c: 28          (        ; Error: C set
-    sec                                                               ; b77d: 38          8     
-    php                                                               ; b77e: 08          .     
+    sec                                                               ; b77d: 38          8        ; C set: error
+    php                                                               ; b77e: 08          .        ; on the stack
 ; &b77f referenced 3 times by &b71e, &b722, &b726
 .parse16_done
     plp                                                               ; b77f: 28          (        ; C: error or no digits
     lda parse_scratch                                                 ; b780: ad 3b 09    .;.      ; Value low
-    sta zp_number_value                                               ; b783: 85 af       ..    
+    sta zp_number_value                                               ; b783: 85 af       ..       ; kept
     ldx parse_scratch + 1                                             ; b785: ae 3c 09    .<.      ; Value high
     pla                                                               ; b788: 68          h        ; Restore parse_scratch
-    sta parse_scratch                                                 ; b789: 8d 3b 09    .;.   
-    pla                                                               ; b78c: 68          h     
+    sta parse_scratch                                                 ; b789: 8d 3b 09    .;.      ; Restore parse_scratch
+    pla                                                               ; b78c: 68          h        ; next byte
     sta parse_scratch + 1                                             ; b78d: 8d 3c 09    .<.   
-    pla                                                               ; b790: 68          h     
+    pla                                                               ; b790: 68          h        ; next byte
     sta parse_scratch + 2                                             ; b791: 8d 3d 09    .=.   
-    pla                                                               ; b794: 68          h     
+    pla                                                               ; b794: 68          h        ; next byte
     sta parse_scratch + 3                                             ; b795: 8d 3e 09    .>.   
     lda zp_number_value                                               ; b798: a5 af       ..       ; Return the low byte
-    rts                                                               ; b79a: 60          `     
+    rts                                                               ; b79a: 60          `        ; Return
 ; ***************************************************************************************
 ; *TMAX <x>,<y>
 ;
 ; Set the pointer boundaries returned by ADVAL(5) and ADVAL(6), rounded down to a
 ; multiple of 4, and force the pointer to be redrawn.
 .star_tmax
-    jsr start_arguments                                               ; b79b: 20 ba ac     ..   
+    jsr start_arguments                                               ; b79b: 20 ba ac     ..      ; Y=0
     jsr parse_number16                                                ; b79e: 20 04 b7     ..      ; Parse X
     bcs pointer_bad_number                                            ; b7a1: b0 23       .#       ; Error
     phx                                                               ; b7a3: da          .        ; Save it
-    pha                                                               ; b7a4: 48          H     
+    pha                                                               ; b7a4: 48          H        ; Save X low
     jsr skip_separators                                               ; b7a5: 20 59 ae     Y.      ; Skip spaces and commas
     jsr parse_number16                                                ; b7a8: 20 04 b7     ..      ; Parse Y
     bcs pointer_bad_number_pop                                        ; b7ab: b0 17       ..       ; Error
     ldy #2                                                            ; b7ad: a0 02       ..       ; Y boundary
     jsr store_pointer_pair                                            ; b7af: 20 b9 b7     ..      ; Store it
     pla                                                               ; b7b2: 68          h        ; Restore X
-    plx                                                               ; b7b3: fa          .     
+    plx                                                               ; b7b3: fa          .        ; X high
     dec ptr_drawn_x                                                   ; b7b4: ce 0e 09    ...      ; Force a redraw
     ldy #0                                                            ; b7b7: a0 00       ..       ; X boundary
 ; &b7b9 referenced 3 times by &b7af, &b7f0, &b807
@@ -10971,13 +10971,13 @@ tbl_unset_name = copy_default_name_next+1
     and #&fc                                                          ; b7b9: 29 fc       ).       ; Multiple of 4
     sta ptr_bound_x,y                                                 ; b7bb: 99 00 09    ...      ; Low byte
     txa                                                               ; b7be: 8a          .        ; High byte
-    iny                                                               ; b7bf: c8          .     
-    sta ptr_bound_x,y                                                 ; b7c0: 99 00 09    ...   
+    iny                                                               ; b7bf: c8          .        ; Next byte
+    sta ptr_bound_x,y                                                 ; b7c0: 99 00 09    ...      ; High byte
     rts                                                               ; b7c3: 60          `        ; Return
 ; &b7c4 referenced 2 times by &b7ab, &b7dc
 .pointer_bad_number_pop
     pla                                                               ; b7c4: 68          h        ; Discard the X value
-    pla                                                               ; b7c5: 68          h     
+    pla                                                               ; b7c5: 68          h        ; (two bytes)
 ; &b7c6 referenced 4 times by &af7d, &afef, &b7a1, &b7d2
 .pointer_bad_number
     jsr pointer_leave                                                 ; b7c6: 20 e3 b1     ..      ; Restore the user's zero page
@@ -10989,11 +10989,11 @@ tbl_unset_name = copy_default_name_next+1
 ; &80 or more becomes 0, and any other value beyond the range becomes the maximum. Both
 ; are rounded down to a multiple of 4.
 .star_tset
-    jsr start_arguments                                               ; b7cc: 20 ba ac     ..   
+    jsr start_arguments                                               ; b7cc: 20 ba ac     ..      ; Y=0
     jsr parse_number16                                                ; b7cf: 20 04 b7     ..      ; Parse X
     bcs pointer_bad_number                                            ; b7d2: b0 f2       ..       ; Error
     phx                                                               ; b7d4: da          .        ; Save it
-    pha                                                               ; b7d5: 48          H     
+    pha                                                               ; b7d5: 48          H        ; Save X low
     jsr skip_separators                                               ; b7d6: 20 59 ae     Y.      ; Skip spaces and commas
     jsr parse_number16                                                ; b7d9: 20 04 b7     ..      ; Parse Y
     bcs pointer_bad_number_pop                                        ; b7dc: b0 e6       ..       ; Error
@@ -11002,29 +11002,29 @@ tbl_unset_name = copy_default_name_next+1
     txa                                                               ; b7e2: 8a          .        ; Negative?
     bpl tset_y_max                                                    ; b7e3: 10 05       ..       ; No: the maximum
     lda #0                                                            ; b7e5: a9 00       ..       ; Yes: 0
-    tax                                                               ; b7e7: aa          .     
+    tax                                                               ; b7e7: aa          .        ; X=0
     beq tset_store_y                                                  ; b7e8: f0 04       ..       ; Always
 ; &b7ea referenced 1 time by &b7e3
 .tset_y_max
     lda #&fc                                                          ; b7ea: a9 fc       ..       ; &03FC
-    ldx #3                                                            ; b7ec: a2 03       ..    
+    ldx #3                                                            ; b7ec: a2 03       ..       ; (high byte 3)
 ; &b7ee referenced 2 times by &b7e0, &b7e8
 .tset_store_y
     ldy #6                                                            ; b7ee: a0 06       ..       ; ptr_y
     jsr store_pointer_pair                                            ; b7f0: 20 b9 b7     ..      ; Store it
     pla                                                               ; b7f3: 68          h        ; Restore X
-    plx                                                               ; b7f4: fa          .     
+    plx                                                               ; b7f4: fa          .        ; X high
     cpx #5                                                            ; b7f5: e0 05       ..       ; High byte 5 or more?
     bcc tset_store_x                                                  ; b7f7: 90 0c       ..       ; No: in range
     txa                                                               ; b7f9: 8a          .        ; Negative?
     bpl tset_x_max                                                    ; b7fa: 10 05       ..       ; No: the maximum
     lda #0                                                            ; b7fc: a9 00       ..       ; Yes: 0
-    tax                                                               ; b7fe: aa          .     
+    tax                                                               ; b7fe: aa          .        ; X=0
     beq tset_store_x                                                  ; b7ff: f0 04       ..       ; Always
 ; &b801 referenced 1 time by &b7fa
 .tset_x_max
     lda #&fc                                                          ; b801: a9 fc       ..       ; &04FC
-    ldx #4                                                            ; b803: a2 04       ..    
+    ldx #4                                                            ; b803: a2 04       ..       ; (high byte 4)
 ; &b805 referenced 2 times by &b7f7, &b7ff
 .tset_store_x
     ldy #4                                                            ; b805: a0 04       ..       ; ptr_x
@@ -11048,14 +11048,14 @@ tbl_unset_name = copy_default_name_next+1
 ; &b80a referenced 1 time by &960c
 .video_star_command
     stx zp_tmp_ptr                                                    ; b80a: 86 a8       ..       ; Command line pointer
-    sty zp_tmp_ptr + 1                                                ; b80c: 84 a9       ..    
+    sty zp_tmp_ptr + 1                                                ; b80c: 84 a9       ..       ; at zp_tmp_ptr
     ldy #0                                                            ; b80e: a0 00       ..       ; Y=0
     lda (zp_tmp_ptr),y                                                ; b810: b1 a8       ..       ; First character
     and #&df                                                          ; b812: 29 df       ).       ; Upper case
     cmp #&4c ; 'L'                                                    ; b814: c9 4c       .L       ; 'L'?
     bne video_match_commands                                          ; b816: d0 0a       ..       ; No: match from here
     iny                                                               ; b818: c8          .        ; Second character
-    lda (zp_tmp_ptr),y                                                ; b819: b1 a8       ..    
+    lda (zp_tmp_ptr),y                                                ; b819: b1 a8       ..       ; Second character
     and #&df                                                          ; b81b: 29 df       ).       ; Upper case
     cmp #&56 ; 'V'                                                    ; b81d: c9 56       .V       ; 'V'?
     bne video_not_ours                                                ; b81f: d0 28       .(       ; No: not ours
@@ -11079,10 +11079,10 @@ tbl_unset_name = copy_default_name_next+1
 ; &b83c referenced 1 time by &b840
 .video_skip_entry_loop
     inx                                                               ; b83c: e8          .        ; Skip to the end of the name
-    lda tbl_video_commands,x                                          ; b83d: bd a9 b8    ...   
-    bpl video_skip_entry_loop                                         ; b840: 10 fa       ..    
+    lda tbl_video_commands,x                                          ; b83d: bd a9 b8    ...      ; Next table byte
+    bpl video_skip_entry_loop                                         ; b840: 10 fa       ..       ; Until the address byte
     inx                                                               ; b842: e8          .        ; Step over the address
-    inx                                                               ; b843: e8          .     
+    inx                                                               ; b843: e8          .        ; Step over the address
     lda tbl_video_commands,x                                          ; b844: bd a9 b8    ...      ; End of the table?
     bpl video_match_char                                              ; b847: 10 dd       ..       ; No: try this entry
 ; &b849 referenced 2 times by &b81f, &b85e
@@ -11102,36 +11102,36 @@ tbl_unset_name = copy_default_name_next+1
     dex                                                               ; b851: ca          .        ; Back to the address byte
     lda (zp_tmp_ptr),y                                                ; b852: b1 a8       ..       ; Character after the name
     cmp #&20 ; ' '                                                    ; b854: c9 20       .        ; Space?
-    beq video_find_address                                            ; b856: f0 08       ..    
+    beq video_find_address                                            ; b856: f0 08       ..       ; Yes: matched
     cmp #&22                                                          ; b858: c9 22       ."       ; '"'?
-    beq video_find_address                                            ; b85a: f0 04       ..    
+    beq video_find_address                                            ; b85a: f0 04       ..       ; Yes: matched
     cmp #&0d                                                          ; b85c: c9 0d       ..       ; CR?
     bne video_not_ours                                                ; b85e: d0 e9       ..       ; No: not this command
 ; &b860 referenced 4 times by &b84f, &b856, &b85a, &b864
 .video_find_address
     inx                                                               ; b860: e8          .        ; Find the address byte
-    lda tbl_video_commands,x                                          ; b861: bd a9 b8    ...   
-    bpl video_find_address                                            ; b864: 10 fa       ..    
+    lda tbl_video_commands,x                                          ; b861: bd a9 b8    ...      ; Next table byte
+    bpl video_find_address                                            ; b864: 10 fa       ..       ; Until the address byte
     cpx #&22                                                          ; b866: e0 22       ."       ; *FCODE?
     beq video_skip_to_args                                            ; b868: f0 03       ..       ; Yes: keep its spaces
     jsr skip_separators                                               ; b86a: 20 59 ae     Y.      ; Skip spaces and commas
 ; &b86d referenced 1 time by &b868
 .video_skip_to_args
     tya                                                               ; b86d: 98          .        ; Advance zp_tmp_ptr to the arguments
-    clc                                                               ; b86e: 18          .     
-    adc zp_tmp_ptr                                                    ; b86f: 65 a8       e.    
-    sta zp_tmp_ptr                                                    ; b871: 85 a8       ..    
-    bcc video_set_handler                                             ; b873: 90 02       ..    
+    clc                                                               ; b86e: 18          .        ; Prepare to add
+    adc zp_tmp_ptr                                                    ; b86f: 65 a8       e.       ; to zp_tmp_ptr low
+    sta zp_tmp_ptr                                                    ; b871: 85 a8       ..       ; Store it
+    bcc video_set_handler                                             ; b873: 90 02       ..       ; No carry
     inc zp_tmp_ptr                                                    ; b875: e6 a8       ..       ; Should be the high byte
 ; &b877 referenced 1 time by &b873
 .video_set_handler
     lda tbl_video_commands,x                                          ; b877: bd a9 b8    ...      ; Handler address high
-    sta zp_cmd_handler + 1                                            ; b87a: 85 ab       ..    
+    sta zp_cmd_handler + 1                                            ; b87a: 85 ab       ..       ; Handler high
     lda tbl_video_commands + 1,x                                      ; b87c: bd aa b8    ...      ; and low
-    sta zp_cmd_handler                                                ; b87f: 85 aa       ..    
+    sta zp_cmd_handler                                                ; b87f: 85 aa       ..       ; Handler low
     phx                                                               ; b881: da          .        ; Save the table offset
     jsr swap_video_state                                              ; b882: 20 e5 b6     ..      ; Swap the video state in
-    plx                                                               ; b885: fa          .     
+    plx                                                               ; b885: fa          .        ; Restore the table offset
     cpx #&94                                                          ; b886: e0 94       ..       ; *RESET?
     beq video_call_handler                                            ; b888: f0 13       ..       ; Yes: go straight to it
     lda search_pending                                                ; b88a: ad 3a 09    .:.      ; Search pending?
@@ -11144,15 +11144,15 @@ tbl_unset_name = copy_default_name_next+1
 ; &b897 referenced 1 time by &b89b
 .video_clear_buffer_loop
     stz fcode_buffer,x                                                ; b897: 9e 00 ce    ...      ; of fcode_buffer
-    dex                                                               ; b89a: ca          .     
-    bne video_clear_buffer_loop                                       ; b89b: d0 fa       ..    
+    dex                                                               ; b89a: ca          .        ; Next
+    bne video_clear_buffer_loop                                       ; b89b: d0 fa       ..       ; Until X wraps to 0
 ; &b89d referenced 1 time by &b888
 .video_call_handler
     stz frame_retries                                                 ; b89d: 9c 39 09    .9.      ; No retries
     jsr call_cmd_handler                                              ; b8a0: 20 99 a7     ..      ; Run the command
     jsr swap_video_state                                              ; b8a3: 20 e5 b6     ..      ; Swap the video state back
     pla                                                               ; b8a6: 68          h        ; Discard our return address
-    pla                                                               ; b8a7: 68          h     
+    pla                                                               ; b8a7: 68          h        ; (two bytes)
     rts                                                               ; b8a8: 60          `        ; Return to fscv_star_command's caller
 ; ***************************************************************************************
 ; Videodisc player command table
