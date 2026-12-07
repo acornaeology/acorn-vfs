@@ -1,10 +1,8 @@
 ; Constants
-adfs_filing_system_number                = &08
 osbyte_issue_service_request             = &8f
 osbyte_read_address_of_rom_pointer_table = &a8
 osbyte_read_vdu_driver_screen_bank       = &ba
 osbyte_startup_options                   = &ff
-osword_disc_access                       = &72
 service_auto_boot                        = &03
 service_unrecognised_command             = &04
 service_unrecognised_osword              = &08
@@ -15,41 +13,33 @@ service_close_all_files                  = &21
 service_filing_system_info               = &25
 service_close_file_handles               = &26
 service_reset_claimed_areas              = &27
-err_aborted                              = &92
-err_wont                                 = &93
-err_bad_parms                            = &94
-err_cant_delete_csd                      = &96
-err_cant_delete_library                  = &97
-err_compaction_required                  = &98
-err_map_full                             = &99
+vfs_filing_system_number                 = &0a
+err_escape                               = &11
+err_door_open                            = &93
+err_no                                   = &93
+err_no_eject                             = &94
+err_irq_already_indirected               = &95
 err_broken_directory                     = &a8
 err_bad_fs_map                           = &a9
+err_no_directory                         = &a9
 err_bad_checksum                         = &aa
-err_bad_rename                           = &b0
-err_dir_full                             = &b3
-err_dir_not_empty                        = &b4
+err_bad_mode                             = &ad
+err_turn_interlace_on                    = &ad
 err_outside_file                         = &b7
 err_access_violation                     = &bd
 err_too_many_open_files                  = &c0
-err_not_open_for_update                  = &c1
-err_already_open                         = &c2
-err_locked                               = &c3
-err_already_exists                       = &c4
-err_disc_full                            = &c6
 err_disc_error                           = &c7
-err_data_lost                            = &ca
+err_disc_changed                         = &c8
+err_disc_read_only                       = &c9
 err_bad_opt                              = &cb
 err_bad_name                             = &cc
+err_drive_not_ready                      = &cd
 err_not_found                            = &d6
+err_bad_number                           = &dc
 err_channel                              = &de
 err_eof                                  = &df
 err_wild_cards                           = &fd
 err_bad_command                          = &fe
-vfs_filing_system_number                 = &0a
-err_irq_already_indirected               = &95
-err_turn_interlace_on                    = &ad
-err_disc_read_only                       = &c9
-err_bad_number                           = &dc
 err_bad_parameter                        = &ff
 osbyte_acknowledge_escape                = &7e
 osbyte_read_text_cursor_pos              = &86
@@ -110,9 +100,9 @@ zp_osfile_ptr_lo             = &b8  ; Pointer to the OSFILE control block, low b
 ; &b8 referenced 18 times by &8870, &8a23, &8a28, &8a8a, &8ab6, &8abb, &8ac0, &8bf1, &8c15, &8c1a, &9614, &9a2a, &9f6d, &9f77, &9f83, &9f8b, &9f98, &9f9d
 zp_osfile_ptr_hi             = &b9  ; Pointer to the OSFILE control block, high byte.
 ; &b9 referenced 6 times by &8872, &8bf3, &9618, &9a2c, &9f71, &9fa1
-zp_wksp_ptr_lo               = &ba  ; Saved pointer into ADFS workspace, low byte.
+zp_wksp_ptr_lo               = &ba  ; Pointer to VFS private workspace, low byte.
 ; &ba referenced 17 times by &8863, &886b, &9124, &9135, &9139, &913d, &91fd, &9205, &934f, &949a, &94a2, &94ce, &9b71, &9b7b, &9b80, &9b88, &9b8e
-zp_wksp_ptr_hi               = &bb  ; Saved pointer into ADFS workspace, high byte.
+zp_wksp_ptr_hi               = &bb  ; Pointer to VFS private workspace, high byte.
 ; &bb referenced 2 times by &949e, &9b6d
 zp_buf_src_lo                = &bc  ; Source pointer for buffer copies, low byte.
 ; &bc referenced 2 times by &a551, &a55d
@@ -148,7 +138,7 @@ zp_temp_ptr_3                = &cb  ; Temporary 4-byte pointer, byte 3.
 ; &cb referenced 3 times by &a372, &a3e5, &a495
 zp_scsi_status               = &cc  ; Holds a SCSI status byte read back from the host adapter while waiting for the bus to settle.
 ; &cc referenced 3 times by &8078, &807d, &82f4
-zp_vfs_flags                 = &cd  ; Primary ADFS state flags, the most heavily consulted flag byte. Bit 6 = Tube in use; also records Tube presence and other per-operation conditions.
+zp_vfs_flags                 = &cd  ; VFS state flags: bit 0 waiting for a SCSI command to finish, bit 2 *OPT 1 set, bit 4 FSM inconsistent or being loaded, bit 5 SCSI adapter present, bit 6 Tube in use by VFS, bit 7 Tube present.
 ; &cd referenced 34 times by &8027, &8035, &803f, &804a, &8113, &8128, &8188, &82e5, &832b, &8337, &86a6, &86ea, &86fa, &8705, &8856, &898f, &89af, &8eb0, &920f, &921b, &92d7, &92dc, &94f7, &970a, &9711, &9a54, &9cfd, &9d17, &a50f, &a530, &a549, &a679, &a695, &a6c3
 zp_channel_offset            = &cf  ; Index of the current open-file channel within the channel tables.
 ; &cf referenced 25 times by &9c44, &9c73, &9d71, &9e59, &9e62, &9ec5, &9ed9, &9efc, &9f22, &9f55, &9f73, &9fa9, &a012, &a092, &a0e7, &a102, &a18d, &a192, &a2c0, &a30a, &a354, &a387, &a3cf, &a47c, &a4dd
@@ -158,13 +148,13 @@ zp_osword_pb_ptr             = &f0  ; MOS scratch (X on the last OSBYTE / OSWORD
 ; &f0 referenced 6 times by &948d, &9498, &94e5, &94f5, &94fa, &950b
 zp_osword_pb_ptr_hi          = &f1  ; MOS scratch (Y on the last OSBYTE / OSWORD): pointer to the OSWORD parameter block, high byte.
 ; &f1 referenced 1 time by &949c
-os_text_ptr                  = &f2  ; MOS command-line text pointer (&F2/&F3). ADFS reads through it to fetch each character of a *command tail.
+os_text_ptr                  = &f2  ; MOS command-line text pointer (&F2/&F3). VFS reads through it to fetch each character of a *command tail.
 ; &f2 referenced 20 times by &8fe7, &9043, &9049, &9061, &90ad, &932f, &9429, &9438, &9449, &952b, &9560, &9579, &958a, &a702, &a7df, &a7f5, &aa01, &aa13, &aa31, &ac26
-romsel_copy                  = &f4  ; MOS RAM copy of the paged-ROM select latch. ADFS reads it to discover its own ROM bank number.
+romsel_copy                  = &f4  ; MOS RAM copy of the paged-ROM select latch. VFS reads it to discover its own ROM bank number.
 ; &f4 referenced 24 times by &8fce, &9076, &9084, &9146, &9175, &91e4, &92ca, &9337, &93db, &9418, &945e, &94d0, &94d6, &955a, &9b68, &b111, &b200, &b240, &b312, &b346, &b35d, &b4d2, &b575, &b6e5
 zp_irq_a_save                = &fc  ; The MOS copy of A on entry to the interrupt handler.
 ; &fc referenced 2 times by &b561, &b618
-zp_escape_flag               = &ff  ; MOS Escape flag (bit 7 set when an Escape is pending); ADFS polls it during long operations.
+zp_escape_flag               = &ff  ; MOS Escape flag (bit 7 set when an Escape is pending); VFS polls it during long operations.
 ; &ff referenced 1 time by &ad0e
 brk_error_block              = &0100
 ; &0100 referenced 2 times by &83d8, &83fc; also used as index base 9 times by &833e, &8348, &8367, &8378, &837e, &8396, &83a5, &841d, &8454
@@ -182,9 +172,9 @@ irq1v                        = &0204
 ; &0204 referenced 2 times by &93e4, &9406
 bytev                        = &020a
 ; &020a referenced 2 times by &93ac, &93ba
-filev                        = &0212  ; MOS FILEV vector (OSFILE). ADFS points it at its own OSFILE handler when the filing system is selected.
+filev                        = &0212  ; MOS FILEV vector (OSFILE). VFS points it at its own OSFILE handler when the filing system is selected.
 ; &0212 used as index base 1 time by &91ca
-fscv                         = &021e  ; MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations.
+fscv                         = &021e  ; MOS FSCV vector (filing-system control). VFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations.
 ; &021e referenced 1 time by &8f26
 mos_tv_interlace             = &0291  ; MOS *TV interlace setting: 0 for interlace on.
 ; &0291 referenced 2 times by &91aa, &abdd
@@ -498,7 +488,7 @@ wksp_scsi_status             = &c331  ; Combined SCSI status from the last hard-
 ; &c331 referenced 1 time by &9d22
 wksp_exec_handle             = &c332  ; File handle of the current *EXEC file.
 ; &c332 referenced 3 times by &9a02, &a05a, &a05f
-wksp_current_drive_hi        = &c333  ; Current drive / LUN combined byte for the hard disc.
+wksp_current_drive_hi        = &c333  ; Current drive / LUN combined byte for the SCSI command.
 ; &c333 referenced 6 times by &80e8, &8216, &8230, &8956, &8959, &9ce1
 wksp_ch_ext_h                = &c334  ; Channel table - file EXTENT (length), high byte. One byte per open channel.
 ; &c334 used as index base 9 times by &9c85, &9cc6, &9e64, &9fd9, &9ff7, &a031, &a0fd, &a36f, &a3ad
@@ -578,7 +568,7 @@ scsi_select                  = &fe82  ; AIV SCSI adapter select register (MODEM2
 ; &fe82 referenced 1 time by &8099
 scsi_irq_enable              = &fe83  ; AIV SCSI adapter interrupt-enable register (MODEM3). Bit 0 of the value written enables or disables the adapter's interrupt.
 ; &fe83 referenced 2 times by &8f56, &9d12
-tube_data_register_3         = &fee5  ; Tube FIFO register 3 data port. When a second processor is attached, ADFS streams file data through Tube R3 rather than moving it through host memory.
+tube_data_register_3         = &fee5  ; Tube FIFO register 3 data port. When a second processor is attached, VFS streams file data through Tube R3 rather than moving it through host memory.
 ; &fee5 referenced 8 times by &8146, &8153, &81e3, &8200, &89b6, &a54d, &a6dc, &a6e1
 mos_ext_vector_irq1v         = &ff06
 mos_ext_vector_bytev         = &ff0f
@@ -1207,7 +1197,7 @@ cpu 1
     lda #osbyte_acknowledge_escape                                    ; 827f: a9 7e       .~       ; OSBYTE &7E: acknowledge Escape
     jsr osbyte                                                        ; 8281: 20 f4 ff     ..      ; Clear the Escape condition  Clear escape condition and perform escape effects
     jsr reload_fsm_and_dir_then_brk                                   ; 8284: 20 26 83     &.      ; Raise "Escape" with FSM and directory reloaded
-    equb &11                                                          ; 8287: 11          .        ; Error &11: Escape
+    equb err_escape                                                   ; 8287: 11          .        ; Error &11: Escape
     equs "Escape", &00                                                ; 8288: 45 73 63... Esc...
 ; &828f referenced 1 time by &827a
 .check_escape_condition
@@ -1215,7 +1205,7 @@ cpu 1
     bne check_read_only_error                                         ; 8291: d0 17       ..       ; No: other errors
     jsr invalidate_fsm_and_dir                                        ; 8293: 20 59 84     Y.      ; Discard FSM and directory
     jsr reload_fsm_and_dir_then_brk                                   ; 8296: 20 26 83     &.      ; Raise "Drive not ready"
-    equb &cd                                                          ; 8299: cd          .        ; Error &CD: Drive not ready
+    equb err_drive_not_ready                                          ; 8299: cd          .        ; Error &CD: Drive not ready
     equs "Drive not ready", &00                                       ; 829a: 44 72 69... Dri...
 ; &82aa referenced 1 time by &8291
 .check_read_only_error
@@ -1226,12 +1216,12 @@ cpu 1
     pla                                                               ; 82b2: 68          h        ; Error code back
     tax                                                               ; 82b3: aa          .        ; X = suffix control
     jsr generate_error_suffix_x                                       ; 82b4: 20 2f 83     /.      ; Raise "Disc error" with code and address
-    equb &c7                                                          ; 82b7: c7          .        ; Error &C7: Disc error
+    equb err_disc_error                                               ; 82b7: c7          .        ; Error &C7: Disc error
     equs "Disc error", &00                                            ; 82b8: 44 69 73... Dis...
 ; &82c3 referenced 5 times by &82ac, &8c0a, &9fa5, &a06a, &a2d2
 .store_error_sector
     jsr generate_disc_error                                           ; 82c3: 20 09 83     ..      ; Raise "Disc read only" with state saved
-    equb &c9                                                          ; 82c6: c9          .        ; Error &C9: Disc protected
+    equb err_disc_read_only                                           ; 82c6: c9          .        ; Error &C9: Disc protected
     equs "Disc read only", &00                                        ; 82c7: 44 69 73... Dis...
 ; ***************************************************************************************
 ; Send one byte during SCSI command phase
@@ -1734,8 +1724,11 @@ cpu 1
 ; ***************************************************************************************
 ; Allocate disc space from free space map
 ;
-; Find the best-fit free entry for the requested size at &C23D-&C23F. Generates Disc full
-; or Compaction required errors if allocation is not possible.
+; Find the best-fit free space map entry for the size at &C23D-&C23F and take the space
+; from it; if none is big enough, compare the total free space with the size and return.
+;
+; Nothing in VFS calls this. VFS cannot write to the disc and the routine is left from
+; ADFS.
 .allocate_disc_space
     ldx #&ff                                                          ; 84ca: a2 ff       ..       ; X=&FF: no best-fit entry yet
     stx zp_mem_ptr_hi                                                 ; 84cc: 86 b3       ..       ; Store as best-fit index
@@ -1951,7 +1944,7 @@ cpu 1
 ; &85ab referenced 6 times by &85f9, &86b8, &89e1, &8b47, &9801, &9b02
 .bad_name_error
     jsr reload_fsm_and_dir_then_brk                                   ; 85ab: 20 26 83     &.   
-    equb &cc                                                          ; 85ae: cc          .        ; Error &CC: Bad name
+    equb err_bad_name                                                 ; 85ae: cc          .        ; Error &CC: Bad name
     equs "Bad name", &00                                              ; 85af: 42 61 64... Bad...
 ; &85b8 referenced 1 time by &85a6
 .name_length_ok
@@ -2184,8 +2177,8 @@ cpu 1
 ; ***************************************************************************************
 ; Parse drive number from ASCII character
 ;
-; Convert ASCII drive character ('0'-'7' or 'A'-'H') to a 3-bit drive ID in bits 5-7 of
-; A. Limits to drives 0-3 if no hard drive present.
+; Convert ASCII drive character ('0'-'7' or 'A'-'H') to a drive number 0-7. If no SCSI
+; adapter was found, only drives 0-3 are allowed (the digit is reduced modulo 4).
 ;
 ; On Entry:
 ;     A: ASCII drive character ('0'-'7' or 'A'-'H')
@@ -2209,11 +2202,11 @@ cpu 1
 ; &86a5 referenced 1 time by &8698
 .push_valid_drive
     pha                                                               ; 86a5: 48          H        ; Save drive digit on stack
-    lda zp_vfs_flags                                                  ; 86a6: a5 cd       ..       ; Check for hard drive
-    and #&20                                                          ; 86a8: 29 20       )        ; Bit 5: hard drive present?
-    bne restore_drive_digit                                           ; 86aa: d0 04       ..       ; HD present: allow drives 0-7
-    pla                                                               ; 86ac: 68          h        ; No HD: restore drive digit
-    and #3                                                            ; 86ad: 29 03       ).       ; Mask to drives 0-3 only (floppy)
+    lda zp_vfs_flags                                                  ; 86a6: a5 cd       ..       ; VFS flags
+    and #&20                                                          ; 86a8: 29 20       )        ; Bit 5: SCSI adapter present?
+    bne restore_drive_digit                                           ; 86aa: d0 04       ..       ; Yes: allow drives 0-7
+    pla                                                               ; 86ac: 68          h        ; No: restore the drive digit
+    and #3                                                            ; 86ad: 29 03       ).       ; Reduce it to drives 0-3
     pha                                                               ; 86af: 48          H        ; Re-push limited drive number
 ; &86b0 referenced 1 time by &86aa
 .restore_drive_digit
@@ -2818,7 +2811,7 @@ cpu 1
 ; &89e8 referenced 2 times by &826d, &8e45
 .not_found_error_raise
     jsr reload_fsm_and_dir_then_brk                                   ; 89e8: 20 26 83     &.      ; Otherwise raise "Not found"
-    equb &d6                                                          ; 89eb: d6          .        ; Error &D6: Not found
+    equb err_not_found                                                ; 89eb: d6          .        ; Error &D6: Not found
     equs "Not found", &00                                             ; 89ec: 4e 6f 74... Not...
 .find_file_and_validate
     jsr find_first_matching_entry                                     ; 89f6: 20 5f 8b     _.      ; Search for file
@@ -2829,7 +2822,7 @@ cpu 1
 ; &8a01 referenced 3 times by &8a1f, &9a3b, &a0e2
 .validate_found_entry
     jsr reload_fsm_and_dir_then_brk                                   ; 8a01: 20 26 83     &.   
-    equb &bd                                                          ; 8a04: bd          .        ; Error &BD: Access violation
+    equb err_access_violation                                         ; 8a04: bd          .        ; Error &BD: Access violation
     equs "Access violation", &00                                      ; 8a05: 41 63 63... Acc...
 ; ***************************************************************************************
 ; OSFILE &FF: load a file
@@ -3154,7 +3147,7 @@ cpu 1
 ; &8b4a referenced 2 times by &8b32, &8b36
 .wild_cards_error
     jsr reload_fsm_and_dir_then_brk                                   ; 8b4a: 20 26 83     &.   
-    equb &fd                                                          ; 8b4d: fd          .        ; Error &FD: Wild cards
+    equb err_wild_cards                                               ; 8b4d: fd          .        ; Error &FD: Wild cards
     equs "Wild cards", &00                                            ; 8b4e: 57 69 6c... Wil...
 ; ***************************************************************************************
 ; Characters not allowed in a name
@@ -3210,7 +3203,7 @@ cpu 1
 ; &8b7a referenced 7 times by &8b73, &8b97, &8b9a, &8ba1, &8bba, &8bc5, &8bca
 .bad_fs_map_error
     jsr generate_disc_error                                           ; 8b7a: 20 09 83     ..      ; Bad FS map error
-    equb &a9                                                          ; 8b7d: a9          .        ; Error &A9: Bad FS map
+    equb err_bad_fs_map                                               ; 8b7d: a9          .        ; Error &A9: Bad FS map
     equs "Bad FS map", &00                                            ; 8b7e: 42 61 64... Bad...
 ; &8b89 referenced 1 time by &8b6a
 .validate_fsm_entries
@@ -3977,9 +3970,9 @@ cpu 1
 ; ***************************************************************************************
 ; Default workspace initialisation template
 ;
-; 29-byte template copied to workspace page &1100 during hard break initialisation
-; (service call 2). Bytes beyond &1C are zeroed. Sets both CSD and library to the root
-; directory '$' on drive 0, sector 2.
+; 29-byte template copied to the first page of VFS private workspace by service 2, except
+; after a soft break; the rest of the page is zeroed. Sets both CSD and library to the
+; root directory '$' on drive 0, sector 2.
 ;
 ; +00  wksp_csd_name (10 bytes): '$' + 9 spaces +0A  wksp_lib_name (10 bytes): '$' + 9
 ; spaces +14  wksp_csd_sector (3 bytes): sector 2 (root directory) +17
@@ -4452,7 +4445,7 @@ cpu 1
     jsr read_last_break_type                                          ; 9112: 20 63 8f     c.      ; Soft break?
     beq service_2_done                                                ; 9115: f0 2b       .+       ; Yes: keep the workspace contents
     jsr get_wksp_addr_ba                                              ; 9117: 20 68 9b     h.      ; Get workspace base address
-    tay                                                               ; 911a: a8          .        ; Transfer Y to A
+    tay                                                               ; 911a: a8          .        ; Y=0 (A is 0 from get_wksp_addr_ba)
 ; &911b referenced 1 time by &9127
 .copy_default_workspace_loop
     lda default_workspace_data,y                                      ; 911b: b9 29 8f    .).      ; Default workspace byte
@@ -4500,10 +4493,10 @@ cpu 1
 ; auto-boot.
 ; &9154 referenced 2 times by &9358, &9476
 .select_vfs
-    ldy #&0a                                                          ; 9154: a0 0a       ..       ; Y=10: VFS's filing system number
+    ldy #vfs_filing_system_number                                     ; 9154: a0 0a       ..       ; Y=10: VFS's filing system number
 ; &9156 referenced 1 time by &8fbd
 .service_select_fs
-    cpy #&0a                                                          ; 9156: c0 0a       ..       ; Service &12 for filing system 10?
+    cpy #vfs_filing_system_number                                     ; 9156: c0 0a       ..       ; Service &12 for filing system 10?
     bne return_23                                                     ; 9158: d0 f9       ..       ; No: pass on
     lda #&ff                                                          ; 915a: a9 ff       ..       ; No boot key, no auto-boot
     pha                                                               ; 915c: 48          H     
@@ -5067,7 +5060,7 @@ cpu 1
 ; | 9  | Host filing system        |
 ; | 10 | Videodisc filing system   |
     jsr osargs                                                        ; 946f: 20 da ff     ..      ; Read it  Get filing system number (A=0, Y=0)
-    cmp #&0a                                                          ; 9472: c9 0a       ..       ; VFS (10)?
+    cmp #vfs_filing_system_number                                     ; 9472: c9 0a       ..       ; VFS (10)?
     beq osword_check_64                                               ; 9474: f0 03       ..       ; Yes
     jsr select_vfs                                                    ; 9476: 20 54 91     T.      ; No: select VFS first
 ; &9479 referenced 1 time by &9474
@@ -5452,7 +5445,7 @@ cpu 1
 ; ***************************************************************************************
 ; *HELP parameter format strings
 ;
-; Seven NUL-terminated strings displayed after command names in the *HELP ADFS listing.
+; Seven NUL-terminated strings displayed after command names in the *HELP VFS listing.
 ; Indexed via tbl_help_param_ptrs using nibble pairs from each command's parameter byte.
 ; Index 0 points to the NUL at &9FD7 (end of the last string), producing no output for
 ; commands with no parameters.
@@ -5470,7 +5463,7 @@ cpu 1
 .help_param_drive
     equs "(<Drive>)", &00                                             ; 968b: 28 3c 44... (<D...   ; Index 4: optional drive number
 .help_param_sp_lp
-    equs "<SP> <LP>", &00                                             ; 9695: 3c 53 50... <SP...   ; Index 5: *COMPACT start/length pages
+    equs "<SP> <LP>", &00                                             ; 9695: 3c 53 50... <SP...   ; Index 5: start and length pages
 .help_param_access
     equs "(L)(W)(R)(E)", &00                                          ; 969f: 28 4c 29... (L)...   ; Index 6: access attribute flags
 .help_param_title
@@ -5565,7 +5558,7 @@ help_param_none = help_param_title+7
 ; &9716 referenced 1 time by &9706
 .bad_opt_error
     jsr reload_fsm_and_dir_then_brk                                   ; 9716: 20 26 83     &.   
-    equb &cb                                                          ; 9719: cb          .        ; Error &CB: Bad opt
+    equb err_bad_opt                                                  ; 9719: cb          .        ; Error &CB: Bad opt
     equs "Bad opt", &00                                               ; 971a: 42 61 64... Bad...
 ; ***************************************************************************************
 ; Print a space
@@ -6088,7 +6081,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &99ad referenced 2 times by &9988, &99a2
 .bad_command_error
     jsr reload_fsm_and_dir_then_brk                                   ; 99ad: 20 26 83     &.   
-    equb &fe                                                          ; 99b0: fe          .        ; Error &FE: Bad command
+    equb err_bad_command                                              ; 99b0: fe          .        ; Error &FE: Bad command
     equs "Bad command", &00                                           ; 99b1: 42 61 64... Bad...
 ; ***************************************************************************************
 ; *RUN, */ and unrecognised commands
@@ -6160,7 +6153,7 @@ tbl_unset_name = copy_default_name_next+1
     inc a                                                             ; 9a16: 1a          .        ; &FF+1=0: load address &FFFFFFxx?
     bne run_load_file                                                 ; 9a17: d0 08       ..       ; No: run it
     jsr reload_fsm_and_dir_then_brk                                   ; 9a19: 20 26 83     &.      ; Yes: raise "No!"
-    equb &93                                                          ; 9a1c: 93          .        ; Error &93
+    equb err_no                                                       ; 9a1c: 93          .        ; Error &93
     equs "No!", &00                                                   ; 9a1d: 4e 6f 21... No!...
 ; &9a21 referenced 1 time by &9a17
 .run_load_file
@@ -6393,7 +6386,7 @@ tbl_unset_name = copy_default_name_next+1
     inx                                                               ; 9b24: e8          .        ; Increment: &FF becomes 0
     bne return_31                                                     ; 9b25: d0 2b       .+       ; Non-zero = drive is set, OK
     jsr generate_error_no_suffix                                      ; 9b27: 20 2d 83     -.      ; Drive is &FF: no directory loaded
-    equb &a9                                                          ; 9b2a: a9          .        ; Error &A9 (the same number as "Bad FS map")
+    equb err_no_directory                                             ; 9b2a: a9          .        ; Error &A9 (the same number as "Bad FS map")
     equs "No directory", &00                                          ; 9b2b: 4e 6f 20... No ...
 ; ***************************************************************************************
 ; Verify directory buffer integrity
@@ -6426,7 +6419,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &9b53 referenced 2 times by &9b43, &9b48
 .broken_directory_error
     jsr generate_disc_error                                           ; 9b53: 20 09 83     ..      ; Dir broken: save drive and error
-    equb &a8                                                          ; 9b56: a8          .        ; Error &A8: Broken directory
+    equb err_broken_directory                                         ; 9b56: a8          .        ; Error &A8: Broken directory
     equs "Broken directory", &00                                      ; 9b57: 42 72 6f... Bro...
 ; ***************************************************************************************
 ; Get workspace address into &BA
@@ -6484,7 +6477,7 @@ tbl_unset_name = copy_default_name_next+1
     lda #&0f                                                          ; 9b92: a9 0f       ..       ; Checksum mismatch or corruption
     sta wksp_error_suppress                                           ; 9b94: 8d ce c2    ...      ; Set error flag
     jsr generate_error_no_suffix                                      ; 9b97: 20 2d 83     -.   
-    equb &aa                                                          ; 9b9a: aa          .        ; Error &AA: Bad checksum
+    equb err_bad_checksum                                             ; 9b9a: aa          .        ; Error &AA: Bad checksum
     equs "Bad sum", &00                                               ; 9b9b: 42 61 64... Bad...
 ; ***************************************************************************************
 ; Check workspace integrity on entry to a filing system call
@@ -6618,7 +6611,7 @@ tbl_unset_name = copy_default_name_next+1
     bne osargs_file_specific                                          ; 9c1f: d0 16       ..       ; Y!=0: file-specific handler
     tay                                                               ; 9c21: a8          .        ; Transfer A to Y (function code)
     bne osargs_general_query                                          ; 9c22: d0 03       ..       ; A=0? Return FS number
-    lda #&0a                                                          ; 9c24: a9 0a       ..       ; A=10: VFS's filing system number
+    lda #vfs_filing_system_number                                     ; 9c24: a9 0a       ..       ; A=10: VFS's filing system number
 ; &9c26 referenced 1 time by &9c18
 .return_33
     rts                                                               ; 9c26: 60          `        ; Return (FS number in A)
@@ -6714,7 +6707,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &9ca3 referenced 1 time by &9c8a
 .outside_file_error
     jsr reload_fsm_and_dir_then_brk                                   ; 9ca3: 20 26 83     &.   
-    equb &b7                                                          ; 9ca6: b7          .        ; Error &B7: Outside file
+    equb err_outside_file                                             ; 9ca6: b7          .        ; Error &B7: Outside file
     equs "Outside file", &00                                          ; 9ca7: 4f 75 74... Out...
 ; &9cb4 referenced 1 time by &9c6a
 .osargs_read_ext
@@ -6738,7 +6731,7 @@ tbl_unset_name = copy_default_name_next+1
     equb &a9, &00                                                     ; 9cce: a9 00       ..    
     equb &4c, &2f, &9c                                                ; 9cd0: 4c 2f 9c    L/.      ; Return success
 ; ***************************************************************************************
-; Hard drive single sector for BGET/BPUT
+; Send the SCSI command for a BGET/BPUT sector
 ;
 ; Read or write a single sector via the SCSI interface for byte-level file access
 ; (BGET/BPUT channel operations).
@@ -6773,7 +6766,7 @@ tbl_unset_name = copy_default_name_next+1
 ; read the status byte and the message byte, and keep them ORed together in
 ; wksp_scsi_status.
 .svc5_irq
-    lda zp_vfs_flags                                                  ; 9cfd: a5 cd       ..       ; Get ADFS flags
+    lda zp_vfs_flags                                                  ; 9cfd: a5 cd       ..       ; VFS flags
     and #&21                                                          ; 9cff: 29 21       )!       ; Waiting (bit 0) with the adapter present (bit 5)?
     cmp #&21                                                          ; 9d01: c9 21       .!       ; Both set?
     bne svc5_not_ours                                                 ; 9d03: d0 07       ..       ; No: not our interrupt
@@ -6986,7 +6979,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &9e35 referenced 3 times by &9e51, &9e57, &9e5f
 .channel_error
     jsr reload_fsm_and_dir_then_brk                                   ; 9e35: 20 26 83     &.   
-    equb &de                                                          ; 9e38: de          .        ; Error &DE: Channel
+    equb err_channel                                                  ; 9e38: de          .        ; Error &DE: Channel
     equs "Channel", &00                                               ; 9e39: 43 68 61... Cha...
 ; ***************************************************************************************
 ; Step to the previous buffer slot
@@ -7095,7 +7088,7 @@ tbl_unset_name = copy_default_name_next+1
     and #&c8                                                          ; 9ea2: 29 c8       ).       ; Keep bits 7,6,3 (writeable,open)
     sta wksp_ch_flags,x                                               ; 9ea4: 9d ac c3    ...      ; Store updated flags
     jsr reload_fsm_and_dir_then_brk                                   ; 9ea7: 20 26 83     &.   
-    equb &df                                                          ; 9eaa: df          .        ; Error &DF: EOF
+    equb err_eof                                                      ; 9eaa: df          .        ; Error &DF: EOF
     equs "EOF", &00                                                   ; 9eab: 45 4f 46... EOF...
 ; ***************************************************************************************
 ; OSBGET handler
@@ -7392,7 +7385,7 @@ tbl_unset_name = copy_default_name_next+1
     dex                                                               ; a077: ca          .        ; Try next channel
     bpl scan_channels_loop                                            ; a078: 10 f8       ..       ; Loop for all 10 channels
     jsr reload_fsm_and_dir_then_brk                                   ; a07a: 20 26 83     &.   
-    equb &c0                                                          ; a07d: c0          .        ; Error &C0: Too many open
+    equb err_too_many_open_files                                      ; a07d: c0          .        ; Error &C0: Too many open
     equs "Too many open files", &00                                   ; a07e: 54 6f 6f... Too...
 ; &a092 referenced 1 time by &a075
 .open_for_read_channel
@@ -7608,7 +7601,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &a1f5 referenced 2 times by &a1e4, &a1ec
 .raise_disc_changed_error
     jsr reload_fsm_and_dir_then_brk                                   ; a1f5: 20 26 83     &.   
-    equb &c8                                                          ; a1f8: c8          .        ; Error &C8: Disc changed
+    equb err_disc_changed                                             ; a1f8: c8          .        ; Error &C8: Disc changed
     equs "Disc changed", &00                                          ; a1f9: 44 69 73... Dis...
 ; &a206 referenced 4 times by &a1d5, &a207, &a216, &a234
 .return_39
@@ -8697,7 +8690,7 @@ tbl_unset_name = copy_default_name_next+1
     and #1                                                            ; ab64: 29 01       ).       ; Bit 0: NoEject?
     beq eject_disc                                                    ; ab66: f0 0d       ..       ; No: eject
     jsr generate_error_no_suffix                                      ; ab68: 20 2d 83     -.      ; Yes: "No eject"
-    equb &94                                                          ; ab6b: 94          .     
+    equb err_no_eject                                                 ; ab6b: 94          .     
     equs "No eject", &00                                              ; ab6c: 4e 6f 20... No ...
 ; &ab75 referenced 1 time by &ab66
 .eject_disc
@@ -8819,7 +8812,7 @@ tbl_unset_name = copy_default_name_next+1
 .interlace_error
     jsr swap_video_state                                              ; abf7: 20 e5 b6     ..      ; Swap the video state back
     jsr reload_fsm_and_dir_then_brk                                   ; abfa: 20 26 83     &.      ; "Turn interlace on"
-    equb &ad                                                          ; abfd: ad          .     
+    equb err_turn_interlace_on                                        ; abfd: ad          .     
     equs "Turn interlace on", &00                                     ; abfe: 54 75 72... Tur...
 .star_vodisc
     lda #&31 ; '1'                                                    ; ac10: a9 31       .1       ; VP1: disc video only
@@ -8917,7 +8910,7 @@ tbl_unset_name = copy_default_name_next+1
 .bad_parameter_error
     jsr swap_video_state                                              ; ac98: 20 e5 b6     ..      ; Swap the video state back
     jsr reload_fsm_and_dir_then_brk                                   ; ac9b: 20 26 83     &.      ; "Bad parameter"
-    equb &ff                                                          ; ac9e: ff          .     
+    equb err_bad_parameter                                            ; ac9e: ff          .     
     equs "Bad parameter", &00                                         ; ac9f: 42 61 64... Bad...
 ; &acad referenced 4 times by &ac7a, &ac8e, &ac92, &ac96
 .chapter_send
@@ -9074,7 +9067,7 @@ tbl_unset_name = copy_default_name_next+1
     jsr clear_search_state                                            ; ad53: 20 27 ad     '.      ; Clear the search state
     jsr swap_video_state                                              ; ad56: 20 e5 b6     ..      ; Swap the video state back
     jsr reload_fsm_and_dir_then_brk                                   ; ad59: 20 26 83     &.      ; "Door open"
-    equb &93                                                          ; ad5c: 93          .     
+    equb err_door_open                                                ; ad5c: 93          .     
     equs "Door open", &00                                             ; ad5d: 44 6f 6f... Doo...
 ; ***************************************************************************************
 ; *STEP <n>
@@ -9207,7 +9200,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &ade0 referenced 1 time by &b7c9
 .bad_number_no_swap
     jsr reload_fsm_and_dir_then_brk                                   ; ade0: 20 26 83     &.      ; "Bad number"
-    equb &dc                                                          ; ade3: dc          .     
+    equb err_bad_number                                               ; ade3: dc          .     
     equs "Bad number", &00                                            ; ade4: 42 61 64... Bad...
 ; ***************************************************************************************
 ; *AUDIO <0-3>
@@ -9513,7 +9506,7 @@ tbl_unset_name = copy_default_name_next+1
 .irq_indirected_error
     jsr pointer_leave                                                 ; af4e: 20 e3 b1     ..      ; Restore the user's zero page
     jsr reload_fsm_and_dir_then_brk                                   ; af51: 20 26 83     &.      ; "IRQ already indirected"
-    equb &95                                                          ; af54: 95          .     
+    equb err_irq_already_indirected                                   ; af54: 95          .     
     equs "IRQ already indirected", &00                                ; af55: 49 52 51... IRQ...
 ; ***************************************************************************************
 ; *MOUSE and *TRACKERBALL [0|1]
@@ -10070,7 +10063,7 @@ tbl_unset_name = copy_default_name_next+1
 .bad_mode_error
     jsr pointer_leave                                                 ; b2dd: 20 e3 b1     ..      ; Restore the user's zero page
     jsr reload_fsm_and_dir_then_brk                                   ; b2e0: 20 26 83     &.      ; "Bad MODE"
-    equb &ad                                                          ; b2e3: ad          .     
+    equb err_bad_mode                                                 ; b2e3: ad          .     
     equs "Bad MODE", &00                                              ; b2e4: 42 61 64... Bad...
 ; ***************************************************************************************
 ; Build the pointer shape buffers
@@ -10538,13 +10531,14 @@ tbl_unset_name = copy_default_name_next+1
     and user_via_ifr                                                  ; b553: 2d 6d fe    -m.      ; that are active
     and #&18                                                          ; b556: 29 18       ).       ; CB1 or CB2?
     bne irq_pointer_moved                                             ; b558: d0 0d       ..       ; Yes: the pointer has moved
-    lda #>(&b566)                                                     ; b55a: a9 b5       ..       ; Push a return address
+    lda #>(irq_chain_return)                                          ; b55a: a9 b5       ..       ; Push a return address
     pha                                                               ; b55c: 48          H     
-    lda #<(&b566)                                                     ; b55d: a9 66       .f       ; to the RTS at &B566
+    lda #<(irq_chain_return)                                          ; b55d: a9 66       .f       ; to the RTS at &B566
     pha                                                               ; b55f: 48          H     
     php                                                               ; b560: 08          .        ; and flags, for RTI
     lda zp_irq_a_save                                                 ; b561: a5 fc       ..       ; A as on entry
     jmp (saved_irq1v)                                                 ; b563: 6c 9d 0d    l..      ; Pass the interrupt on
+.irq_chain_return
     rts                                                               ; b566: 60          `        ; Return to the stub, which does RTI
 ; &b567 referenced 1 time by &b558
 .irq_pointer_moved

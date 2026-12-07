@@ -14,10 +14,6 @@
   },
   "constants": [
     {
-      "name": "adfs_filing_system_number",
-      "value": 8
-    },
-    {
       "name": "osbyte_issue_service_request",
       "value": 143
     },
@@ -32,10 +28,6 @@
     {
       "name": "osbyte_startup_options",
       "value": 255
-    },
-    {
-      "name": "osword_disc_access",
-      "value": 114
     },
     {
       "name": "service_auto_boot",
@@ -78,32 +70,28 @@
       "value": 39
     },
     {
-      "name": "err_aborted",
-      "value": 146
+      "name": "vfs_filing_system_number",
+      "value": 10
     },
     {
-      "name": "err_wont",
+      "name": "err_escape",
+      "value": 17
+    },
+    {
+      "name": "err_door_open",
       "value": 147
     },
     {
-      "name": "err_bad_parms",
+      "name": "err_no",
+      "value": 147
+    },
+    {
+      "name": "err_no_eject",
       "value": 148
     },
     {
-      "name": "err_cant_delete_csd",
-      "value": 150
-    },
-    {
-      "name": "err_cant_delete_library",
-      "value": 151
-    },
-    {
-      "name": "err_compaction_required",
-      "value": 152
-    },
-    {
-      "name": "err_map_full",
-      "value": 153
+      "name": "err_irq_already_indirected",
+      "value": 149
     },
     {
       "name": "err_broken_directory",
@@ -114,20 +102,20 @@
       "value": 169
     },
     {
+      "name": "err_no_directory",
+      "value": 169
+    },
+    {
       "name": "err_bad_checksum",
       "value": 170
     },
     {
-      "name": "err_bad_rename",
-      "value": 176
+      "name": "err_bad_mode",
+      "value": 173
     },
     {
-      "name": "err_dir_full",
-      "value": 179
-    },
-    {
-      "name": "err_dir_not_empty",
-      "value": 180
+      "name": "err_turn_interlace_on",
+      "value": 173
     },
     {
       "name": "err_outside_file",
@@ -142,32 +130,16 @@
       "value": 192
     },
     {
-      "name": "err_not_open_for_update",
-      "value": 193
-    },
-    {
-      "name": "err_already_open",
-      "value": 194
-    },
-    {
-      "name": "err_locked",
-      "value": 195
-    },
-    {
-      "name": "err_already_exists",
-      "value": 196
-    },
-    {
-      "name": "err_disc_full",
-      "value": 198
-    },
-    {
       "name": "err_disc_error",
       "value": 199
     },
     {
-      "name": "err_data_lost",
-      "value": 202
+      "name": "err_disc_changed",
+      "value": 200
+    },
+    {
+      "name": "err_disc_read_only",
+      "value": 201
     },
     {
       "name": "err_bad_opt",
@@ -178,8 +150,16 @@
       "value": 204
     },
     {
+      "name": "err_drive_not_ready",
+      "value": 205
+    },
+    {
       "name": "err_not_found",
       "value": 214
+    },
+    {
+      "name": "err_bad_number",
+      "value": 220
     },
     {
       "name": "err_channel",
@@ -196,26 +176,6 @@
     {
       "name": "err_bad_command",
       "value": 254
-    },
-    {
-      "name": "vfs_filing_system_number",
-      "value": 10
-    },
-    {
-      "name": "err_irq_already_indirected",
-      "value": 149
-    },
-    {
-      "name": "err_turn_interlace_on",
-      "value": 173
-    },
-    {
-      "name": "err_disc_read_only",
-      "value": 201
-    },
-    {
-      "name": "err_bad_number",
-      "value": 220
     },
     {
       "name": "err_bad_parameter",
@@ -635,7 +595,7 @@
       "addr": 33994,
       "name": "allocate_disc_space",
       "title": "Allocate disc space from free space map",
-      "description": "Find the best-fit free entry for the requested size at\n&C23D-&C23F. Generates Disc full or Compaction required\nerrors if allocation is not possible.\n"
+      "description": "Find the best-fit free space map entry for the size at\n&C23D-&C23F and take the space from it; if none is big\nenough, compare the total free space with the size and return.\n\nNothing in VFS calls this. VFS cannot write to the disc and the\nroutine is left from ADFS.\n"
     },
     {
       "addr": 34172,
@@ -737,7 +697,7 @@
       "addr": 34450,
       "name": "parse_drive_from_ascii",
       "title": "Parse drive number from ASCII character",
-      "description": "Convert ASCII drive character ('0'-'7' or 'A'-'H')\nto a 3-bit drive ID in bits 5-7 of A. Limits to\ndrives 0-3 if no hard drive present.\n",
+      "description": "Convert ASCII drive character ('0'-'7' or 'A'-'H')\nto a drive number 0-7. If no SCSI adapter was found, only\ndrives 0-3 are allowed (the digit is reduced modulo 4).\n",
       "on_entry": {
         "a": "ASCII drive character ('0'-'7' or 'A'-'H')"
       },
@@ -1572,7 +1532,7 @@
     {
       "addr": 40147,
       "name": "hd_command_bget_bput_sector",
-      "title": "Hard drive single sector for BGET/BPUT",
+      "title": "Send the SCSI command for a BGET/BPUT sector",
       "description": "Read or write a single sector via the SCSI interface for\nbyte-level file access (BGET/BPUT channel operations).\n",
       "on_entry": {
         "a": "SCSI command byte (&08=read, &0A=write)",
@@ -2285,7 +2245,7 @@
       "addr": 36649,
       "name": "default_workspace_data",
       "title": "Default workspace initialisation template",
-      "description": "29-byte template copied to workspace page &1100 during hard\nbreak initialisation (service call 2). Bytes beyond &1C are\nzeroed. Sets both CSD and library to the root directory '$'\non drive 0, sector 2.\n\n+00  wksp_csd_name (10 bytes): '$' + 9 spaces\n+0A  wksp_lib_name (10 bytes): '$' + 9 spaces\n+14  wksp_csd_sector (3 bytes): sector 2 (root directory)\n+17  wksp_current_drive: drive 0\n+18  wksp_lib_sector (3 bytes): sector 2 (root directory)\n+1B  wksp_lib_drive: drive 0\n+1C  wksp_prev_dir_sector low: sector 2\n",
+      "description": "29-byte template copied to the first page of VFS private\nworkspace by service 2, except after a soft break; the rest of\nthe page is zeroed. Sets both CSD and library to the root directory '$'\non drive 0, sector 2.\n\n+00  wksp_csd_name (10 bytes): '$' + 9 spaces\n+0A  wksp_lib_name (10 bytes): '$' + 9 spaces\n+14  wksp_csd_sector (3 bytes): sector 2 (root directory)\n+17  wksp_current_drive: drive 0\n+18  wksp_lib_sector (3 bytes): sector 2 (root directory)\n+1B  wksp_lib_drive: drive 0\n+1C  wksp_prev_dir_sector low: sector 2\n",
       "align": "before_label"
     },
     {
@@ -2432,7 +2392,7 @@
       "addr": 38505,
       "name": "help_param_list_spec",
       "title": "*HELP parameter format strings",
-      "description": "Seven NUL-terminated strings displayed after command names in\nthe *HELP ADFS listing. Indexed via tbl_help_param_ptrs using\nnibble pairs from each command's parameter byte. Index 0 points\nto the NUL at &9FD7 (end of the last string), producing no\noutput for commands with no parameters.\n\n  1: \"<List Spec>\"     Wildcard file specification\n  2: \"<Ob Spec>\"       Single object specification\n  3: \"<\\*Ob Spec\\*>\"     Optional wildcard specification\n  4: \"(<Drive>)\"       Optional drive number\n  5: \"<SP> <LP>\"       Start page and length page\n  6: \"(L)(W)(R)(E)\"    Access attribute flags\n  7: \"<Title>\"         Directory title string\n",
+      "description": "Seven NUL-terminated strings displayed after command names in\nthe *HELP VFS listing. Indexed via tbl_help_param_ptrs using\nnibble pairs from each command's parameter byte. Index 0 points\nto the NUL at &9FD7 (end of the last string), producing no\noutput for commands with no parameters.\n\n  1: \"<List Spec>\"     Wildcard file specification\n  2: \"<Ob Spec>\"       Single object specification\n  3: \"<\\*Ob Spec\\*>\"     Optional wildcard specification\n  4: \"(<Drive>)\"       Optional drive number\n  5: \"<SP> <LP>\"       Start page and length page\n  6: \"(L)(W)(R)(E)\"    Access attribute flags\n  7: \"<Title>\"         Directory title string\n",
       "align": "before_label"
     },
     {
@@ -3320,7 +3280,7 @@
         "r",
         "w"
       ],
-      "description": "Saved pointer into ADFS workspace, low byte."
+      "description": "Pointer to VFS private workspace, low byte."
     },
     {
       "addr": 187,
@@ -3330,7 +3290,7 @@
       "access": [
         "w"
       ],
-      "description": "Saved pointer into ADFS workspace, high byte."
+      "description": "Pointer to VFS private workspace, high byte."
     },
     {
       "addr": 188,
@@ -3528,7 +3488,7 @@
         "r",
         "w"
       ],
-      "description": "Primary ADFS state flags, the most heavily consulted flag byte. Bit 6 = Tube in use; also records Tube presence and other per-operation conditions."
+      "description": "VFS state flags: bit 0 waiting for a SCSI command to finish, bit 2 *OPT 1 set, bit 4 FSM inconsistent or being loaded, bit 5 SCSI adapter present, bit 6 Tube in use by VFS, bit 7 Tube present."
     },
     {
       "addr": 207,
@@ -3580,7 +3540,7 @@
       "access": [
         "r"
       ],
-      "description": "MOS command-line text pointer (&F2/&F3). ADFS reads through it to fetch each character of a *command tail."
+      "description": "MOS command-line text pointer (&F2/&F3). VFS reads through it to fetch each character of a *command tail."
     },
     {
       "addr": 244,
@@ -3591,7 +3551,7 @@
         "r",
         "w"
       ],
-      "description": "MOS RAM copy of the paged-ROM select latch. ADFS reads it to discover its own ROM bank number."
+      "description": "MOS RAM copy of the paged-ROM select latch. VFS reads it to discover its own ROM bank number."
     },
     {
       "addr": 252,
@@ -3611,7 +3571,7 @@
       "access": [
         "r"
       ],
-      "description": "MOS Escape flag (bit 7 set when an Escape is pending); ADFS polls it during long operations."
+      "description": "MOS Escape flag (bit 7 set when an Escape is pending); VFS polls it during long operations."
     },
     {
       "addr": 530,
@@ -3622,7 +3582,7 @@
         "w",
         "b"
       ],
-      "description": "MOS FILEV vector (OSFILE). ADFS points it at its own OSFILE handler when the filing system is selected."
+      "description": "MOS FILEV vector (OSFILE). VFS points it at its own OSFILE handler when the filing system is selected."
     },
     {
       "addr": 542,
@@ -3633,7 +3593,7 @@
         "r",
         "w"
       ],
-      "description": "MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations."
+      "description": "MOS FSCV vector (filing-system control). VFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations."
     },
     {
       "addr": 657,
@@ -5354,7 +5314,7 @@
         "r",
         "w"
       ],
-      "description": "Current drive / LUN combined byte for the hard disc."
+      "description": "Current drive / LUN combined byte for the SCSI command."
     },
     {
       "addr": 49972,
@@ -5758,7 +5718,7 @@
         "r",
         "w"
       ],
-      "description": "Tube FIFO register 3 data port. When a second processor is attached, ADFS streams file data through Tube R3 rather than moving it through host memory."
+      "description": "Tube FIFO register 3 data port. When a second processor is attached, VFS streams file data through Tube R3 rather than moving it through host memory."
     }
   ],
   "regions": [
@@ -10446,6 +10406,14 @@
       "type": "byte",
       "values": [
         17
+      ],
+      "expressions": [
+        {
+          "text": "err_escape",
+          "tree": {
+            "sym": "err_escape"
+          }
+        }
       ]
     },
     {
@@ -10535,6 +10503,14 @@
       "type": "byte",
       "values": [
         205
+      ],
+      "expressions": [
+        {
+          "text": "err_drive_not_ready",
+          "tree": {
+            "sym": "err_drive_not_ready"
+          }
+        }
       ]
     },
     {
@@ -10661,6 +10637,14 @@
       "type": "byte",
       "values": [
         199
+      ],
+      "expressions": [
+        {
+          "text": "err_disc_error",
+          "tree": {
+            "sym": "err_disc_error"
+          }
+        }
       ]
     },
     {
@@ -10732,6 +10716,14 @@
       "type": "byte",
       "values": [
         201
+      ],
+      "expressions": [
+        {
+          "text": "err_disc_read_only",
+          "tree": {
+            "sym": "err_disc_read_only"
+          }
+        }
       ]
     },
     {
@@ -16341,6 +16333,14 @@
       "type": "byte",
       "values": [
         204
+      ],
+      "expressions": [
+        {
+          "text": "err_bad_name",
+          "tree": {
+            "sym": "err_bad_name"
+          }
+        }
       ]
     },
     {
@@ -18171,7 +18171,7 @@
         165,
         205
       ],
-      "comment_inline": "Check for hard drive",
+      "comment_inline": "VFS flags",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_vfs_flags",
@@ -18184,7 +18184,7 @@
         41,
         32
       ],
-      "comment_inline": "Bit 5: hard drive present?",
+      "comment_inline": "Bit 5: SCSI adapter present?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&20",
@@ -18196,7 +18196,7 @@
         208,
         4
       ],
-      "comment_inline": "HD present: allow drives 0-7",
+      "comment_inline": "Yes: allow drives 0-7",
       "type": "code",
       "mnemonic": "bne",
       "operand": "restore_drive_digit",
@@ -18208,7 +18208,7 @@
       "bytes": [
         104
       ],
-      "comment_inline": "No HD: restore drive digit",
+      "comment_inline": "No: restore the drive digit",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -18218,7 +18218,7 @@
         41,
         3
       ],
-      "comment_inline": "Mask to drives 0-3 only (floppy)",
+      "comment_inline": "Reduce it to drives 0-3",
       "type": "code",
       "mnemonic": "and",
       "operand": "#3"
@@ -23917,6 +23917,14 @@
       "type": "byte",
       "values": [
         214
+      ],
+      "expressions": [
+        {
+          "text": "err_not_found",
+          "tree": {
+            "sym": "err_not_found"
+          }
+        }
       ]
     },
     {
@@ -24045,6 +24053,14 @@
       "type": "byte",
       "values": [
         189
+      ],
+      "expressions": [
+        {
+          "text": "err_access_violation",
+          "tree": {
+            "sym": "err_access_violation"
+          }
+        }
       ]
     },
     {
@@ -26319,6 +26335,14 @@
       "type": "byte",
       "values": [
         253
+      ],
+      "expressions": [
+        {
+          "text": "err_wild_cards",
+          "tree": {
+            "sym": "err_wild_cards"
+          }
+        }
       ]
     },
     {
@@ -26663,6 +26687,14 @@
       "type": "byte",
       "values": [
         169
+      ],
+      "expressions": [
+        {
+          "text": "err_bad_fs_map",
+          "tree": {
+            "sym": "err_bad_fs_map"
+          }
+        }
       ]
     },
     {
@@ -37683,7 +37715,7 @@
       "bytes": [
         168
       ],
-      "comment_inline": "Transfer Y to A",
+      "comment_inline": "Y=0 (A is 0 from get_wksp_addr_ba)",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -38113,7 +38145,13 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&0a"
+      "operand": "#vfs_filing_system_number",
+      "expr": {
+        "text": "vfs_filing_system_number",
+        "tree": {
+          "sym": "vfs_filing_system_number"
+        }
+      }
     },
     {
       "addr": 37206,
@@ -38136,7 +38174,13 @@
       ],
       "type": "code",
       "mnemonic": "cpy",
-      "operand": "#&0a"
+      "operand": "#vfs_filing_system_number",
+      "expr": {
+        "text": "vfs_filing_system_number",
+        "tree": {
+          "sym": "vfs_filing_system_number"
+        }
+      }
     },
     {
       "addr": 37208,
@@ -43412,7 +43456,13 @@
       "comment_inline": "VFS (10)?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&0a"
+      "operand": "#vfs_filing_system_number",
+      "expr": {
+        "text": "vfs_filing_system_number",
+        "tree": {
+          "sym": "vfs_filing_system_number"
+        }
+      }
     },
     {
       "addr": 38004,
@@ -47573,7 +47623,7 @@
       "labels": [
         "help_param_sp_lp"
       ],
-      "comment_inline": "Index 5: *COMPACT start/length pages",
+      "comment_inline": "Index 5: start and length pages",
       "type": "string",
       "string": "<SP> <LP>."
     },
@@ -48750,6 +48800,14 @@
       "type": "byte",
       "values": [
         203
+      ],
+      "expressions": [
+        {
+          "text": "err_bad_opt",
+          "tree": {
+            "sym": "err_bad_opt"
+          }
+        }
       ]
     },
     {
@@ -53039,6 +53097,14 @@
       "type": "byte",
       "values": [
         254
+      ],
+      "expressions": [
+        {
+          "text": "err_bad_command",
+          "tree": {
+            "sym": "err_bad_command"
+          }
+        }
       ]
     },
     {
@@ -53687,6 +53753,14 @@
       "type": "byte",
       "values": [
         147
+      ],
+      "expressions": [
+        {
+          "text": "err_no",
+          "tree": {
+            "sym": "err_no"
+          }
+        }
       ]
     },
     {
@@ -55581,6 +55655,14 @@
       "type": "byte",
       "values": [
         169
+      ],
+      "expressions": [
+        {
+          "text": "err_no_directory",
+          "tree": {
+            "sym": "err_no_directory"
+          }
+        }
       ]
     },
     {
@@ -55831,6 +55913,14 @@
       "type": "byte",
       "values": [
         168
+      ],
+      "expressions": [
+        {
+          "text": "err_broken_directory",
+          "tree": {
+            "sym": "err_broken_directory"
+          }
+        }
       ]
     },
     {
@@ -56296,6 +56386,14 @@
       "type": "byte",
       "values": [
         170
+      ],
+      "expressions": [
+        {
+          "text": "err_bad_checksum",
+          "tree": {
+            "sym": "err_bad_checksum"
+          }
+        }
       ]
     },
     {
@@ -57302,7 +57400,13 @@
       "comment_inline": "A=10: VFS's filing system number",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&0a"
+      "operand": "#vfs_filing_system_number",
+      "expr": {
+        "text": "vfs_filing_system_number",
+        "tree": {
+          "sym": "vfs_filing_system_number"
+        }
+      }
     },
     {
       "addr": 39974,
@@ -58286,6 +58390,14 @@
       "type": "byte",
       "values": [
         183
+      ],
+      "expressions": [
+        {
+          "text": "err_outside_file",
+          "tree": {
+            "sym": "err_outside_file"
+          }
+        }
       ]
     },
     {
@@ -58756,7 +58868,7 @@
       "labels": [
         "svc5_irq"
       ],
-      "comment_inline": "Get ADFS flags",
+      "comment_inline": "VFS flags",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_vfs_flags",
@@ -60822,6 +60934,14 @@
       "type": "byte",
       "values": [
         222
+      ],
+      "expressions": [
+        {
+          "text": "err_channel",
+          "tree": {
+            "sym": "err_channel"
+          }
+        }
       ]
     },
     {
@@ -61619,6 +61739,14 @@
       "type": "byte",
       "values": [
         223
+      ],
+      "expressions": [
+        {
+          "text": "err_eof",
+          "tree": {
+            "sym": "err_eof"
+          }
+        }
       ]
     },
     {
@@ -64531,6 +64659,14 @@
       "type": "byte",
       "values": [
         192
+      ],
+      "expressions": [
+        {
+          "text": "err_too_many_open_files",
+          "tree": {
+            "sym": "err_too_many_open_files"
+          }
+        }
       ]
     },
     {
@@ -66829,6 +66965,14 @@
       "type": "byte",
       "values": [
         200
+      ],
+      "expressions": [
+        {
+          "text": "err_disc_changed",
+          "tree": {
+            "sym": "err_disc_changed"
+          }
+        }
       ]
     },
     {
@@ -78532,6 +78676,14 @@
       "type": "byte",
       "values": [
         148
+      ],
+      "expressions": [
+        {
+          "text": "err_no_eject",
+          "tree": {
+            "sym": "err_no_eject"
+          }
+        }
       ]
     },
     {
@@ -79550,6 +79702,14 @@
       "type": "byte",
       "values": [
         173
+      ],
+      "expressions": [
+        {
+          "text": "err_turn_interlace_on",
+          "tree": {
+            "sym": "err_turn_interlace_on"
+          }
+        }
       ]
     },
     {
@@ -80543,6 +80703,14 @@
       "type": "byte",
       "values": [
         255
+      ],
+      "expressions": [
+        {
+          "text": "err_bad_parameter",
+          "tree": {
+            "sym": "err_bad_parameter"
+          }
+        }
       ]
     },
     {
@@ -81854,6 +82022,14 @@
       "type": "byte",
       "values": [
         147
+      ],
+      "expressions": [
+        {
+          "text": "err_door_open",
+          "tree": {
+            "sym": "err_door_open"
+          }
+        }
       ]
     },
     {
@@ -82849,6 +83025,14 @@
       "type": "byte",
       "values": [
         220
+      ],
+      "expressions": [
+        {
+          "text": "err_bad_number",
+          "tree": {
+            "sym": "err_bad_number"
+          }
+        }
       ]
     },
     {
@@ -85427,6 +85611,14 @@
       "type": "byte",
       "values": [
         149
+      ],
+      "expressions": [
+        {
+          "text": "err_irq_already_indirected",
+          "tree": {
+            "sym": "err_irq_already_indirected"
+          }
+        }
       ]
     },
     {
@@ -91697,6 +91889,14 @@
       "type": "byte",
       "values": [
         173
+      ],
+      "expressions": [
+        {
+          "text": "err_bad_mode",
+          "tree": {
+            "sym": "err_bad_mode"
+          }
+        }
       ]
     },
     {
@@ -96306,14 +96506,14 @@
       "comment_inline": "Push a return address",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#>(&b566)",
+      "operand": "#>(irq_chain_return)",
       "expr": {
-        "text": ">(&b566)",
+        "text": ">(irq_chain_return)",
         "tree": {
           "op": "highbyte",
           "operand": {
             "ref": 46438,
-            "name": null
+            "name": "irq_chain_return"
           }
         }
       }
@@ -96335,14 +96535,14 @@
       "comment_inline": "to the RTS at &B566",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#<(&b566)",
+      "operand": "#<(irq_chain_return)",
       "expr": {
-        "text": "<(&b566)",
+        "text": "<(irq_chain_return)",
         "tree": {
           "op": "lowbyte",
           "operand": {
             "ref": 46438,
-            "name": null
+            "name": "irq_chain_return"
           }
         }
       }
@@ -96395,6 +96595,9 @@
       "addr": 46438,
       "bytes": [
         96
+      ],
+      "labels": [
+        "irq_chain_return"
       ],
       "comment_inline": "Return to the stub, which does RTI",
       "type": "code",
