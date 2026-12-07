@@ -5782,6 +5782,7 @@
       "labels": [
         "service_entry"
       ],
+      "comment_inline": "Service entry",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "service_handler",
@@ -7638,6 +7639,7 @@
         208,
         3
       ],
+      "comment_inline": "No: wait for the data phase",
       "type": "code",
       "mnemonic": "bne",
       "operand": "wait_first_data_phase",
@@ -7651,6 +7653,7 @@
         134,
         129
       ],
+      "comment_inline": "Yes: transfer 256 bytes",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "hd_data_transfer_256",
@@ -10964,6 +10967,7 @@
       "labels": [
         "scsi_wait_for_req"
       ],
+      "comment_inline": "Enable interrupts",
       "xref_summaries": [
         "&82ea referenced 17 times by &80f3, &810a, &8123, &815b, &8161, &818c, &81a1, &81d3, &81fa, &8224, &823f, &8248, &82f7, &89a0, &89a5, &9e00, &9e07"
       ],
@@ -11212,6 +11216,7 @@
         73,
         255
       ],
+      "comment_inline": "Invert it for the adapter",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&ff"
@@ -11638,6 +11643,7 @@
       "labels": [
         "generate_error_no_suffix"
       ],
+      "comment_inline": "X=0: no suffix",
       "xref_summaries": [
         "&832d referenced 3 times by &9b27, &9b97, &ab68"
       ],
@@ -11667,6 +11673,7 @@
       "labels": [
         "generate_error_suffix_x"
       ],
+      "comment_inline": "Return address low",
       "xref_summaries": [
         "&832f referenced 1 time by &82b4"
       ],
@@ -11685,6 +11692,7 @@
         133,
         178
       ],
+      "comment_inline": "points at the error block",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_mem_ptr_lo",
@@ -11696,6 +11704,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Return address high",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -11705,6 +11714,7 @@
         133,
         179
       ],
+      "comment_inline": "into zp_mem_ptr",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_mem_ptr_hi",
@@ -13855,7 +13865,7 @@
         60,
         152
       ],
-      "comment_inline": "Reset CSD name to default",
+      "comment_inline": "CSD name \"Unset\" (X=0)",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "copy_default_dir_name",
@@ -13869,6 +13879,7 @@
         60,
         152
       ],
+      "comment_inline": "Library name \"Unset\" (X now &0A)",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "copy_default_dir_name",
@@ -14600,6 +14611,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "X=0: first entry",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -15917,6 +15929,7 @@
       "labels": [
         "parse_and_setup_search"
       ],
+      "comment_inline": "Skip leading spaces",
       "xref_summaries": [
         "&8583 referenced 2 times by &86bb, &86c0"
       ],
@@ -16289,6 +16302,7 @@
       "labels": [
         "bad_name_error"
       ],
+      "comment_inline": "Raise \"Bad name\"",
       "xref_summaries": [
         "&85ab referenced 6 times by &85f9, &86b8, &89e1, &8b47, &9801, &9b02"
       ],
@@ -16765,6 +16779,7 @@
         208,
         210
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
       "operand": "compare_filename",
@@ -16810,6 +16825,7 @@
       "labels": [
         "check_pattern_exhausted"
       ],
+      "comment_inline": "Pattern also ended?",
       "xref_summaries": [
         "&85f6 referenced 1 time by &85d9"
       ],
@@ -16848,6 +16864,7 @@
       "labels": [
         "check_hash_wildcard"
       ],
+      "comment_inline": "Pattern at a terminator?",
       "xref_summaries": [
         "&85fb referenced 3 times by &85de, &85ed, &8607"
       ],
@@ -17227,6 +17244,7 @@
         199,
         133
       ],
+      "comment_inline": "Rest of the name matches the rest of the pattern?",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "compare_filename",
@@ -17239,6 +17257,7 @@
         240,
         8
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "beq",
       "operand": "discard_saved_positions",
@@ -18678,6 +18697,7 @@
         41,
         32
       ],
+      "comment_inline": "Bit 5",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&20",
@@ -20861,6 +20881,7 @@
         47,
         194
       ],
+      "comment_inline": "as the saved drive",
       "type": "code",
       "mnemonic": "stx",
       "operand": "wksp_saved_drive",
@@ -21247,6 +21268,7 @@
         104,
         155
       ],
+      "comment_inline": "Point (zp_wksp_ptr) at the private workspace",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "get_wksp_addr_ba",
@@ -21472,6 +21494,7 @@
         112,
         130
       ],
+      "comment_inline": "Raise the error",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "generate_error",
@@ -21798,6 +21821,7 @@
         167,
         128
       ],
+      "comment_inline": "Run the command",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "command_exec_xy",
@@ -22254,6 +22278,7 @@
         167,
         128
       ],
+      "comment_inline": "Run the command",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "command_exec_xy",
@@ -22703,6 +22728,7 @@
         132,
         177
       ],
+      "comment_inline": "high",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_ctrl_blk_hi",
@@ -22730,6 +22756,7 @@
         24,
         194
       ],
+      "comment_inline": "for ACCCON",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_disc_op_mem_addr_2",
@@ -22988,6 +23015,7 @@
       "bytes": [
         26
       ],
+      "comment_inline": "&FF (I/O processor)?",
       "type": "code",
       "mnemonic": "inc"
     },
@@ -22997,6 +23025,7 @@
         240,
         3
       ],
+      "comment_inline": "Yes: no Tube transfer",
       "type": "code",
       "mnemonic": "beq",
       "operand": "send_partial_read_command",
@@ -23013,6 +23042,7 @@
       "labels": [
         "claim_tube_for_transfer"
       ],
+      "comment_inline": "Claim the Tube",
       "xref_summaries": [
         "&8976 referenced 1 time by &896e"
       ],
@@ -23038,6 +23068,7 @@
       "labels": [
         "send_partial_read_command"
       ],
+      "comment_inline": "Sector count",
       "xref_summaries": [
         "&8979 referenced 1 time by &8974"
       ],
@@ -23223,6 +23254,7 @@
         160,
         194
       ],
+      "comment_inline": "Y=&C2",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -24021,6 +24053,7 @@
       "labels": [
         "validate_found_entry"
       ],
+      "comment_inline": "Raise \"Access violation\"",
       "xref_summaries": [
         "&8a01 referenced 3 times by &8a1f, &9a3b, &a0e2"
       ],
@@ -25264,6 +25297,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -26307,6 +26341,7 @@
       "labels": [
         "wild_cards_error"
       ],
+      "comment_inline": "Raise \"Wild cards\"",
       "xref_summaries": [
         "&8b4a referenced 2 times by &8b32, &8b36"
       ],
@@ -26541,6 +26576,7 @@
       "labels": [
         "validate_fsm_checksums"
       ],
+      "comment_inline": "Check the free space map",
       "xref_summaries": [
         "&8b6a referenced 2 times by &8b64, &9bac"
       ],
@@ -27176,6 +27212,7 @@
         48,
         174
       ],
+      "comment_inline": "Equal: bad FS map",
       "type": "code",
       "mnemonic": "bmi",
       "operand": "bad_fs_map_error",
@@ -27356,6 +27393,7 @@
       "bytes": [
         152
       ],
+      "comment_inline": "A=&FF: the initial sum",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -27771,6 +27809,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -29990,6 +30029,7 @@
         133,
         182
       ],
+      "comment_inline": "Name pointer low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_entry_ptr_lo",
@@ -30023,6 +30063,7 @@
         133,
         183
       ],
+      "comment_inline": "Name pointer high",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_entry_ptr_hi",
@@ -30323,6 +30364,7 @@
         133,
         182
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_entry_ptr_lo",
@@ -30335,6 +30377,7 @@
         169,
         196
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#>(dir_first_entry)",
@@ -30355,6 +30398,7 @@
         133,
         183
       ],
+      "comment_inline": "at the first directory entry",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_entry_ptr_hi",
@@ -33758,6 +33802,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts",
       "expr": {
@@ -35201,6 +35246,7 @@
         208,
         3
       ],
+      "comment_inline": "No: services 0-9",
       "type": "code",
       "mnemonic": "bne",
       "operand": "dispatch_service_0_to_9",
@@ -36398,6 +36444,7 @@
         201,
         13
       ],
+      "comment_inline": "CR?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -36670,6 +36717,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -36781,6 +36829,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -37463,6 +37512,7 @@
         169,
         41
       ],
+      "comment_inline": "A=&29: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&29",
@@ -37473,6 +37523,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -37896,6 +37947,7 @@
         145,
         186
       ],
+      "comment_inline": "to drive 0",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_wksp_ptr_lo),y",
@@ -37919,6 +37971,7 @@
         145,
         186
       ],
+      "comment_inline": "to drive 0",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_wksp_ptr_lo),y",
@@ -37942,6 +37995,7 @@
         145,
         186
       ],
+      "comment_inline": "to drive 0",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_wksp_ptr_lo),y",
@@ -38054,6 +38108,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -38108,6 +38163,7 @@
       "labels": [
         "return_23"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&9153 referenced 1 time by &9158"
       ],
@@ -38211,6 +38267,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Push it twice",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -38219,6 +38276,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "(A and Y slots)",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -38578,6 +38636,7 @@
         169,
         86
       ],
+      "comment_inline": "Internal key number of L",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&56",
@@ -38588,6 +38647,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "as the boot key",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -38723,6 +38783,7 @@
         229,
         182
       ],
+      "comment_inline": "Swap in the video state",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_video_state",
@@ -38803,6 +38864,7 @@
         229,
         182
       ],
+      "comment_inline": "Swap it back",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "swap_video_state",
@@ -39543,6 +39605,7 @@
         201,
         255
       ],
+      "comment_inline": "&FF?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -39581,6 +39644,7 @@
         45,
         194
       ],
+      "comment_inline": "sector mid 0",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_csd_drive_sector_mid",
@@ -39594,6 +39658,7 @@
         47,
         194
       ],
+      "comment_inline": "drive 0",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_saved_drive",
@@ -39606,6 +39671,7 @@
         169,
         2
       ],
+      "comment_inline": "sector low 2",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#2"
@@ -39617,6 +39683,7 @@
         44,
         194
       ],
+      "comment_inline": "Sector low",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_csd_drive_sector",
@@ -41038,6 +41105,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "Prepare to add",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -41476,6 +41544,7 @@
       "bytes": [
         202
       ],
+      "comment_inline": "Next handle slot",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -41630,6 +41699,7 @@
         150,
         13
       ],
+      "comment_inline": "Clear &0D96",
       "type": "code",
       "mnemonic": "stz",
       "operand": "reset_cleared_0d96",
@@ -41643,6 +41713,7 @@
         146,
         13
       ],
+      "comment_inline": "Pointer driver off",
       "type": "code",
       "mnemonic": "stz",
       "operand": "pointer_enabled",
@@ -41655,6 +41726,7 @@
         169,
         255
       ],
+      "comment_inline": "No video timeout",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&ff"
@@ -41666,6 +41738,7 @@
         148,
         13
       ],
+      "comment_inline": "(high byte negative)",
       "type": "code",
       "mnemonic": "sta",
       "operand": "video_timeout + 1",
@@ -41763,6 +41836,7 @@
         133,
         168
       ],
+      "comment_inline": "into (zp_tmp_ptr)",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_tmp_ptr",
@@ -41776,6 +41850,7 @@
         184,
         255
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "mos_default_vector_table_ptr + 1",
@@ -41800,6 +41875,7 @@
         133,
         169
       ],
+      "comment_inline": "into (zp_tmp_ptr)",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_tmp_ptr + 1",
@@ -41963,6 +42039,7 @@
         162,
         0
       ],
+      "comment_inline": "X=0",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -41973,6 +42050,7 @@
         160,
         255
       ],
+      "comment_inline": "Y=&FF: read",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&ff"
@@ -42010,6 +42088,7 @@
         132,
         169
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "sty",
       "operand": "zp_tmp_ptr + 1",
@@ -42049,6 +42128,7 @@
         28,
         9
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "sty",
       "operand": "ext_vector_table_ptr + 1",
@@ -42102,6 +42182,7 @@
         11,
         2
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "bytev + 1",
@@ -42114,6 +42195,7 @@
         152,
         13
       ],
+      "comment_inline": "likewise",
       "type": "code",
       "mnemonic": "sta",
       "operand": "saved_bytev + 1",
@@ -42173,6 +42255,7 @@
         162,
         255
       ],
+      "comment_inline": "High byte &FF",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#>(mos_ext_vector_bytev)",
@@ -42194,6 +42277,7 @@
         11,
         2
       ],
+      "comment_inline": "into BYTEV",
       "type": "code",
       "mnemonic": "stx",
       "operand": "bytev + 1",
@@ -42265,6 +42349,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -42346,6 +42431,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -42476,6 +42562,7 @@
         5,
         2
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "irq1v + 1",
@@ -42488,6 +42575,7 @@
         158,
         13
       ],
+      "comment_inline": "likewise",
       "type": "code",
       "mnemonic": "sta",
       "operand": "saved_irq1v + 1",
@@ -42525,6 +42613,7 @@
         153,
         13
       ],
+      "comment_inline": "at &0D99",
       "type": "code",
       "mnemonic": "sta",
       "operand": "irq1v_stub",
@@ -42549,6 +42638,7 @@
         154,
         13
       ],
+      "comment_inline": "Address low",
       "type": "code",
       "mnemonic": "sty",
       "operand": "irq1v_stub + 1",
@@ -42573,6 +42663,7 @@
         169,
         255
       ],
+      "comment_inline": "Address high &FF",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&ff"
@@ -42584,6 +42675,7 @@
         155,
         13
       ],
+      "comment_inline": "at 93FC0D9B",
       "type": "code",
       "mnemonic": "sta",
       "operand": "irq1v_stub + 2",
@@ -42621,6 +42713,7 @@
         156,
         13
       ],
+      "comment_inline": "after the JSR",
       "type": "code",
       "mnemonic": "sta",
       "operand": "irq1v_stub + 3",
@@ -42667,6 +42760,7 @@
         4,
         2
       ],
+      "comment_inline": "Low byte",
       "type": "code",
       "mnemonic": "sta",
       "operand": "irq1v",
@@ -42679,6 +42773,7 @@
         169,
         13
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#>(irq1v_stub)",
@@ -42700,6 +42795,7 @@
         5,
         2
       ],
+      "comment_inline": "into IRQ1V",
       "type": "code",
       "mnemonic": "sta",
       "operand": "irq1v + 1",
@@ -42732,6 +42828,7 @@
         145,
         168
       ],
+      "comment_inline": "in the extended vector table",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_tmp_ptr),y",
@@ -42743,6 +42840,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -42773,6 +42871,7 @@
         145,
         168
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_tmp_ptr),y",
@@ -42784,6 +42883,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -42806,6 +42906,7 @@
         145,
         168
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(zp_tmp_ptr),y",
@@ -43558,6 +43659,7 @@
         160,
         206
       ],
+      "comment_inline": "Y=&CE",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#>(fcode_buffer)",
@@ -44442,6 +44544,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -44829,6 +44932,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "Into Y",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -45672,6 +45776,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "(three bytes per entry)",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -46860,6 +46965,7 @@
         224,
         130
       ],
+      "comment_inline": "Wait for any SCSI command to finish",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "wait_ensuring",
@@ -47454,6 +47560,7 @@
       "labels": [
         "dispatch_command"
       ],
+      "comment_inline": "Handler address high (minus 1)",
       "xref_summaries": [
         "&9660 referenced 1 time by &9645"
       ],
@@ -47474,6 +47581,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Push it",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -47484,6 +47592,7 @@
         181,
         150
       ],
+      "comment_inline": "Handler address low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_commands + 1,x",
@@ -47507,6 +47616,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Push it",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -47515,6 +47625,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Jump to the handler",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -48776,6 +48887,7 @@
       "labels": [
         "bad_opt_error"
       ],
+      "comment_inline": "Raise \"Bad opt\"",
       "xref_summaries": [
         "&9716 referenced 1 time by &9706"
       ],
@@ -49054,6 +49166,7 @@
         133,
         132
       ],
+      "comment_inline": "Read the *SPOOL handle and stop spooling",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte_x_00",
@@ -49498,6 +49611,7 @@
       "labels": [
         "star_map_done"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&977d referenced 1 time by &9798"
       ],
@@ -49520,6 +49634,7 @@
       "labels": [
         "star_map"
       ],
+      "comment_inline": "Print the heading",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -49558,6 +49673,7 @@
         162,
         0
       ],
+      "comment_inline": "X=0: first map entry",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -49755,6 +49871,7 @@
         166,
         198
       ],
+      "comment_inline": "Entry offset",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "zp_gspb_ptr_lo",
@@ -49767,6 +49884,7 @@
         160,
         2
       ],
+      "comment_inline": "Y=2: three bytes",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#2"
@@ -49924,6 +50042,7 @@
         160,
         151
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#>(scsi_cmd_stop_unit)",
@@ -50213,6 +50332,7 @@
         177,
         180
       ],
+      "comment_inline": "Get it",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_text_ptr_lo),y",
@@ -50258,6 +50378,7 @@
         177,
         180
       ],
+      "comment_inline": "Get it",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_text_ptr_lo),y",
@@ -50300,6 +50421,7 @@
       "labels": [
         "return_28"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&9800 referenced 1 time by &97ee"
       ],
@@ -50846,6 +50968,7 @@
       "labels": [
         "reset_buffer_state"
       ],
+      "comment_inline": "Buffer flags clear",
       "xref_summaries": [
         "&9851 referenced 2 times by &91f8, &986d"
       ],
@@ -50872,6 +50995,7 @@
         8,
         194
       ],
+      "comment_inline": "(three buffers)",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_buf_flag_1",
@@ -50885,6 +51009,7 @@
         12,
         194
       ],
+      "comment_inline": "(three buffers)",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_buf_flag_2",
@@ -50898,6 +51023,7 @@
         16,
         194
       ],
+      "comment_inline": "Control blocks clear",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_osword_block",
@@ -50911,6 +51037,7 @@
         20,
         194
       ],
+      "comment_inline": "(two blocks)",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_disc_op_block",
@@ -50924,6 +51051,7 @@
         4,
         194
       ],
+      "comment_inline": "Buffer 0 flag = 1",
       "type": "code",
       "mnemonic": "inc",
       "operand": "wksp_buf_flag",
@@ -50935,6 +51063,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -50948,6 +51077,7 @@
       "labels": [
         "star_mount"
       ],
+      "comment_inline": "Parse the drive number",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "parse_drive_argument",
@@ -51035,6 +51165,7 @@
         160,
         152
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#>(scsi_cmd_start_unit)",
@@ -51103,6 +51234,7 @@
         23,
         195
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_current_drive",
@@ -52611,6 +52743,7 @@
         87,
         140
       ],
+      "comment_inline": "Print the rest",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -52637,6 +52770,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -52740,6 +52874,7 @@
       "labels": [
         "parse_second_filename"
       ],
+      "comment_inline": "Skip the first name",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_filename",
@@ -52797,6 +52932,7 @@
         215,
         154
       ],
+      "comment_inline": "Skip the second name",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_filename",
@@ -52942,6 +53078,7 @@
       "labels": [
         "run_not_found"
       ],
+      "comment_inline": "Restore the CSD",
       "xref_summaries": [
         "&9997 referenced 1 time by &99db"
       ],
@@ -53039,6 +53176,7 @@
         164,
         193
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "zp_name_ptr_hi",
@@ -53069,6 +53207,7 @@
       "labels": [
         "bad_command_error"
       ],
+      "comment_inline": "Raise \"Bad command\"",
       "xref_summaries": [
         "&99ad referenced 2 times by &9988, &99a2"
       ],
@@ -53671,6 +53810,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -53692,6 +53832,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -55123,6 +55264,7 @@
         144,
         2
       ],
+      "comment_inline": "No carry: skip spaces",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "skip_spaces",
@@ -56371,6 +56513,7 @@
         45,
         131
       ],
+      "comment_inline": "Raise \"Bad sum\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "generate_error_no_suffix",
@@ -57018,6 +57161,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "A=&78",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -57636,6 +57780,7 @@
         74,
         158
       ],
+      "comment_inline": "Validate the handle",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_set_channel_y",
@@ -58366,6 +58511,7 @@
       "labels": [
         "outside_file_error"
       ],
+      "comment_inline": "Raise \"Outside file\"",
       "xref_summaries": [
         "&9ca3 referenced 1 time by &9c8a"
       ],
@@ -58673,6 +58819,7 @@
         224,
         130
       ],
+      "comment_inline": "Wait for any SCSI command to finish",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "wait_ensuring",
@@ -58709,6 +58856,7 @@
         214,
         130
       ],
+      "comment_inline": "Send the command byte",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_send_cmd_byte",
@@ -58750,6 +58898,7 @@
         214,
         130
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_send_cmd_byte",
@@ -58777,6 +58926,7 @@
         214,
         130
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_send_cmd_byte",
@@ -58804,6 +58954,7 @@
         214,
         130
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_send_cmd_byte",
@@ -58828,6 +58979,7 @@
         214,
         130
       ],
+      "comment_inline": "Send it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_send_cmd_byte",
@@ -59021,6 +59173,7 @@
         131,
         254
       ],
+      "comment_inline": "Write the interrupt-enable register",
       "type": "code",
       "mnemonic": "sta",
       "operand": "scsi_irq_enable",
@@ -59044,6 +59197,7 @@
         20,
         205
       ],
+      "comment_inline": "Clear it",
       "type": "code",
       "mnemonic": "trb",
       "operand": "zp_vfs_flags",
@@ -59761,6 +59915,7 @@
         208,
         52
       ],
+      "comment_inline": "Always: return",
       "type": "code",
       "mnemonic": "bne",
       "operand": "return_34",
@@ -60128,6 +60283,7 @@
       "labels": [
         "return_34"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&9dbe referenced 3 times by &9d88, &9da8, &9daa"
       ],
@@ -60538,6 +60694,7 @@
         211,
         156
       ],
+      "comment_inline": "Send the command",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "hd_command_bget_bput_sector",
@@ -60551,6 +60708,7 @@
         234,
         130
       ],
+      "comment_inline": "Wait for the first byte, or status",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "scsi_wait_for_req",
@@ -60669,6 +60827,7 @@
       "labels": [
         "store_read_result"
       ],
+      "comment_inline": "Finish the command",
       "xref_summaries": [
         "&9e12 referenced 1 time by &9e03"
       ],
@@ -60902,6 +61061,7 @@
       "labels": [
         "channel_error"
       ],
+      "comment_inline": "Raise \"Channel\"",
       "xref_summaries": [
         "&9e35 referenced 3 times by &9e51, &9e57, &9e5f"
       ],
@@ -61515,6 +61675,7 @@
         74,
         158
       ],
+      "comment_inline": "Validate the handle",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_set_channel_y",
@@ -61578,6 +61739,7 @@
         98,
         158
       ],
+      "comment_inline": "Compare PTR with EXT",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "compare_ext_to_ptr",
@@ -61625,6 +61787,7 @@
       "bytes": [
         202
       ],
+      "comment_inline": "X=&FF: not at EOF",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -61724,6 +61887,7 @@
         38,
         131
       ],
+      "comment_inline": "Raise \"EOF\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -63008,6 +63172,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "Previous byte",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -63199,6 +63364,7 @@
         176,
         208
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "search_dir_for_channel",
@@ -63215,6 +63381,7 @@
       "labels": [
         "unreachable_read_only"
       ],
+      "comment_inline": "Not reached",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "store_error_sector",
@@ -63820,6 +63987,7 @@
         208,
         3
       ],
+      "comment_inline": "Always",
       "type": "code",
       "mnemonic": "bne",
       "operand": "apply_writable_mask",
@@ -64467,6 +64635,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -64644,6 +64813,7 @@
         38,
         131
       ],
+      "comment_inline": "Raise \"Too many open files\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "reload_fsm_and_dir_then_brk",
@@ -66031,7 +66201,7 @@
       "labels": [
         "check_random_access_mode"
       ],
-      "comment_inline": "Check open mode for random access",
+      "comment_inline": "Not reached (follows an RTS)",
       "xref_summaries": [
         "&a16d referenced 1 time by &a09a"
       ],
@@ -66056,6 +66226,7 @@
       "labels": [
         "osfind_close"
       ],
+      "comment_inline": "Handle 0?",
       "xref_summaries": [
         "&a170 referenced 1 time by &a057"
       ],
@@ -66077,6 +66248,7 @@
         208,
         34
       ],
+      "comment_inline": "No: close that file",
       "type": "code",
       "mnemonic": "bne",
       "operand": "close_all_complete",
@@ -66174,6 +66346,7 @@
         224,
         130
       ],
+      "comment_inline": "Wait for any SCSI command to finish",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "wait_ensuring",
@@ -66209,6 +66382,7 @@
       "bytes": [
         168
       ],
+      "comment_inline": "Y=0",
       "type": "code",
       "mnemonic": "tay"
     },
@@ -66339,6 +66513,7 @@
       "labels": [
         "close_all_complete"
       ],
+      "comment_inline": "Validate the handle",
       "xref_summaries": [
         "&a196 referenced 1 time by &a172"
       ],
@@ -66401,6 +66576,7 @@
         172,
         195
       ],
+      "comment_inline": "Close the channel",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_ch_flags,x",
@@ -66412,6 +66588,7 @@
       "bytes": [
         152
       ],
+      "comment_inline": "Old flags",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -66421,6 +66598,7 @@
         16,
         0
       ],
+      "comment_inline": "Branches to the next instruction either way",
       "type": "code",
       "mnemonic": "bpl",
       "operand": "close_save_wksp",
@@ -66437,6 +66615,7 @@
       "labels": [
         "close_save_wksp"
       ],
+      "comment_inline": "Save the workspace",
       "xref_summaries": [
         "&a1a5 referenced 1 time by &a1a3"
       ],
@@ -66458,6 +66637,7 @@
         169,
         0
       ],
+      "comment_inline": "A=0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -66468,6 +66648,7 @@
         164,
         196
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "zp_osfind_y",
@@ -66480,6 +66661,7 @@
         166,
         197
       ],
+      "comment_inline": "and X",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "zp_osfind_x",
@@ -66491,6 +66673,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -66937,6 +67120,7 @@
       "labels": [
         "raise_disc_changed_error"
       ],
+      "comment_inline": "Raise \"Disc changed\"",
       "xref_summaries": [
         "&a1f5 referenced 2 times by &a1e4, &a1ec"
       ],
@@ -67153,6 +67337,7 @@
         160,
         134
       ],
+      "comment_inline": "High byte",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#>(disc_op_tpl_read_fsm)",
@@ -67186,6 +67371,7 @@
         128,
         183
       ],
+      "comment_inline": "Check again",
       "type": "code",
       "mnemonic": "bra",
       "operand": "verify_disc_id_unchanged",
@@ -67353,6 +67539,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "Save X",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -67361,6 +67548,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -67817,6 +68005,7 @@
       "labels": [
         "restore_xy_return"
       ],
+      "comment_inline": "Restore Y",
       "xref_summaries": [
         "&a283 referenced 2 times by &a243, &a27a"
       ],
@@ -67838,6 +68027,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "and X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -69193,6 +69383,7 @@
         181,
         194
       ],
+      "comment_inline": "Clear the transfer mode",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_osgbpb_mode",
@@ -69834,6 +70025,7 @@
         113,
         198
       ],
+      "comment_inline": "plus the control block's count",
       "type": "code",
       "mnemonic": "adc",
       "operand": "(zp_gspb_ptr_lo),y",
@@ -70100,6 +70292,7 @@
         55,
         157
       ],
+      "comment_inline": "Find or load the sector's buffer",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "find_buffer_for_sector",
@@ -70112,6 +70305,7 @@
         165,
         200
       ],
+      "comment_inline": "Start offset in the sector",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_temp_ptr",
@@ -70125,6 +70319,7 @@
         182,
         194
       ],
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_osgbpb_start",
@@ -70138,6 +70333,7 @@
         183,
         194
       ],
+      "comment_inline": "End offset 0 (whole sector)",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_osgbpb_end",
@@ -71705,6 +71901,7 @@
         55,
         157
       ],
+      "comment_inline": "Find or load the sector's buffer",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "find_buffer_for_sector",
@@ -71718,6 +71915,7 @@
         182,
         194
       ],
+      "comment_inline": "Start offset 0",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_osgbpb_start",
@@ -71851,6 +72049,7 @@
         187,
         194
       ],
+      "comment_inline": "Byte 3",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "wksp_osgbpb_data_addr_3",
@@ -72007,6 +72206,7 @@
         4,
         205
       ],
+      "comment_inline": "Set it",
       "type": "code",
       "mnemonic": "tsb",
       "operand": "zp_vfs_flags",
@@ -72041,6 +72241,7 @@
         160,
         194
       ],
+      "comment_inline": "Y=&C2",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&c2"
@@ -74364,6 +74565,7 @@
         187,
         194
       ],
+      "comment_inline": "Byte 3",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "wksp_osgbpb_data_addr_3",
@@ -74488,6 +74690,7 @@
         4,
         205
       ],
+      "comment_inline": "Set it",
       "type": "code",
       "mnemonic": "tsb",
       "operand": "zp_vfs_flags",
