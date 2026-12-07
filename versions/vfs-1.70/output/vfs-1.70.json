@@ -1247,19 +1247,40 @@
         "a": "0",
         "x": "ROM number",
         "y": "pulled from the stack"
-      }
+      },
+      "fall_through": true
     },
     {
-      "addr": 38185,
-      "name": "service_handler_9",
-      "title": "Service 9: *HELP",
-      "description": "Handle *HELP requests. Prints ADFS version information\nwhen *HELP ADFS is entered.\n"
+      "addr": 38162,
+      "name": "print_vfs_version",
+      "title": "Print the *HELP title line",
+      "description": "Print a newline and \"Videodisc FS 1.70\"."
     },
     {
       "addr": 38239,
-      "name": "print_help_command_list",
-      "title": "Print *HELP ADFS command list",
-      "description": "Print the ADFS command list for *HELP output, formatting\neach command name with padding.\n",
+      "name": "help_next_char",
+      "title": "Step to the next *HELP argument character",
+      "description": "Advance Y and test the next character. If it ends the argument\n(below space), discard the caller's return address and finish the\n*HELP call.",
+      "on_entry": {
+        "y": "offset in the *HELP text"
+      },
+      "on_exit": {
+        "a": "character",
+        "c": "set (printable)",
+        "z": "set for a space"
+      },
+      "fall_through": true
+    },
+    {
+      "addr": 38358,
+      "name": "fscv_handler",
+      "title": "Filing system control (FSCV)",
+      "description": "Dispatch FSC calls 0-&0B through fscv_dispatch_lo/hi with X and Y\nrestored from (zp_text_ptr); other reason codes are ignored.\n\n0 *OPT, 1 end of file, 2 */, 3 unrecognised *command, 4 *RUN,\n5 *CAT, 6 a new filing system is taking over, 7 file handle range,\n8 OSCLI about to be processed (ignored), 9 *EX, &0A *INFO, &0B *RUN\nfrom the library.",
+      "on_entry": {
+        "a": "reason code",
+        "x": "argument, usually a text address low",
+        "y": "argument, usually a text address high"
+      },
       "fall_through": true
     },
     {
@@ -1921,6 +1942,20 @@
       "align": "before_label"
     },
     {
+      "addr": 38185,
+      "name": "service_9",
+      "title": "Service 9: *HELP",
+      "description": "With no argument, print the title and the topics VFS offers: VFS,\nVideo, Mouse and Trackerball. With arguments, check each word: the\nvideo and pointer topics are handled by help_check_other_topics, and\n\"VFS\" (abbreviable with '.') prints the title and the filing system\ncommands, each with its parameter descriptions. The call is always\npassed on, so other ROMs can add their own help.",
+      "align": "before_label"
+    },
+    {
+      "addr": 38350,
+      "name": "tbl_help_param_ptrs",
+      "title": "*HELP parameter descriptions",
+      "description": "Low bytes of the parameter-description strings in page &96, indexed\nby the two four-bit fields of a command's parameter byte.",
+      "align": "before_label"
+    },
+    {
       "addr": 38505,
       "name": "help_param_list_spec",
       "title": "*HELP parameter format strings",
@@ -1935,10 +1970,31 @@
       "align": "before_label"
     },
     {
+      "addr": 38652,
+      "name": "fscv_handle_range",
+      "title": "FSC 7: file handle range",
+      "description": "Return VFS's handles: &50 to &59.",
+      "align": "before_label"
+    },
+    {
+      "addr": 38657,
+      "name": "fscv_opt",
+      "title": "FSC 0: *OPT",
+      "description": "*OPT 0 turns *OPT1 messages off; *OPT 1,0 turns them off and\n*OPT 1,n (n not 0) on. Any other option raises \"Bad opt\".",
+      "align": "before_label"
+    },
+    {
       "addr": 39095,
       "name": "scsi_cmd_start_unit",
       "title": "Start Unit control block",
       "description": "OSWORD &62-style control block that *MOUNT passes to\nexec_disc_command (X=&B7, Y=&98) to send the player SCSI command &1B\n(Start/Stop Unit) with bit 0 of the count byte set: start. The AIV\nUser Guide describes this as the \"Start unit\" command that *MOUNT\nsends; no data is transferred.",
+      "align": "before_label"
+    },
+    {
+      "addr": 39956,
+      "name": "fscv_new_fs",
+      "title": "FSC 6: new filing system",
+      "description": "Another filing system is being selected: if a drive is current,\nsave the workspace.",
       "align": "before_label"
     },
     {
@@ -33002,14 +33058,14 @@
       ],
       "expressions": [
         {
-          "text": "<(service_handler_9 - 1)",
+          "text": "<(service_9 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38185,
-                "name": "service_handler_9"
+                "name": "service_9"
               },
               "right": {
                 "int": 1,
@@ -33304,14 +33360,14 @@
       ],
       "expressions": [
         {
-          "text": ">(service_handler_9 - 1)",
+          "text": ">(service_9 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38185,
-                "name": "service_handler_9"
+                "name": "service_9"
               },
               "right": {
                 "int": 1,
@@ -43215,8 +43271,9 @@
         140
       ],
       "labels": [
-        "sub_c9512"
+        "print_vfs_version"
       ],
+      "comment_inline": "Print a newline and the title",
       "xref_summaries": [
         "&9512 referenced 2 times by &9531, &9590"
       ],
@@ -43277,9 +43334,9 @@
         152
       ],
       "labels": [
-        "service_handler_9"
+        "service_9"
       ],
-      "comment_inline": "Save Y (text pointer offset)",
+      "comment_inline": "Save Y",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -43298,7 +43355,7 @@
         177,
         242
       ],
-      "comment_inline": "Get first char of *HELP argument",
+      "comment_inline": "First character of the argument",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(os_text_ptr),y",
@@ -43311,7 +43368,7 @@
         201,
         32
       ],
-      "comment_inline": "Is it a printable char?",
+      "comment_inline": "Any argument?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -43322,12 +43379,12 @@
         176,
         67
       ],
-      "comment_inline": "Yes, try matching 'ADFS'",
+      "comment_inline": "Yes: check the words",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c9574",
+      "operand": "help_check_word",
       "target": 38260,
-      "target_label": "c9574"
+      "target_label": "help_check_word"
     },
     {
       "addr": 38193,
@@ -43336,12 +43393,12 @@
         18,
         149
       ],
-      "comment_inline": "No argument: print version banner",
+      "comment_inline": "No: print the title",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9512",
+      "operand": "print_vfs_version",
       "target": 38162,
-      "target_label": "sub_c9512"
+      "target_label": "print_vfs_version"
     },
     {
       "addr": 38196,
@@ -43350,7 +43407,7 @@
         87,
         140
       ],
-      "comment_inline": "Print '  ADFS'",
+      "comment_inline": "and the topics",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -43403,8 +43460,9 @@
         104
       ],
       "labels": [
-        "c9558"
+        "service_9_return"
       ],
+      "comment_inline": "Restore Y",
       "xref_summaries": [
         "&9558 referenced 2 times by &9568, &9598"
       ],
@@ -43435,7 +43493,7 @@
         166,
         244
       ],
-      "comment_inline": "Get our ROM number",
+      "comment_inline": "X=ROM number",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "romsel_copy",
@@ -43448,7 +43506,7 @@
         169,
         9
       ],
-      "comment_inline": "A=9: return service 9 (not claimed)",
+      "comment_inline": "A=9: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#9"
@@ -43480,9 +43538,9 @@
         200
       ],
       "labels": [
-        "print_help_command_list"
+        "help_next_char"
       ],
-      "comment_inline": "Check next char of HELP argument",
+      "comment_inline": "Next character",
       "xref_summaries": [
         "&955f referenced 2 times by &956a, &956f"
       ],
@@ -43518,7 +43576,7 @@
         201,
         32
       ],
-      "comment_inline": "Is it printable?",
+      "comment_inline": "Printable?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -43529,7 +43587,7 @@
         176,
         248
       ],
-      "comment_inline": "Yes, return (more text follows)",
+      "comment_inline": "Yes: return",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "return_26",
@@ -43541,7 +43599,7 @@
       "bytes": [
         104
       ],
-      "comment_inline": "End of argument: pop return address",
+      "comment_inline": "End of argument: discard",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -43550,7 +43608,7 @@
       "bytes": [
         104
       ],
-      "comment_inline": "Pop 2 return addresses",
+      "comment_inline": "the caller's return address",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -43560,12 +43618,12 @@
         144,
         238
       ],
-      "comment_inline": "Return to service dispatcher",
+      "comment_inline": "and finish",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "c9558",
+      "operand": "service_9_return",
       "target": 38232,
-      "target_label": "c9558"
+      "target_label": "service_9_return"
     },
     {
       "addr": 38250,
@@ -43575,9 +43633,9 @@
         149
       ],
       "labels": [
-        "print_next_command"
+        "help_skip_word"
       ],
-      "comment_inline": "Skip non-space chars in argument",
+      "comment_inline": "Skip the rest of this word",
       "xref_summaries": [
         "&956a referenced 3 times by &956d, &9584, &958e"
       ],
@@ -43597,9 +43655,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "print_help_command_list",
+      "operand": "help_next_char",
       "target": 38239,
-      "target_label": "print_help_command_list"
+      "target_label": "help_next_char"
     },
     {
       "addr": 38253,
@@ -43607,12 +43665,12 @@
         208,
         251
       ],
-      "comment_inline": "Loop skipping non-space chars",
+      "comment_inline": "Until a space",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "print_next_command",
+      "operand": "help_skip_word",
       "target": 38250,
-      "target_label": "print_next_command"
+      "target_label": "help_skip_word"
     },
     {
       "addr": 38255,
@@ -43622,9 +43680,9 @@
         149
       ],
       "labels": [
-        "output_command_name_loop"
+        "help_skip_spaces"
       ],
-      "comment_inline": "Skip space chars after word",
+      "comment_inline": "Skip the spaces",
       "xref_summaries": [
         "&956f referenced 1 time by &9572"
       ],
@@ -43636,9 +43694,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "print_help_command_list",
+      "operand": "help_next_char",
       "target": 38239,
-      "target_label": "print_help_command_list"
+      "target_label": "help_next_char"
     },
     {
       "addr": 38258,
@@ -43646,12 +43704,12 @@
         240,
         251
       ],
-      "comment_inline": "Loop skipping space chars",
+      "comment_inline": "Until the next word",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "output_command_name_loop",
+      "operand": "help_skip_spaces",
       "target": 38255,
-      "target_label": "output_command_name_loop"
+      "target_label": "help_skip_spaces"
     },
     {
       "addr": 38260,
@@ -43661,8 +43719,9 @@
         167
       ],
       "labels": [
-        "c9574"
+        "help_check_word"
       ],
+      "comment_inline": "Video and pointer topics first",
       "xref_summaries": [
         "&9574 referenced 1 time by &952f"
       ],
@@ -43685,9 +43744,9 @@
         2
       ],
       "labels": [
-        "end_of_command_name"
+        "help_match_vfs"
       ],
-      "comment_inline": "X=3: compare 4 chars of 'ADFS'",
+      "comment_inline": "X=2: \"vfs\", stored backwards",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#2"
@@ -43699,9 +43758,9 @@
         242
       ],
       "labels": [
-        "pad_command_name_loop"
+        "help_match_vfs_loop"
       ],
-      "comment_inline": "Get char from argument",
+      "comment_inline": "Argument character",
       "xref_summaries": [
         "&9579 referenced 1 time by &9588"
       ],
@@ -43723,7 +43782,7 @@
         201,
         46
       ],
-      "comment_inline": "Is it a dot (abbreviation)?",
+      "comment_inline": "'.': abbreviation, matched",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2e"
@@ -43737,9 +43796,9 @@
       "comment_inline": "Yes, match succeeded",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "check_more_commands",
+      "operand": "help_list_vfs_commands",
       "target": 38288,
-      "target_label": "check_more_commands"
+      "target_label": "help_list_vfs_commands"
     },
     {
       "addr": 38271,
@@ -43747,7 +43806,7 @@
         9,
         32
       ],
-      "comment_inline": "Convert to lowercase for compare",
+      "comment_inline": "Lower case",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#&20"
@@ -43759,7 +43818,7 @@
         66,
         147
       ],
-      "comment_inline": "Compare with \"adfs\" backwards",
+      "comment_inline": "Compare with \"vfs\"",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "fs_info_name_vfs,x",
@@ -43772,19 +43831,19 @@
         208,
         228
       ],
-      "comment_inline": "No match, skip this word",
+      "comment_inline": "No: next word",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "print_next_command",
+      "operand": "help_skip_word",
       "target": 38250,
-      "target_label": "print_next_command"
+      "target_label": "help_skip_word"
     },
     {
       "addr": 38278,
       "bytes": [
         200
       ],
-      "comment_inline": "Next char in argument",
+      "comment_inline": "Next argument character",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -43793,7 +43852,7 @@
       "bytes": [
         202
       ],
-      "comment_inline": "Next char in 'ADFS'",
+      "comment_inline": "Next letter",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -43803,12 +43862,12 @@
         16,
         239
       ],
-      "comment_inline": "Loop for 4 chars",
+      "comment_inline": "Three letters",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "pad_command_name_loop",
+      "operand": "help_match_vfs_loop",
       "target": 38265,
-      "target_label": "pad_command_name_loop"
+      "target_label": "help_match_vfs_loop"
     },
     {
       "addr": 38282,
@@ -43816,7 +43875,7 @@
         177,
         242
       ],
-      "comment_inline": "Check char after 'ADFS' match",
+      "comment_inline": "Character after \"vfs\"",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(os_text_ptr),y",
@@ -43829,7 +43888,7 @@
         201,
         33
       ],
-      "comment_inline": "More alpha chars? Not exact match",
+      "comment_inline": "Printable?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&21"
@@ -43840,12 +43899,12 @@
         176,
         218
       ],
-      "comment_inline": "Not a match, skip word",
+      "comment_inline": "Yes: a longer word, not ours",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "print_next_command",
+      "operand": "help_skip_word",
       "target": 38250,
-      "target_label": "print_next_command"
+      "target_label": "help_skip_word"
     },
     {
       "addr": 38288,
@@ -43855,9 +43914,9 @@
         149
       ],
       "labels": [
-        "check_more_commands"
+        "help_list_vfs_commands"
       ],
-      "comment_inline": "Print version info",
+      "comment_inline": "Print the title",
       "xref_summaries": [
         "&9590 referenced 1 time by &957d"
       ],
@@ -43869,9 +43928,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9512",
+      "operand": "print_vfs_version",
       "target": 38162,
-      "target_label": "sub_c9512"
+      "target_label": "print_vfs_version"
     },
     {
       "addr": 38291,
@@ -43879,7 +43938,7 @@
         162,
         0
       ],
-      "comment_inline": "X=0: start of command table",
+      "comment_inline": "X=0: start of the command table",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -43892,9 +43951,9 @@
         150
       ],
       "labels": [
-        "print_help_data_commands"
+        "help_command_loop"
       ],
-      "comment_inline": "Get command table byte",
+      "comment_inline": "First byte of the entry",
       "xref_summaries": [
         "&9595 referenced 1 time by &95cc"
       ],
@@ -43916,12 +43975,12 @@
         48,
         190
       ],
-      "comment_inline": "Bit 7 set: end of table",
+      "comment_inline": "Bit 7 set: end of the table",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "c9558",
+      "operand": "service_9_return",
       "target": 38232,
-      "target_label": "c9558"
+      "target_label": "service_9_return"
     },
     {
       "addr": 38298,
@@ -43930,7 +43989,7 @@
         87,
         140
       ],
-      "comment_inline": "Print \"  \" indent before command name",
+      "comment_inline": "Print two spaces",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -43952,6 +44011,7 @@
         160,
         9
       ],
+      "comment_inline": "Y=9: name in ten columns",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#9"
@@ -43964,8 +44024,9 @@
         150
       ],
       "labels": [
-        "loop_c95a1"
+        "help_print_name_loop"
       ],
+      "comment_inline": "Name character",
       "xref_summaries": [
         "&95a1 referenced 1 time by &95ab"
       ],
@@ -43987,11 +44048,12 @@
         48,
         7
       ],
+      "comment_inline": "Bit 7: end of the name",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "end_of_data_command",
+      "operand": "help_pad_name_loop",
       "target": 38317,
-      "target_label": "end_of_data_command"
+      "target_label": "help_pad_name_loop"
     },
     {
       "addr": 38310,
@@ -44000,7 +44062,7 @@
         40,
         151
       ],
-      "comment_inline": "Print command name character",
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_char",
@@ -44012,7 +44074,7 @@
       "bytes": [
         232
       ],
-      "comment_inline": "Next table byte",
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -44031,12 +44093,12 @@
         16,
         244
       ],
-      "comment_inline": "Loop for up to 10 chars",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_c95a1",
+      "operand": "help_print_name_loop",
       "target": 38305,
-      "target_label": "loop_c95a1"
+      "target_label": "help_print_name_loop"
     },
     {
       "addr": 38317,
@@ -44046,9 +44108,9 @@
         151
       ],
       "labels": [
-        "end_of_data_command"
+        "help_pad_name_loop"
       ],
-      "comment_inline": "Print space for padding",
+      "comment_inline": "Pad with spaces",
       "xref_summaries": [
         "&95ad referenced 2 times by &95a4, &95b1"
       ],
@@ -44083,18 +44145,19 @@
         16,
         250
       ],
-      "comment_inline": "Loop until 10 columns filled",
+      "comment_inline": "to ten columns",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "end_of_data_command",
+      "operand": "help_pad_name_loop",
       "target": 38317,
-      "target_label": "end_of_data_command"
+      "target_label": "help_pad_name_loop"
     },
     {
       "addr": 38323,
       "bytes": [
         218
       ],
+      "comment_inline": "Save the table index",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -44105,7 +44168,7 @@
         182,
         150
       ],
-      "comment_inline": "Get address byte from table+2",
+      "comment_inline": "Parameter byte (after the address)",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l96b6,x",
@@ -44117,7 +44180,7 @@
       "bytes": [
         72
       ],
-      "comment_inline": "Save for low nibble",
+      "comment_inline": "Save it",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -44126,7 +44189,7 @@
       "bytes": [
         74
       ],
-      "comment_inline": "Shift high nibble down",
+      "comment_inline": "First description: high nibble",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -44164,7 +44227,7 @@
         50,
         140
       ],
-      "comment_inline": "Print as hex digit",
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_help_param",
@@ -44176,7 +44239,7 @@
       "bytes": [
         104
       ],
-      "comment_inline": "Restore address byte",
+      "comment_inline": "Parameter byte again",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -44186,7 +44249,7 @@
         41,
         15
       ],
-      "comment_inline": "Isolate low nibble",
+      "comment_inline": "Second description: low nibble",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&0f"
@@ -44198,7 +44261,7 @@
         50,
         140
       ],
-      "comment_inline": "Print as hex digit",
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_help_param",
@@ -44212,7 +44275,7 @@
         38,
         151
       ],
-      "comment_inline": "Print newline",
+      "comment_inline": "End the line",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_newline",
@@ -44224,6 +44287,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "Table index",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -44232,6 +44296,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Skip the handler address",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -44240,6 +44305,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "and the parameter byte",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -44257,11 +44323,12 @@
         128,
         199
       ],
+      "comment_inline": "Next command",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "print_help_data_commands",
+      "operand": "help_command_loop",
       "target": 38293,
-      "target_label": "print_help_data_commands"
+      "target_label": "help_command_loop"
     },
     {
       "addr": 38350,
@@ -44271,6 +44338,7 @@
       "labels": [
         "tbl_help_param_ptrs"
       ],
+      "comment_inline": "0: none",
       "xref_summaries": [
         "&95ce used as index base 1 time by &8c37"
       ],
@@ -44283,6 +44351,18 @@
       "type": "byte",
       "values": [
         179
+      ],
+      "expressions": [
+        {
+          "text": "<(help_param_none)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 38579,
+              "name": "help_param_none"
+            }
+          }
+        }
       ]
     },
     {
@@ -44290,9 +44370,22 @@
       "bytes": [
         105
       ],
+      "comment_inline": "1: \"<List Spec>\"",
       "type": "byte",
       "values": [
         105
+      ],
+      "expressions": [
+        {
+          "text": "<(help_param_list_spec)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 38505,
+              "name": "help_param_list_spec"
+            }
+          }
+        }
       ]
     },
     {
@@ -44300,9 +44393,22 @@
       "bytes": [
         117
       ],
+      "comment_inline": "2: \"<Ob Spec>\"",
       "type": "byte",
       "values": [
         117
+      ],
+      "expressions": [
+        {
+          "text": "<(help_param_ob_spec)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 38517,
+              "name": "help_param_ob_spec"
+            }
+          }
+        }
       ]
     },
     {
@@ -44310,9 +44416,22 @@
       "bytes": [
         127
       ],
+      "comment_inline": "3: \"<*Ob Spec*>\"",
       "type": "byte",
       "values": [
         127
+      ],
+      "expressions": [
+        {
+          "text": "<(help_param_wild_ob_spec)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 38527,
+              "name": "help_param_wild_ob_spec"
+            }
+          }
+        }
       ]
     },
     {
@@ -44320,9 +44439,22 @@
       "bytes": [
         139
       ],
+      "comment_inline": "4: \"(<Drive>)\"",
       "type": "byte",
       "values": [
         139
+      ],
+      "expressions": [
+        {
+          "text": "<(help_param_drive)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 38539,
+              "name": "help_param_drive"
+            }
+          }
+        }
       ]
     },
     {
@@ -44330,9 +44462,22 @@
       "bytes": [
         149
       ],
+      "comment_inline": "5: \"<SP> <LP>\"",
       "type": "byte",
       "values": [
         149
+      ],
+      "expressions": [
+        {
+          "text": "<(help_param_sp_lp)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 38549,
+              "name": "help_param_sp_lp"
+            }
+          }
+        }
       ]
     },
     {
@@ -44340,9 +44485,22 @@
       "bytes": [
         159
       ],
+      "comment_inline": "6: \"(L)(W)(R)(E)\"",
       "type": "byte",
       "values": [
         159
+      ],
+      "expressions": [
+        {
+          "text": "<(help_param_access)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 38559,
+              "name": "help_param_access"
+            }
+          }
+        }
       ]
     },
     {
@@ -44350,52 +44508,126 @@
       "bytes": [
         172
       ],
+      "comment_inline": "7: \"<Title>\"",
       "type": "byte",
       "values": [
         172
+      ],
+      "expressions": [
+        {
+          "text": "<(help_param_title)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 38572,
+              "name": "help_param_title"
+            }
+          }
+        }
       ]
     },
     {
       "addr": 38358,
       "bytes": [
         134,
-        180,
+        180
+      ],
+      "labels": [
+        "fscv_handler"
+      ],
+      "comment_inline": "Save X and Y",
+      "type": "code",
+      "mnemonic": "stx",
+      "operand": "zp_text_ptr_lo",
+      "target": 180,
+      "target_label": "zp_text_ptr_lo"
+    },
+    {
+      "addr": 38360,
+      "bytes": [
         132,
-        181,
+        181
+      ],
+      "comment_inline": "in (zp_text_ptr)",
+      "type": "code",
+      "mnemonic": "sty",
+      "operand": "zp_text_ptr_hi",
+      "target": 181,
+      "target_label": "zp_text_ptr_hi"
+    },
+    {
+      "addr": 38362,
+      "bytes": [
         141,
         214,
-        194,
-        170,
+        194
+      ],
+      "comment_inline": "Save the reason code",
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "wksp_cmd_tail",
+      "target": 49878,
+      "target_label": "wksp_cmd_tail"
+    },
+    {
+      "addr": 38365,
+      "bytes": [
+        170
+      ],
+      "comment_inline": "Reason code to X",
+      "type": "code",
+      "mnemonic": "tax"
+    },
+    {
+      "addr": 38366,
+      "bytes": [
         48,
-        19,
+        19
+      ],
+      "comment_inline": "Negative: ignore",
+      "type": "code",
+      "mnemonic": "bmi",
+      "operand": "return_27",
+      "target": 38387,
+      "target_label": "return_27"
+    },
+    {
+      "addr": 38368,
+      "bytes": [
         201,
-        12,
+        12
+      ],
+      "comment_inline": "Above &0B?",
+      "type": "code",
+      "mnemonic": "cmp",
+      "operand": "#&0c"
+    },
+    {
+      "addr": 38370,
+      "bytes": [
         176,
-        15,
+        15
+      ],
+      "comment_inline": "Yes: ignore",
+      "type": "code",
+      "mnemonic": "bcs",
+      "operand": "return_27",
+      "target": 38387,
+      "target_label": "return_27"
+    },
+    {
+      "addr": 38372,
+      "bytes": [
         156,
         213,
         194
       ],
-      "type": "byte",
-      "values": [
-        134,
-        180,
-        132,
-        181,
-        141,
-        214,
-        194,
-        170,
-        48,
-        19,
-        201,
-        12,
-        176,
-        15,
-        156,
-        213,
-        194
-      ]
+      "comment_inline": "No current channel",
+      "type": "code",
+      "mnemonic": "stz",
+      "operand": "wksp_cur_channel",
+      "target": 49877,
+      "target_label": "wksp_cur_channel"
     },
     {
       "addr": 38375,
@@ -44404,24 +44636,21 @@
         0,
         150
       ],
-      "comment_inline": "Get dispatch address high byte",
-      "type": "byte",
-      "values": [
-        189,
-        0,
-        150
-      ]
+      "comment_inline": "Handler address high",
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "fscv_dispatch_hi,x",
+      "target": 38400,
+      "target_label": "fscv_dispatch_hi"
     },
     {
       "addr": 38378,
       "bytes": [
         72
       ],
-      "comment_inline": "Push dispatch high byte",
-      "type": "byte",
-      "values": [
-        72
-      ]
+      "comment_inline": "Push it",
+      "type": "code",
+      "mnemonic": "pha"
     },
     {
       "addr": 38379,
@@ -44430,24 +44659,21 @@
         244,
         149
       ],
-      "comment_inline": "Get dispatch address low byte",
-      "type": "byte",
-      "values": [
-        189,
-        244,
-        149
-      ]
+      "comment_inline": "Handler address low",
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "fscv_dispatch_lo,x",
+      "target": 38388,
+      "target_label": "fscv_dispatch_lo"
     },
     {
       "addr": 38382,
       "bytes": [
         72
       ],
-      "comment_inline": "Push dispatch low byte",
-      "type": "byte",
-      "values": [
-        72
-      ]
+      "comment_inline": "Push it",
+      "type": "code",
+      "mnemonic": "pha"
     },
     {
       "addr": 38383,
@@ -44455,12 +44681,15 @@
         166,
         180
       ],
-      "comment_inline": "Restore X (text pointer low)",
-      "type": "byte",
-      "values": [
-        166,
-        180
-      ]
+      "labels": [
+        "fscv_dispatch"
+      ],
+      "comment_inline": "Restore X",
+      "type": "code",
+      "mnemonic": "ldx",
+      "operand": "zp_text_ptr_lo",
+      "target": 180,
+      "target_label": "zp_text_ptr_lo"
     },
     {
       "addr": 38385,
@@ -44468,23 +44697,54 @@
         164,
         181
       ],
-      "comment_inline": "Restore Y (text pointer high)",
-      "type": "byte",
-      "values": [
-        164,
-        181
-      ]
+      "comment_inline": "and Y",
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "zp_text_ptr_hi",
+      "target": 181,
+      "target_label": "zp_text_ptr_hi"
     },
     {
       "addr": 38387,
       "bytes": [
         96
       ],
-      "comment_inline": "RTS-dispatch to handler",
-      "type": "byte",
-      "values": [
-        96
-      ]
+      "labels": [
+        "return_27"
+      ],
+      "comment_inline": "Dispatch (or return)",
+      "xref_summaries": [
+        "&95f3 referenced 2 times by &95de, &95e2"
+      ],
+      "references": [
+        {
+          "addr": 38366,
+          "kind": "direct"
+        },
+        {
+          "addr": 38370,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "rts",
+      "expr": {
+        "text": "<(fscv_opt - 1)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "op": "sub",
+            "left": {
+              "ref": 38657,
+              "name": "fscv_opt"
+            },
+            "right": {
+              "int": 1,
+              "radix": "auto"
+            }
+          }
+        }
+      }
     },
     {
       "addr": 38388,
@@ -44494,20 +44754,30 @@
       "labels": [
         "fscv_dispatch_lo"
       ],
+      "comment_inline": "0: *OPT",
+      "xref_summaries": [
+        "&95f4 used as index base 1 time by &95eb"
+      ],
+      "references": [
+        {
+          "addr": 38379,
+          "kind": "indexed"
+        }
+      ],
       "type": "byte",
       "values": [
         0
       ],
       "expressions": [
         {
-          "text": "<(&9701 - 1)",
+          "text": "<(fscv_opt - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38657,
-                "name": null
+                "name": "fscv_opt"
               },
               "right": {
                 "int": 1,
@@ -44523,6 +44793,7 @@
       "bytes": [
         133
       ],
+      "comment_inline": "1: end of file",
       "type": "byte",
       "values": [
         133
@@ -44552,6 +44823,7 @@
       "bytes": [
         188
       ],
+      "comment_inline": "2: */",
       "type": "byte",
       "values": [
         188
@@ -44581,20 +44853,21 @@
       "bytes": [
         11
       ],
+      "comment_inline": "3: *command",
       "type": "byte",
       "values": [
         11
       ],
       "expressions": [
         {
-          "text": "<(&960c - 1)",
+          "text": "<(fscv_star_command - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38412,
-                "name": null
+                "name": "fscv_star_command"
               },
               "right": {
                 "int": 1,
@@ -44610,6 +44883,7 @@
       "bytes": [
         188
       ],
+      "comment_inline": "4: *RUN",
       "type": "byte",
       "values": [
         188
@@ -44639,6 +44913,7 @@
       "bytes": [
         131
       ],
+      "comment_inline": "5: *CAT",
       "type": "byte",
       "values": [
         131
@@ -44668,20 +44943,21 @@
       "bytes": [
         19
       ],
+      "comment_inline": "6: new filing system",
       "type": "byte",
       "values": [
         19
       ],
       "expressions": [
         {
-          "text": "<(&9c14 - 1)",
+          "text": "<(fscv_new_fs - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 39956,
-                "name": null
+                "name": "fscv_new_fs"
               },
               "right": {
                 "int": 1,
@@ -44697,20 +44973,21 @@
       "bytes": [
         251
       ],
+      "comment_inline": "7: handle range",
       "type": "byte",
       "values": [
         251
       ],
       "expressions": [
         {
-          "text": "<(&96fc - 1)",
+          "text": "<(fscv_handle_range - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38652,
-                "name": null
+                "name": "fscv_handle_range"
               },
               "right": {
                 "int": 1,
@@ -44726,20 +45003,21 @@
       "bytes": [
         199
       ],
+      "comment_inline": "8: OSCLI starting",
       "type": "byte",
       "values": [
         199
       ],
       "expressions": [
         {
-          "text": "<(&97c8 - 1)",
+          "text": "<(fscv_oscli_starting - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38856,
-                "name": null
+                "name": "fscv_oscli_starting"
               },
               "right": {
                 "int": 1,
@@ -44755,6 +45033,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "9: *EX",
       "type": "byte",
       "values": [
         232
@@ -44784,6 +45063,7 @@
       "bytes": [
         156
       ],
+      "comment_inline": "&0A: *INFO",
       "type": "byte",
       "values": [
         156
@@ -44813,6 +45093,7 @@
       "bytes": [
         188
       ],
+      "comment_inline": "&0B: library *RUN",
       "type": "byte",
       "values": [
         188
@@ -44845,20 +45126,29 @@
       "labels": [
         "fscv_dispatch_hi"
       ],
+      "xref_summaries": [
+        "&9600 used as index base 1 time by &95e7"
+      ],
+      "references": [
+        {
+          "addr": 38375,
+          "kind": "indexed"
+        }
+      ],
       "type": "byte",
       "values": [
         151
       ],
       "expressions": [
         {
-          "text": ">(&9701 - 1)",
+          "text": ">(fscv_opt - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38657,
-                "name": null
+                "name": "fscv_opt"
               },
               "right": {
                 "int": 1,
@@ -44938,14 +45228,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&960c - 1)",
+          "text": ">(fscv_star_command - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38412,
-                "name": null
+                "name": "fscv_star_command"
               },
               "right": {
                 "int": 1,
@@ -45025,14 +45315,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9c14 - 1)",
+          "text": ">(fscv_new_fs - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 39956,
-                "name": null
+                "name": "fscv_new_fs"
               },
               "right": {
                 "int": 1,
@@ -45054,14 +45344,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&96fc - 1)",
+          "text": ">(fscv_handle_range - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38652,
-                "name": null
+                "name": "fscv_handle_range"
               },
               "right": {
                 "int": 1,
@@ -45083,14 +45373,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&97c8 - 1)",
+          "text": ">(fscv_oscli_starting - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 38856,
-                "name": null
+                "name": "fscv_oscli_starting"
               },
               "right": {
                 "int": 1,
@@ -45195,6 +45485,10 @@
         10,
         184
       ],
+      "labels": [
+        "fscv_star_command"
+      ],
+      "comment_inline": "Let the video commands try first",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "sub_cb80a",
@@ -46921,6 +47215,10 @@
         162,
         80
       ],
+      "labels": [
+        "fscv_handle_range"
+      ],
+      "comment_inline": "Lowest handle",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&50"
@@ -46931,6 +47229,7 @@
         160,
         89
       ],
+      "comment_inline": "Highest handle",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&59"
@@ -46940,6 +47239,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -46949,6 +47249,10 @@
         166,
         180
       ],
+      "labels": [
+        "fscv_opt"
+      ],
+      "comment_inline": "First *OPT number",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "zp_text_ptr_lo",
@@ -46961,17 +47265,19 @@
         240,
         10
       ],
+      "comment_inline": "0: messages off",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c970f",
+      "operand": "opt_messages_off",
       "target": 38671,
-      "target_label": "c970f"
+      "target_label": "opt_messages_off"
     },
     {
       "addr": 38661,
       "bytes": [
         202
       ],
+      "comment_inline": "1?",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -46981,6 +47287,7 @@
         208,
         14
       ],
+      "comment_inline": "No: \"Bad opt\"",
       "type": "code",
       "mnemonic": "bne",
       "operand": "bad_opt_error",
@@ -46993,6 +47300,7 @@
         169,
         4
       ],
+      "comment_inline": "Bit 2: *OPT1 messages",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#4"
@@ -47003,6 +47311,7 @@
         4,
         205
       ],
+      "comment_inline": "On",
       "type": "code",
       "mnemonic": "tsb",
       "operand": "zp_vfs_flags",
@@ -47014,6 +47323,7 @@
       "bytes": [
         152
       ],
+      "comment_inline": "Second number",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -47023,11 +47333,12 @@
         208,
         4
       ],
+      "comment_inline": "Nonzero: leave on",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9713",
+      "operand": "opt_done",
       "target": 38675,
-      "target_label": "c9713"
+      "target_label": "opt_done"
     },
     {
       "addr": 38671,
@@ -47036,8 +47347,9 @@
         4
       ],
       "labels": [
-        "c970f"
+        "opt_messages_off"
       ],
+      "comment_inline": "Bit 2",
       "xref_summaries": [
         "&970f referenced 1 time by &9703"
       ],
@@ -47057,6 +47369,7 @@
         20,
         205
       ],
+      "comment_inline": "Off",
       "type": "code",
       "mnemonic": "trb",
       "operand": "zp_vfs_flags",
@@ -47071,9 +47384,9 @@
         136
       ],
       "labels": [
-        "c9713"
+        "opt_done"
       ],
-      "comment_inline": "Write directory and FSM to disc",
+      "comment_inline": "Save the workspace and return",
       "xref_summaries": [
         "&9713 referenced 1 time by &970d"
       ],
@@ -47806,7 +48119,7 @@
         96
       ],
       "labels": [
-        "return_27"
+        "return_28"
       ],
       "xref_summaries": [
         "&977d referenced 1 time by &9798"
@@ -47907,9 +48220,9 @@
       "comment_inline": "Yes, done",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_27",
+      "operand": "return_28",
       "target": 38781,
-      "target_label": "return_27"
+      "target_label": "return_28"
     },
     {
       "addr": 38810,
@@ -48197,6 +48510,10 @@
       "bytes": [
         96
       ],
+      "labels": [
+        "fscv_oscli_starting"
+      ],
+      "comment_inline": "Nothing to do",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -48474,9 +48791,9 @@
       "comment_inline": "No argument: use default drive",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_28",
+      "operand": "return_29",
       "target": 38912,
-      "target_label": "return_28"
+      "target_label": "return_29"
     },
     {
       "addr": 38896,
@@ -48572,7 +48889,7 @@
         96
       ],
       "labels": [
-        "return_28"
+        "return_29"
       ],
       "xref_summaries": [
         "&9800 referenced 1 time by &97ee"
@@ -49608,9 +49925,9 @@
       "comment_inline": "Different drive, leave library",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_29",
+      "operand": "return_30",
       "target": 39094,
-      "target_label": "return_29"
+      "target_label": "return_30"
     },
     {
       "addr": 39081,
@@ -49682,7 +49999,7 @@
         96
       ],
       "labels": [
-        "return_29"
+        "return_30"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -53641,9 +53958,9 @@
       "comment_inline": "No overflow, return",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_30",
+      "operand": "return_31",
       "target": 39701,
-      "target_label": "return_30"
+      "target_label": "return_31"
     },
     {
       "addr": 39699,
@@ -53664,7 +53981,7 @@
         96
       ],
       "labels": [
-        "return_30"
+        "return_31"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -53741,9 +54058,9 @@
       "comment_inline": "No, return",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_30",
+      "operand": "return_31",
       "target": 39701,
-      "target_label": "return_30"
+      "target_label": "return_31"
     },
     {
       "addr": 39712,
@@ -53797,9 +54114,9 @@
       "comment_inline": "Non-zero = drive is set, OK",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_31",
+      "operand": "return_32",
       "target": 39762,
-      "target_label": "return_31"
+      "target_label": "return_32"
     },
     {
       "addr": 39719,
@@ -54020,7 +54337,7 @@
         96
       ],
       "labels": [
-        "return_31"
+        "return_32"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -54385,7 +54702,7 @@
         96
       ],
       "labels": [
-        "return_32"
+        "return_33"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -54452,9 +54769,9 @@
       "comment_inline": "Match: workspace is valid",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_32",
+      "operand": "return_33",
       "target": 39818,
-      "target_label": "return_32"
+      "target_label": "return_33"
     },
     {
       "addr": 39826,
@@ -55386,6 +55703,9 @@
         23,
         195
       ],
+      "labels": [
+        "fscv_new_fs"
+      ],
       "type": "code",
       "mnemonic": "ldx",
       "operand": "wksp_current_drive",
@@ -55408,9 +55728,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_33",
+      "operand": "return_34",
       "target": 39974,
-      "target_label": "return_33"
+      "target_label": "return_34"
     },
     {
       "addr": 39962,
@@ -55491,7 +55811,7 @@
         96
       ],
       "labels": [
-        "return_33"
+        "return_34"
       ],
       "comment_inline": "Return (FS number in A)",
       "xref_summaries": [
@@ -57669,9 +57989,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_34",
+      "operand": "return_35",
       "target": 40382,
-      "target_label": "return_34"
+      "target_label": "return_35"
     },
     {
       "addr": 40330,
@@ -57912,9 +58232,9 @@
       "comment_inline": "Empty slot: use it",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_34",
+      "operand": "return_35",
       "target": 40382,
-      "target_label": "return_34"
+      "target_label": "return_35"
     },
     {
       "addr": 40362,
@@ -57925,9 +58245,9 @@
       "comment_inline": "C=0: clean buffer, reuse it",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_34",
+      "operand": "return_35",
       "target": 40382,
-      "target_label": "return_34"
+      "target_label": "return_35"
     },
     {
       "addr": 40364,
@@ -58032,7 +58352,7 @@
         96
       ],
       "labels": [
-        "return_34"
+        "return_35"
       ],
       "xref_summaries": [
         "&9dbe referenced 3 times by &9d88, &9da8, &9daa"
@@ -58727,9 +59047,9 @@
       "comment_inline": "Not dirty: done scanning",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_35",
+      "operand": "return_36",
       "target": 40545,
-      "target_label": "return_35"
+      "target_label": "return_36"
     },
     {
       "addr": 40492,
@@ -58918,9 +59238,9 @@
       "comment_inline": "Still in range: return",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "return_36",
+      "operand": "return_37",
       "target": 40521,
-      "target_label": "return_36"
+      "target_label": "return_37"
     },
     {
       "addr": 40519,
@@ -58939,7 +59259,7 @@
         96
       ],
       "labels": [
-        "return_36"
+        "return_37"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -59130,7 +59450,7 @@
         96
       ],
       "labels": [
-        "return_35"
+        "return_36"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -59215,9 +59535,9 @@
       "comment_inline": "Different: not at EOF (C set)",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_37",
+      "operand": "return_38",
       "target": 40581,
-      "target_label": "return_37"
+      "target_label": "return_38"
     },
     {
       "addr": 40556,
@@ -59256,9 +59576,9 @@
       "comment_inline": "Different: not at EOF",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_37",
+      "operand": "return_38",
       "target": 40581,
-      "target_label": "return_37"
+      "target_label": "return_38"
     },
     {
       "addr": 40564,
@@ -59297,9 +59617,9 @@
       "comment_inline": "Different: not at EOF",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_37",
+      "operand": "return_38",
       "target": 40581,
-      "target_label": "return_37"
+      "target_label": "return_38"
     },
     {
       "addr": 40572,
@@ -59338,9 +59658,9 @@
       "comment_inline": "Different: not at EOF",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_37",
+      "operand": "return_38",
       "target": 40581,
-      "target_label": "return_37"
+      "target_label": "return_38"
     },
     {
       "addr": 40580,
@@ -59357,7 +59677,7 @@
         96
       ],
       "labels": [
-        "return_37"
+        "return_38"
       ],
       "comment_inline": "Return (EXT == PTR: C clear)",
       "xref_summaries": [
@@ -61107,7 +61427,7 @@
         96
       ],
       "labels": [
-        "return_38"
+        "return_39"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -61170,9 +61490,9 @@
       "comment_inline": "No wrap: done",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_38",
+      "operand": "return_39",
       "target": 40872,
-      "target_label": "return_38"
+      "target_label": "return_39"
     },
     {
       "addr": 40880,
@@ -64625,9 +64945,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "return_39",
+      "operand": "return_40",
       "target": 41478,
-      "target_label": "return_39"
+      "target_label": "return_40"
     },
     {
       "addr": 41432,
@@ -64854,7 +65174,7 @@
         96
       ],
       "labels": [
-        "return_39"
+        "return_40"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -64907,9 +65227,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "return_39",
+      "operand": "return_40",
       "target": 41478,
-      "target_label": "return_39"
+      "target_label": "return_40"
     },
     {
       "addr": 41482,
@@ -64976,9 +65296,9 @@
       "comment_inline": "Same: disc not changed",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_39",
+      "operand": "return_40",
       "target": 41478,
-      "target_label": "return_39"
+      "target_label": "return_40"
     },
     {
       "addr": 41496,
@@ -65210,9 +65530,9 @@
       "comment_inline": "Read clock for timing check",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "return_39",
+      "operand": "return_40",
       "target": 41478,
-      "target_label": "return_39"
+      "target_label": "return_40"
     },
     {
       "addr": 41527,
@@ -65967,7 +66287,7 @@
         96
       ],
       "labels": [
-        "return_40"
+        "return_41"
       ],
       "comment_inline": "Return (function 0: do nothing)",
       "xref_summaries": [
@@ -66012,9 +66332,9 @@
       "comment_inline": "Function 0: do nothing",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_40",
+      "operand": "return_41",
       "target": 41648,
-      "target_label": "return_40"
+      "target_label": "return_41"
     },
     {
       "addr": 41652,
@@ -72956,9 +73276,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_41",
+      "operand": "return_42",
       "target": 42827,
-      "target_label": "return_41"
+      "target_label": "return_42"
     },
     {
       "addr": 42748,
@@ -73488,7 +73808,7 @@
         96
       ],
       "labels": [
-        "return_41"
+        "return_42"
       ],
       "xref_summaries": [
         "&a74b referenced 1 time by &a6fa"
@@ -76493,9 +76813,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_42",
+      "operand": "return_43",
       "target": 43922,
-      "target_label": "return_42"
+      "target_label": "return_43"
     },
     {
       "addr": 43914,
@@ -76545,7 +76865,7 @@
         96
       ],
       "labels": [
-        "return_42"
+        "return_43"
       ],
       "xref_summaries": [
         "&ab92 referenced 2 times by &ab88, &ab96"
@@ -76600,9 +76920,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_42",
+      "operand": "return_43",
       "target": 43922,
-      "target_label": "return_42"
+      "target_label": "return_43"
     },
     {
       "addr": 43928,
@@ -76838,7 +77158,7 @@
         96
       ],
       "labels": [
-        "return_43"
+        "return_44"
       ],
       "xref_summaries": [
         "&abc3 referenced 1 time by &ac32"
@@ -77442,9 +77762,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_43",
+      "operand": "return_44",
       "target": 43971,
-      "target_label": "return_43"
+      "target_label": "return_44"
     },
     {
       "addr": 44084,
@@ -80926,9 +81246,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_44",
+      "operand": "return_45",
       "target": 44646,
-      "target_label": "return_44"
+      "target_label": "return_45"
     },
     {
       "addr": 44643,
@@ -80968,7 +81288,7 @@
         96
       ],
       "labels": [
-        "return_44"
+        "return_45"
       ],
       "xref_summaries": [
         "&ae66 referenced 1 time by &ae61"
@@ -82358,9 +82678,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_45",
+      "operand": "return_46",
       "target": 44877,
-      "target_label": "return_45"
+      "target_label": "return_46"
     },
     {
       "addr": 44866,
@@ -82417,7 +82737,7 @@
         96
       ],
       "labels": [
-        "return_45"
+        "return_46"
       ],
       "xref_summaries": [
         "&af4d referenced 2 times by &af40, &af87"
@@ -82681,9 +83001,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_45",
+      "operand": "return_46",
       "target": 44877,
-      "target_label": "return_45"
+      "target_label": "return_46"
     },
     {
       "addr": 44937,
@@ -83360,9 +83680,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_46",
+      "operand": "return_47",
       "target": 45089,
-      "target_label": "return_46"
+      "target_label": "return_47"
     },
     {
       "addr": 45067,
@@ -83385,9 +83705,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_46",
+      "operand": "return_47",
       "target": 45089,
-      "target_label": "return_46"
+      "target_label": "return_47"
     },
     {
       "addr": 45072,
@@ -83477,7 +83797,7 @@
         96
       ],
       "labels": [
-        "return_46"
+        "return_47"
       ],
       "xref_summaries": [
         "&b021 referenced 4 times by &b009, &b00e, &b025, &b063"
@@ -83540,9 +83860,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_46",
+      "operand": "return_47",
       "target": 45089,
-      "target_label": "return_46"
+      "target_label": "return_47"
     },
     {
       "addr": 45095,
@@ -83857,9 +84177,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_46",
+      "operand": "return_47",
       "target": 45089,
-      "target_label": "return_46"
+      "target_label": "return_47"
     },
     {
       "addr": 45157,
@@ -86807,7 +87127,7 @@
         96
       ],
       "labels": [
-        "return_47"
+        "return_48"
       ],
       "xref_summaries": [
         "&b23f referenced 1 time by &b24e"
@@ -86924,9 +87244,9 @@
       ],
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "return_47",
+      "operand": "return_48",
       "target": 45631,
-      "target_label": "return_47"
+      "target_label": "return_48"
     },
     {
       "addr": 45648,
@@ -89254,9 +89574,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_48",
+      "operand": "return_49",
       "target": 46016,
-      "target_label": "return_48"
+      "target_label": "return_49"
     },
     {
       "addr": 46014,
@@ -89276,7 +89596,7 @@
         96
       ],
       "labels": [
-        "return_48"
+        "return_49"
       ],
       "xref_summaries": [
         "&b3c0 referenced 1 time by &b3bc"
@@ -93597,9 +93917,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "return_49",
+      "operand": "return_50",
       "target": 46717,
-      "target_label": "return_49"
+      "target_label": "return_50"
     },
     {
       "addr": 46688,
@@ -93719,9 +94039,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_49",
+      "operand": "return_50",
       "target": 46717,
-      "target_label": "return_49"
+      "target_label": "return_50"
     },
     {
       "addr": 46712,
@@ -93776,7 +94096,7 @@
         96
       ],
       "labels": [
-        "return_49"
+        "return_50"
       ],
       "xref_summaries": [
         "&b67d referenced 2 times by &b65e, &b676"
@@ -93904,9 +94224,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_50",
+      "operand": "return_51",
       "target": 46743,
-      "target_label": "return_50"
+      "target_label": "return_51"
     },
     {
       "addr": 46740,
@@ -93927,7 +94247,7 @@
         96
       ],
       "labels": [
-        "return_50"
+        "return_51"
       ],
       "xref_summaries": [
         "&b697 referenced 2 times by &b692, &b6a1"
@@ -94004,9 +94324,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_50",
+      "operand": "return_51",
       "target": 46743,
-      "target_label": "return_50"
+      "target_label": "return_51"
     },
     {
       "addr": 46755,
@@ -96483,9 +96803,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_51",
+      "operand": "return_52",
       "target": 47177,
-      "target_label": "return_51"
+      "target_label": "return_52"
     },
     {
       "addr": 47137,
@@ -96755,7 +97075,7 @@
         96
       ],
       "labels": [
-        "return_51"
+        "return_52"
       ],
       "xref_summaries": [
         "&b849 referenced 2 times by &b81f, &b85e"
@@ -96939,9 +97259,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_51",
+      "operand": "return_52",
       "target": 47177,
-      "target_label": "return_51"
+      "target_label": "return_52"
     },
     {
       "addr": 47200,
