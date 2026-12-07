@@ -3491,7 +3491,7 @@ cpu 1
     lda (zp_entry_ptr_lo),y                                           ; 8ca0: b1 b6       ..       ; Get name byte Y from entry
     rol a                                                             ; 8ca2: 2a          *        ; Bit 7 (attribute flag) into carry
     bcc print_access_space                                            ; 8ca3: 90 07       ..       ; C=0: attribute not set, skip
-    lda l8ccc,y                                                       ; 8ca5: b9 cc 8c    ...      ; C=1: get letter from 'RWLDE'[Y]
+    lda tbl_access_chars,y                                            ; 8ca5: b9 cc 8c    ...      ; C=1: get letter from 'RWLDE'[Y]
     jsr c9728                                                         ; 8ca8: 20 28 97     (.   
     dex                                                               ; 8cab: ca          .        ; X-- (tracks set attribute count)
 ; &8cac referenced 1 time by &8ca3
@@ -3520,7 +3520,7 @@ cpu 1
 ; Five-character table 'RWLDE' used to look up and display file access attributes.
 ; Indexed by attribute bit position.
 ; &8ccc used as index base 1 time by &8ca5
-.l8ccc
+.tbl_access_chars
     equs "RWLDE"                                                      ; 8ccc: 52 57 4c... RWL...
 ; ***************************************************************************************
 ; Print a byte as two hex digits
@@ -11415,7 +11415,6 @@ save pydis_start, pydis_end
 ;     l0d9e:                            1
 ;     l8c20:                            1
 ;     l8c21:                            1
-;     l8ccc:                            1
 ;     l8dd5:                            1
 ;     l8f79:                            1
 ;     l8f82:                            1
@@ -11726,6 +11725,7 @@ save pydis_start, pydis_end
 ;     sum_workspace_loop:               1
 ;     swap_csd_to_lib_loop:             1
 ;     swap_dir_sectors_loop:            1
+;     tbl_access_chars:                 1
 ;     tbl_forbidden_chars:              1
 ;     tbl_help_param_ptrs:              1
 ;     tbl_step_fcodes:                  1
@@ -12110,7 +12110,6 @@ save pydis_start, pydis_end
 ;     l0d9e
 ;     l8c20
 ;     l8c21
-;     l8ccc
 ;     l8dd5
 ;     l8f77
 ;     l8f79

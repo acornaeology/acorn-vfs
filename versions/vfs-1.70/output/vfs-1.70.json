@@ -1560,7 +1560,7 @@
     },
     {
       "addr": 36044,
-      "name": "l8ccc",
+      "name": "tbl_access_chars",
       "title": "Access attribute character table",
       "description": "Five-character table 'RWLDE' used to look up and display\nfile access attributes. Indexed by attribute bit position.\n",
       "align": "before_label"
@@ -27205,9 +27205,9 @@
       "comment_inline": "C=1: get letter from 'RWLDE'[Y]",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8ccc,y",
+      "operand": "tbl_access_chars,y",
       "target": 36044,
-      "target_label": "l8ccc"
+      "target_label": "tbl_access_chars"
     },
     {
       "addr": 36008,
@@ -27449,7 +27449,7 @@
         69
       ],
       "labels": [
-        "l8ccc"
+        "tbl_access_chars"
       ],
       "xref_summaries": [
         "&8ccc used as index base 1 time by &8ca5"

@@ -2518,6 +2518,7 @@ d.comment(0x8CBF, 'Get sequence number byte', align=Align.INLINE)
 d.comment(0x8CC1, 'Print as 2 hex digits', align=Align.INLINE)
 d.comment(0x8CC4, "Print ')' after sequence number", align=Align.INLINE)
 d.comment(0x8CC9, 'Print space and return', align=Align.INLINE)
+d.label(0x8CCC, 'tbl_access_chars')
 d.banner(0x8CCC, title='Access attribute character table', description="""Five-character table 'RWLDE' used to look up and display
 file access attributes. Indexed by attribute bit position.
 """)
