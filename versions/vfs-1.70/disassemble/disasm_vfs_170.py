@@ -8499,6 +8499,22 @@ d.comment(0xB4B1, '(two shifts)', align=Align.INLINE)
 d.comment(0xB4B2, 'Shift within the byte', align=Align.INLINE)
 d.comment(0xB4B4, 'Return it in X', align=Align.INLINE)
 d.comment(0xB4B5, 'Return', align=Align.INLINE)
+d.subroutine(0xB4B6, 'bytev_handler', title='BYTEV handler: ADVAL for the pointer', description="""Entered through the BYTEV extended vector. OSBYTE &80 (ADVAL) with
+X=5-9 returns pointer information, and every other call is passed to
+the previous BYTEV owner:
+
+  ADVAL(5): X boundary (ptr_bound_x)
+  ADVAL(6): Y boundary (ptr_bound_y)
+  ADVAL(7): X coordinate (ptr_x)
+  ADVAL(8): Y coordinate (ptr_y)
+  ADVAL(9): buttons, bits 0-2 set for each pressed
+
+with the value in X (low) and Y (high), A=&80 and V clear.
+
+If the previous BYTEV was itself an extended-vector entry (high byte
+&FF), jumping to it would come back here, so the old extended-vector
+contents are copied into the IND3V entry and the call is passed on
+through &FF4E instead.""", on_entry={'a': 'OSBYTE number', 'x': 'OSBYTE X'}, on_exit={'x': 'value low (ADVAL 5-9)', 'y': 'value high (ADVAL 5-9)'})
 d.comment(0xB4B6, 'OSBYTE &80 (ADVAL)?', align=Align.INLINE)
 d.comment(0xB4B8, 'Yes', align=Align.INLINE)
 d.label(0xB4BA, 'bytev_pass_on')
@@ -8603,6 +8619,16 @@ d.comment(0xB547, 'Swap the driver block out', align=Align.INLINE)
 d.comment(0xB54A, 'Restore flags', align=Align.INLINE)
 d.comment(0xB54B, 'Y=0', align=Align.INLINE)
 d.comment(0xB54D, 'Always', align=Align.INLINE)
+d.subroutine(0xB54F, 'irq1v_handler', title='IRQ1V handler: pointer movement', description="""Entered through the IRQ1V extended vector from the stub at &0D99.
+If neither user VIA CB1 nor CB2 is interrupting, pass the interrupt
+to the previous IRQ1V owner, arranging for its RTI to come back to
+an RTS here and so to the stub.
+
+Otherwise each CB1 edge moves the pointer 4 units in X and each CB2
+edge 4 units in Y, in the direction given by the device's direction
+bit on port B, within 0-&4FC and 0-&3FC. Reading port B clears the
+interrupt. The position is updated in the private copy of the
+driver block, swapped in briefly.""")
 d.comment(0xB54F, 'Binary mode', align=Align.INLINE)
 d.comment(0xB550, 'Enabled user VIA interrupts', align=Align.INLINE)
 d.comment(0xB553, 'that are active', align=Align.INLINE)

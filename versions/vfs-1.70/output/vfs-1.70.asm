@@ -10417,6 +10417,29 @@ tbl_unset_name = copy_default_name_next+1
     and #3                                                            ; b4b2: 29 03       ).       ; Shift within the byte
     tax                                                               ; b4b4: aa          .        ; Return it in X
     rts                                                               ; b4b5: 60          `        ; Return
+; ***************************************************************************************
+; BYTEV handler: ADVAL for the pointer
+;
+; Entered through the BYTEV extended vector. OSBYTE &80 (ADVAL) with X=5-9 returns
+; pointer information, and every other call is passed to the previous BYTEV owner:
+;
+; ADVAL(5): X boundary (ptr_bound_x) ADVAL(6): Y boundary (ptr_bound_y) ADVAL(7): X
+; coordinate (ptr_x) ADVAL(8): Y coordinate (ptr_y) ADVAL(9): buttons, bits 0-2 set for
+; each pressed
+;
+; with the value in X (low) and Y (high), A=&80 and V clear.
+;
+; If the previous BYTEV was itself an extended-vector entry (high byte &FF), jumping to
+; it would come back here, so the old extended-vector contents are copied into the IND3V
+; entry and the call is passed on through &FF4E instead.
+;
+; On Entry:
+;     A: OSBYTE number
+;     X: OSBYTE X
+;
+; On Exit:
+;     X: value low (ADVAL 5-9)
+;     Y: value high (ADVAL 5-9)
 .bytev_handler
     cmp #&80                                                          ; b4b6: c9 80       ..       ; OSBYTE &80 (ADVAL)?
     beq bytev_adval                                                   ; b4b8: f0 50       .P       ; Yes
@@ -10525,6 +10548,17 @@ tbl_unset_name = copy_default_name_next+1
     plp                                                               ; b54a: 28          (        ; Restore flags
     ldy #0                                                            ; b54b: a0 00       ..       ; Y=0
     beq bytev_adval_return                                            ; b54d: f0 dc       ..       ; Always
+; ***************************************************************************************
+; IRQ1V handler: pointer movement
+;
+; Entered through the IRQ1V extended vector from the stub at &0D99. If neither user VIA
+; CB1 nor CB2 is interrupting, pass the interrupt to the previous IRQ1V owner, arranging
+; for its RTI to come back to an RTS here and so to the stub.
+;
+; Otherwise each CB1 edge moves the pointer 4 units in X and each CB2 edge 4 units in Y,
+; in the direction given by the device's direction bit on port B, within 0-&4FC and
+; 0-&3FC. Reading port B clears the interrupt. The position is updated in the private
+; copy of the driver block, swapped in briefly.
 .irq1v_handler
     cld                                                               ; b54f: d8          .        ; Binary mode
     lda user_via_ier                                                  ; b550: ad 6e fe    .n.      ; Enabled user VIA interrupts

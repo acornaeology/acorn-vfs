@@ -2089,6 +2089,27 @@
       }
     },
     {
+      "addr": 46262,
+      "name": "bytev_handler",
+      "title": "BYTEV handler: ADVAL for the pointer",
+      "description": "Entered through the BYTEV extended vector. OSBYTE &80 (ADVAL) with\nX=5-9 returns pointer information, and every other call is passed to\nthe previous BYTEV owner:\n\n  ADVAL(5): X boundary (ptr_bound_x)\n  ADVAL(6): Y boundary (ptr_bound_y)\n  ADVAL(7): X coordinate (ptr_x)\n  ADVAL(8): Y coordinate (ptr_y)\n  ADVAL(9): buttons, bits 0-2 set for each pressed\n\nwith the value in X (low) and Y (high), A=&80 and V clear.\n\nIf the previous BYTEV was itself an extended-vector entry (high byte\n&FF), jumping to it would come back here, so the old extended-vector\ncontents are copied into the IND3V entry and the call is passed on\nthrough &FF4E instead.",
+      "on_entry": {
+        "a": "OSBYTE number",
+        "x": "OSBYTE X"
+      },
+      "on_exit": {
+        "x": "value low (ADVAL 5-9)",
+        "y": "value high (ADVAL 5-9)"
+      },
+      "fall_through": true
+    },
+    {
+      "addr": 46415,
+      "name": "irq1v_handler",
+      "title": "IRQ1V handler: pointer movement",
+      "description": "Entered through the IRQ1V extended vector from the stub at &0D99.\nIf neither user VIA CB1 nor CB2 is interrupting, pass the interrupt\nto the previous IRQ1V owner, arranging for its RTI to come back to\nan RTS here and so to the stub.\n\nOtherwise each CB1 edge moves the pointer 4 units in X and each CB2\nedge 4 units in Y, in the direction given by the device's direction\nbit on port B, within 0-&4FC and 0-&3FC. Reading port B clears the\ninterrupt. The position is updated in the private copy of the\ndriver block, swapped in briefly."
+    },
+    {
       "addr": 46619,
       "name": "pointer_poll_tick",
       "title": "Service &15: 100 Hz poll",
