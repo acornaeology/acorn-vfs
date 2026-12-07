@@ -1627,7 +1627,7 @@
       "title": "Validate and set channel number from Y",
       "description": "Check that Y contains a valid file handle and set the\nchannel offset workspace variable.\n",
       "on_entry": {
-        "y": "file handle (&30-&39)"
+        "y": "file handle (&50-&59)"
       },
       "on_exit": {
         "a": "channel flags from wksp_ch_flags",
@@ -6101,7 +6101,8 @@
       "comment_inline": "Bit 6 of zp_vfs_flags: Tube in use by VFS",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 32821,
@@ -6283,7 +6284,8 @@
       "comment_inline": "Bit 6 of zp_vfs_flags: Tube in use",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 32842,
@@ -10286,7 +10288,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&25"
+      "operand": "#&25",
+      "format_hint": "hex"
     },
     {
       "addr": 33394,
@@ -10310,7 +10313,8 @@
       "comment_inline": "SCSI error &65?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&65"
+      "operand": "#&65",
+      "format_hint": "hex"
     },
     {
       "addr": 33398,
@@ -10334,7 +10338,8 @@
       "comment_inline": "SCSI error &6F?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&6f"
+      "operand": "#&6f",
+      "format_hint": "hex"
     },
     {
       "addr": 33402,
@@ -10576,7 +10581,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 33452,
@@ -11098,7 +11104,8 @@
       "comment_inline": "Check REQ bit (bit 5)",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 33521,
@@ -11884,7 +11891,8 @@
       "comment_inline": "Below &50?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&50"
+      "operand": "#&50",
+      "format_hint": "hex"
     },
     {
       "addr": 33616,
@@ -11908,7 +11916,8 @@
       "comment_inline": "&5A or above?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&5a"
+      "operand": "#&5a",
+      "format_hint": "hex"
     },
     {
       "addr": 33620,
@@ -13413,7 +13422,8 @@
       "comment_inline": "X=100: divide by hundreds",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&64"
+      "operand": "#&64",
+      "format_hint": "hex"
     },
     {
       "addr": 33841,
@@ -14124,7 +14134,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&50"
+      "operand": "#&50",
+      "format_hint": "hex"
     },
     {
       "addr": 33932,
@@ -14148,7 +14159,8 @@
       "comment_inline": "&5A or above?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&5a"
+      "operand": "#&5a",
+      "format_hint": "hex"
     },
     {
       "addr": 33936,
@@ -16549,7 +16561,8 @@
       "comment_inline": "Convert name char to lowercase",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 34260,
@@ -16673,7 +16686,8 @@
       "comment_inline": "Convert pattern char to lowercase",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 34282,
@@ -18070,7 +18084,8 @@
       "comment_inline": "Convert to lowercase",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 34460,
@@ -18172,7 +18187,8 @@
       "comment_inline": "Bit 5: hard drive present?",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 34474,
@@ -18664,7 +18680,8 @@
       ],
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 34542,
@@ -33461,7 +33478,8 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&5a"
+      "operand": "#&5a",
+      "format_hint": "hex"
     },
     {
       "addr": 36680,
@@ -33641,7 +33659,8 @@
       "comment_inline": "Bit 6: NoDir",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 36706,
@@ -35325,7 +35344,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&21"
+      "operand": "#&21",
+      "format_hint": "hex"
     },
     {
       "addr": 36819,
@@ -35349,7 +35369,8 @@
       "comment_inline": "Above &29?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&2a"
+      "operand": "#&2a",
+      "format_hint": "hex"
     },
     {
       "addr": 36823,
@@ -35611,7 +35632,8 @@
       "comment_inline": "A=&28: pass the call on",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&28"
+      "operand": "#&28",
+      "format_hint": "hex"
     },
     {
       "addr": 36860,
@@ -35852,7 +35874,8 @@
       "comment_inline": "Set bit 6: no directory read at reset",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 36890,
@@ -36042,7 +36065,8 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&28"
+      "operand": "#&28",
+      "format_hint": "hex"
     },
     {
       "addr": 36918,
@@ -37259,7 +37283,8 @@
       "comment_inline": "Bit 6 set?",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 37092,
@@ -37408,7 +37433,8 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&29"
+      "operand": "#&29",
+      "format_hint": "hex"
     },
     {
       "addr": 37111,
@@ -38937,7 +38963,8 @@
       "comment_inline": "Y=&2F: last byte of the FSCV entry",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&2f"
+      "operand": "#&2f",
+      "format_hint": "hex"
     },
     {
       "addr": 37339,
@@ -39337,7 +39364,8 @@
       "comment_inline": "Bit 5: adapter present",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 37403,
@@ -41201,7 +41229,8 @@
       "comment_inline": "A=&25: pass the call on",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&25"
+      "operand": "#&25",
+      "format_hint": "hex"
     },
     {
       "addr": 37687,
@@ -41499,7 +41528,8 @@
       "comment_inline": "A=&26: pass the call on",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&26"
+      "operand": "#&26",
+      "format_hint": "hex"
     },
     {
       "addr": 37729,
@@ -42441,7 +42471,8 @@
       "comment_inline": "Build the stub: JSR",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 37874,
@@ -42536,7 +42567,8 @@
       "comment_inline": "RTI",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 37889,
@@ -42850,7 +42882,8 @@
       "comment_inline": "Lower case",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 37933,
@@ -43005,7 +43038,8 @@
       "comment_inline": "Lower case",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 37953,
@@ -43291,7 +43325,8 @@
       "comment_inline": "Below &60?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&60"
+      "operand": "#&60",
+      "format_hint": "hex"
     },
     {
       "addr": 37990,
@@ -43315,7 +43350,8 @@
       "comment_inline": "Above &64?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&65"
+      "operand": "#&65",
+      "format_hint": "hex"
     },
     {
       "addr": 37994,
@@ -43439,7 +43475,8 @@
       "comment_inline": "&64: read F-code?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&64"
+      "operand": "#&64",
+      "format_hint": "hex"
     },
     {
       "addr": 38013,
@@ -43616,7 +43653,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&62"
+      "operand": "#&62",
+      "format_hint": "hex"
     },
     {
       "addr": 38038,
@@ -44160,7 +44198,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&63"
+      "operand": "#&63",
+      "format_hint": "hex"
     },
     {
       "addr": 38110,
@@ -44281,7 +44320,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&60"
+      "operand": "#&60",
+      "format_hint": "hex"
     },
     {
       "addr": 38126,
@@ -44403,7 +44443,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&61"
+      "operand": "#&61",
+      "format_hint": "hex"
     },
     {
       "addr": 38145,
@@ -45063,7 +45104,8 @@
       "comment_inline": "Lower case",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 38273,
@@ -46988,7 +47030,8 @@
       "comment_inline": "Try case-insensitive (OR &20)",
       "type": "code",
       "mnemonic": "ora",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 38448,
@@ -47188,7 +47231,8 @@
       "comment_inline": "Mask to uppercase",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&5f"
+      "operand": "#&5f",
+      "format_hint": "hex"
     },
     {
       "addr": 38475,
@@ -48489,7 +48533,8 @@
       "comment_inline": "Lowest handle",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&50"
+      "operand": "#&50",
+      "format_hint": "hex"
     },
     {
       "addr": 38654,
@@ -48500,7 +48545,8 @@
       "comment_inline": "Highest handle",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&59"
+      "operand": "#&59",
+      "format_hint": "hex"
     },
     {
       "addr": 38656,
@@ -48965,7 +49011,8 @@
       "comment_inline": "Below &50?",
       "type": "code",
       "mnemonic": "cpx",
-      "operand": "#&50"
+      "operand": "#&50",
+      "format_hint": "hex"
     },
     {
       "addr": 38708,
@@ -48989,7 +49036,8 @@
       "comment_inline": "&5A or above?",
       "type": "code",
       "mnemonic": "cpx",
-      "operand": "#&5a"
+      "operand": "#&5a",
+      "format_hint": "hex"
     },
     {
       "addr": 38712,
@@ -50378,7 +50426,8 @@
       "comment_inline": "Channel number + &50 = handle",
       "type": "code",
       "mnemonic": "adc",
-      "operand": "#&50"
+      "operand": "#&50",
+      "format_hint": "hex"
     },
     {
       "addr": 38940,
@@ -53428,7 +53477,8 @@
       "comment_inline": "A=&40: open for input",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 39423,
@@ -56431,7 +56481,8 @@
       "comment_inline": "Bits 0 and 5",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&21"
+      "operand": "#&21",
+      "format_hint": "hex"
     },
     {
       "addr": 39863,
@@ -56861,7 +56912,8 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&78"
+      "operand": "#&78",
+      "format_hint": "hex"
     },
     {
       "addr": 39919,
@@ -58720,7 +58772,8 @@
       "comment_inline": "Waiting (bit 0) with the adapter present (bit 5)?",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&21"
+      "operand": "#&21",
+      "format_hint": "hex"
     },
     {
       "addr": 40193,
@@ -58731,7 +58784,8 @@
       "comment_inline": "Both set?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&21"
+      "operand": "#&21",
+      "format_hint": "hex"
     },
     {
       "addr": 40195,
@@ -59401,7 +59455,8 @@
       "comment_inline": "Isolate bit 6 (read/write)",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 40299,
@@ -60946,10 +61001,11 @@
         192,
         90
       ],
-      "comment_inline": "Handle >= &3A?",
+      "comment_inline": "Handle &5A or above?",
       "type": "code",
       "mnemonic": "cpy",
-      "operand": "#&5a"
+      "operand": "#&5a",
+      "format_hint": "hex"
     },
     {
       "addr": 40529,
@@ -60988,10 +61044,11 @@
         233,
         80
       ],
-      "comment_inline": "Subtract &30 to get channel index",
+      "comment_inline": "Subtract &50 to get the channel number",
       "type": "code",
       "mnemonic": "sbc",
-      "operand": "#&50"
+      "operand": "#&50",
+      "format_hint": "hex"
     },
     {
       "addr": 40535,
@@ -60999,7 +61056,7 @@
         144,
         220
       ],
-      "comment_inline": "Handle < &30? Invalid",
+      "comment_inline": "Below &50: invalid",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "channel_error",
@@ -61996,7 +62053,8 @@
       "comment_inline": "A=&40: read buffer mode",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 40697,
@@ -64364,7 +64422,8 @@
       ],
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 41071,
@@ -65727,10 +65786,11 @@
         105,
         80
       ],
-      "comment_inline": "Add &30 to get file handle",
+      "comment_inline": "Add &50 to get the file handle",
       "type": "code",
       "mnemonic": "adc",
-      "operand": "#&50"
+      "operand": "#&50",
+      "format_hint": "hex"
     },
     {
       "addr": 41312,
@@ -66061,10 +66121,11 @@
         105,
         80
       ],
-      "comment_inline": "Add &30 to get handle",
+      "comment_inline": "Add &50 to get the handle",
       "type": "code",
       "mnemonic": "adc",
-      "operand": "#&50"
+      "operand": "#&50",
+      "format_hint": "hex"
     },
     {
       "addr": 41355,
@@ -69885,7 +69946,8 @@
       "comment_inline": "Mode &40: buffer for reading",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 41964,
@@ -71489,7 +71551,8 @@
       "comment_inline": "Mode &40: buffer for reading",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 42237,
@@ -71791,7 +71854,8 @@
       "comment_inline": "Bit 6: Tube in use",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 42288,
@@ -73540,7 +73604,8 @@
       "comment_inline": "Index >= 47? Past max entries",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&2f"
+      "operand": "#&2f",
+      "format_hint": "hex"
     },
     {
       "addr": 42541,
@@ -74270,7 +74335,8 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 42645,
@@ -81856,7 +81922,8 @@
       "comment_inline": "0-50?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&33"
+      "operand": "#&33",
+      "format_hint": "hex"
     },
     {
       "addr": 44399,
@@ -83654,7 +83721,8 @@
       ],
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "#&64"
+      "operand": "#&64",
+      "format_hint": "hex"
     },
     {
       "addr": 44649,
@@ -88520,7 +88588,8 @@
       "comment_inline": "Below &3000?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&30"
+      "operand": "#&30",
+      "format_hint": "hex"
     },
     {
       "addr": 45383,
@@ -89491,7 +89560,8 @@
       ],
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 45519,
@@ -90006,7 +90076,8 @@
       "comment_inline": "offset &40",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 45580,
@@ -90029,7 +90100,8 @@
       "comment_inline": "51 bytes",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&32"
+      "operand": "#&32",
+      "format_hint": "hex"
     },
     {
       "addr": 45584,
@@ -90688,7 +90760,8 @@
       "comment_inline": "Below &3000?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&30"
+      "operand": "#&30",
+      "format_hint": "hex"
     },
     {
       "addr": 45666,
@@ -91358,7 +91431,8 @@
       ],
       "type": "code",
       "mnemonic": "cpy",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 45760,
@@ -92259,7 +92333,8 @@
       "comment_inline": "64 bytes?",
       "type": "code",
       "mnemonic": "cpy",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 45886,
@@ -92295,7 +92370,8 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 45892,
@@ -92449,7 +92525,8 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 45915,
@@ -93023,7 +93100,8 @@
       "comment_inline": "Four columns?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 45991,
@@ -93192,7 +93270,8 @@
       "comment_inline": "and the next 64 bytes the destination",
       "type": "code",
       "mnemonic": "adc",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 46010,
@@ -93659,7 +93738,8 @@
       "comment_inline": "Four columns?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 46069,
@@ -94070,7 +94150,8 @@
       "comment_inline": "for the next byte",
       "type": "code",
       "mnemonic": "and",
-      "operand": "#&55"
+      "operand": "#&55",
+      "format_hint": "hex"
     },
     {
       "addr": 46124,
@@ -94129,7 +94210,8 @@
       "comment_inline": "Four columns?",
       "type": "code",
       "mnemonic": "cmp",
-      "operand": "#&40"
+      "operand": "#&40",
+      "format_hint": "hex"
     },
     {
       "addr": 46133,
@@ -94225,7 +94307,8 @@
       ],
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&3f"
+      "operand": "#&3f",
+      "format_hint": "hex"
     },
     {
       "addr": 46146,
@@ -94558,7 +94641,8 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "#&20"
+      "operand": "#&20",
+      "format_hint": "hex"
     },
     {
       "addr": 46191,
@@ -95369,7 +95453,8 @@
       "comment_inline": "Private copy of ext_vector_table_ptr",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&5b"
+      "operand": "#&5b",
+      "format_hint": "hex"
     },
     {
       "addr": 46304,
@@ -95400,7 +95485,8 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "#&4e"
+      "operand": "#&4e",
+      "format_hint": "hex"
     },
     {
       "addr": 46309,
@@ -95467,7 +95553,8 @@
       "comment_inline": "Private copy of saved_bytev_ext",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&5d"
+      "operand": "#&5d",
+      "format_hint": "hex"
     },
     {
       "addr": 46318,
@@ -96219,7 +96306,17 @@
       "comment_inline": "Push a return address",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&b5"
+      "operand": "#>(&b566)",
+      "expr": {
+        "text": ">(&b566)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 46438,
+            "name": null
+          }
+        }
+      }
     },
     {
       "addr": 46428,
@@ -96238,7 +96335,17 @@
       "comment_inline": "to the RTS at &B566",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&66"
+      "operand": "#<(&b566)",
+      "expr": {
+        "text": "<(&b566)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 46438,
+            "name": null
+          }
+        }
+      }
     },
     {
       "addr": 46431,
@@ -96495,7 +96602,8 @@
       "comment_inline": "offset &44",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&44"
+      "operand": "#&44",
+      "format_hint": "hex"
     },
     {
       "addr": 46465,
@@ -99157,7 +99265,8 @@
       "comment_inline": "offset &73",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&73"
+      "operand": "#&73",
+      "format_hint": "hex"
     },
     {
       "addr": 46833,

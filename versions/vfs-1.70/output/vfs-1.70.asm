@@ -686,7 +686,7 @@ cpu 1
     sta wksp_tube_transfer_addr,y                                     ; 802d: 99 26 c2    .&.      ; into the Tube transfer address
     dey                                                               ; 8030: 88          .        ; Next byte down
     bne copy_tube_addr_loop                                           ; 8031: d0 f8       ..       ; Until bytes 4 to 1 are copied
-    lda #&40 ; '@'                                                    ; 8033: a9 40       .@       ; Bit 6 of zp_vfs_flags: Tube in use by VFS
+    lda #&40                                                          ; 8033: a9 40       .@       ; Bit 6 of zp_vfs_flags: Tube in use by VFS
     tsb zp_vfs_flags                                                  ; 8035: 04 cd       ..       ; Mark the Tube in use
 ; &8037 referenced 4 times by &803c, &9a58, &a52b, &a697
 .claim_tube_retry
@@ -711,7 +711,7 @@ cpu 1
     bvc restore_acccon                                                ; 8041: 50 09       P.       ; No: just restore ACCCON
     lda #&87                                                          ; 8043: a9 87       ..       ; A=&87: release the Tube for claimant ID 7
     jsr tube_entry                                                    ; 8045: 20 06 04     ..      ; Ask the Tube host code to release
-    lda #&40 ; '@'                                                    ; 8048: a9 40       .@       ; Bit 6 of zp_vfs_flags: Tube in use
+    lda #&40                                                          ; 8048: a9 40       .@       ; Bit 6 of zp_vfs_flags: Tube in use
     trb zp_vfs_flags                                                  ; 804a: 14 cd       ..       ; Mark the Tube no longer in use
 ; &804c referenced 1 time by &8041
 .restore_acccon
@@ -1193,11 +1193,11 @@ cpu 1
 ;     A: SCSI/disc error code
 ; &8270 referenced 7 times by &8264, &82d9, &887b, &9883, &9df8, &ab8f, &ab98
 .generate_error
-    cmp #&25 ; '%'                                                    ; 8270: c9 25       .%       ; SCSI error &25: invalid logical unit?
+    cmp #&25                                                          ; 8270: c9 25       .%       ; SCSI error &25: invalid logical unit?
     beq restore_drive_after_op                                        ; 8272: f0 f3       ..       ; Yes, restore drive and raise error
-    cmp #&65 ; 'e'                                                    ; 8274: c9 65       .e       ; SCSI error &65?
+    cmp #&65                                                          ; 8274: c9 65       .e       ; SCSI error &65?
     beq restore_drive_after_op                                        ; 8276: f0 ef       ..       ; Yes, restore drive and raise error
-    cmp #&6f ; 'o'                                                    ; 8278: c9 6f       .o       ; SCSI error &6F?
+    cmp #&6f                                                          ; 8278: c9 6f       .o       ; SCSI error &6F?
     bne check_escape_condition                                        ; 827a: d0 13       ..       ; No, check other error codes
 ; &827c referenced 1 time by &80a4
 .escape_error_invalidate
@@ -1219,7 +1219,7 @@ cpu 1
     equs "Drive not ready", &00                                       ; 829a: 44 72 69... Dri...
 ; &82aa referenced 1 time by &8291
 .check_read_only_error
-    cmp #&40 ; '@'                                                    ; 82aa: c9 40       .@       ; Error &40?
+    cmp #&40                                                          ; 82aa: c9 40       .@       ; Error &40?
     beq store_error_sector                                            ; 82ac: f0 15       ..       ; Yes: raise "Disc read only"
     pha                                                               ; 82ae: 48          H        ; Save error code
     jsr invalidate_fsm_and_dir                                        ; 82af: 20 59 84     Y.      ; Discard FSM and directory
@@ -1287,7 +1287,7 @@ cpu 1
 ; &82ec referenced 1 time by &82f1
 .poll_req_loop
     jsr scsi_get_status                                               ; 82ec: 20 74 80     t.      ; Read SCSI status
-    and #&20 ; ' '                                                    ; 82ef: 29 20       )        ; Check REQ bit (bit 5)
+    and #&20                                                          ; 82ef: 29 20       )        ; Check REQ bit (bit 5)
     beq poll_req_loop                                                 ; 82f1: f0 f9       ..       ; Loop until REQ asserted
     pla                                                               ; 82f3: 68          h        ; Restore A
     bit zp_scsi_status                                                ; 82f4: 24 cc       $.       ; N=C/D, V=I/O from the status
@@ -1371,9 +1371,9 @@ cpu 1
     sta brk_error_block,y                                             ; 8348: 99 00 01    ...      ; Store space in error block
     txa                                                               ; 834b: 8a          .        ; Check if suffix is hex or decimal
     and #&7f                                                          ; 834c: 29 7f       ).       ; Ignore bit 7 (address-valid flag)
-    cmp #&50 ; 'P'                                                    ; 834e: c9 50       .P       ; Below &50?
+    cmp #&50                                                          ; 834e: c9 50       .P       ; Below &50?
     bcc append_error_code_hex                                         ; 8350: 90 04       ..       ; Yes: append as hex (a disc error code)
-    cmp #&5a ; 'Z'                                                    ; 8352: c9 5a       .Z       ; &5A or above?
+    cmp #&5a                                                          ; 8352: c9 5a       .Z       ; &5A or above?
     bcs append_error_number_dec                                       ; 8354: b0 08       ..       ; Yes: append as decimal
 ; &8356 referenced 1 time by &8350
 .append_error_code_hex
@@ -1562,7 +1562,7 @@ cpu 1
 ; &842c referenced 2 times by &835e, &83ae
 .error_append_dec
     bit divide_loop                                                   ; 842c: 2c 42 84    ,B.      ; Set V flag for leading zero suppress
-    ldx #&64 ; 'd'                                                    ; 842f: a2 64       .d       ; X=100: divide by hundreds
+    ldx #&64                                                          ; 842f: a2 64       .d       ; X=100: divide by hundreds
     jsr print_decimal_digit                                           ; 8431: 20 3c 84     <.      ; Output hundreds digit
     ldx #&0a                                                          ; 8434: a2 0a       ..       ; X=10: divide by tens
     jsr print_decimal_digit                                           ; 8436: 20 3c 84     <.      ; Output tens digit
@@ -1670,9 +1670,9 @@ cpu 1
 ;     X: low byte of the OSCLI string in page &84
 ; &848a referenced 2 times by &83f0, &83f6
 .close_if_vfs_handle
-    cmp #&50 ; 'P'                                                    ; 848a: c9 50       .P       ; Below &50?
+    cmp #&50                                                          ; 848a: c9 50       .P       ; Below &50?
     bcc return_4                                                      ; 848c: 90 ed       ..       ; Yes: not a VFS handle
-    cmp #&5a ; 'Z'                                                    ; 848e: c9 5a       .Z       ; &5A or above?
+    cmp #&5a                                                          ; 848e: c9 5a       .Z       ; &5A or above?
     bcs return_4                                                      ; 8490: b0 e9       ..       ; Yes: not a VFS handle
 ; ***************************************************************************************
 ; Execute OSCLI with string at X
@@ -1998,7 +1998,7 @@ cpu 1
     lda wksp_object_name,x                                            ; 85cb: bd 62 c2    .b.      ; Get object name character
     cmp #&21 ; '!'                                                    ; 85ce: c9 21       .!       ; < '!': end of name (CR padding)
     bcc check_both_exhausted                                          ; 85d0: 90 3a       .:       ; Yes, name ended early
-    ora #&20 ; ' '                                                    ; 85d2: 09 20       .        ; Convert name char to lowercase
+    ora #&20                                                          ; 85d2: 09 20       .        ; Convert name char to lowercase
     sta wksp_csd_sector_temp                                          ; 85d4: 8d 2b c2    .+.      ; Store for comparison
     cpy #&0a                                                          ; 85d7: c0 0a       ..       ; Y >= 10? Pattern exhausted
     bcs check_pattern_exhausted                                       ; 85d9: b0 1b       ..       ; Yes, check if pattern terminated
@@ -2008,7 +2008,7 @@ cpu 1
     beq begin_star_match                                              ; 85e2: f0 38       .8       ; Yes, match rest of name
     cmp #&23 ; '#'                                                    ; 85e4: c9 23       .#       ; Pattern char is '#' wildcard?
     beq advance_pattern_index                                         ; 85e6: f0 09       ..       ; Yes, match any single char
-    ora #&20 ; ' '                                                    ; 85e8: 09 20       .        ; Convert pattern char to lowercase
+    ora #&20                                                          ; 85e8: 09 20       .        ; Convert pattern char to lowercase
     cmp wksp_csd_sector_temp                                          ; 85ea: cd 2b c2    .+.      ; Compare pattern char with name char
     bcc check_hash_wildcard                                           ; 85ed: 90 0c       ..       ; C=0: pattern < name (sorted exit)
     bne return_9                                                      ; 85ef: d0 04       ..       ; C=1: pattern > name (continue)
@@ -2200,7 +2200,7 @@ cpu 1
     bcc bad_drive_name                                                ; 8694: 90 22       ."       ; Below '0': bad name
     cmp #&38 ; '8'                                                    ; 8696: c9 38       .8       ; Character >= '8' (not digit)?
     bcc push_valid_drive                                              ; 8698: 90 0b       ..       ; Digit 0-7: valid drive
-    ora #&20 ; ' '                                                    ; 869a: 09 20       .        ; Convert to lowercase
+    ora #&20                                                          ; 869a: 09 20       .        ; Convert to lowercase
     cmp #&61 ; 'a'                                                    ; 869c: c9 61       .a       ; Character >= 'a'?
     bcc bad_drive_name                                                ; 869e: 90 18       ..       ; Below 'a': bad name
     cmp #&69 ; 'i'                                                    ; 86a0: c9 69       .i       ; Character >= 'i'?
@@ -2210,7 +2210,7 @@ cpu 1
 .push_valid_drive
     pha                                                               ; 86a5: 48          H        ; Save drive digit on stack
     lda zp_vfs_flags                                                  ; 86a6: a5 cd       ..       ; Check for hard drive
-    and #&20 ; ' '                                                    ; 86a8: 29 20       )        ; Bit 5: hard drive present?
+    and #&20                                                          ; 86a8: 29 20       )        ; Bit 5: hard drive present?
     bne restore_drive_digit                                           ; 86aa: d0 04       ..       ; HD present: allow drives 0-7
     pla                                                               ; 86ac: 68          h        ; No HD: restore drive digit
     and #3                                                            ; 86ad: 29 03       ).       ; Mask to drives 0-3 only (floppy)
@@ -2271,7 +2271,7 @@ cpu 1
     inx                                                               ; 86e7: e8          .        ; Drive = &FF (uninitialised)?
     bne load_fsm_start                                                ; 86e8: d0 0e       ..       ; Not &FF: drive is valid
     lda zp_vfs_flags                                                  ; 86ea: a5 cd       ..       ; Drive unset: is a controller present (bit 5)?
-    and #&20 ; ' '                                                    ; 86ec: 29 20       )     
+    and #&20                                                          ; 86ec: 29 20       )     
     beq set_current_drive                                             ; 86ee: f0 05       ..       ; No: A=0, use drive 0
     lda wksp_config_flags                                             ; 86f0: ad d8 c2    ...      ; Configuration flags (0 or &40)
     and #&80                                                          ; 86f3: 29 80       ).       ; Bit 7 is never set: drive 0
@@ -4014,7 +4014,7 @@ cpu 1
 ; &8f46 referenced 2 times by &9129, &9214
 .hd_init_detect
 .detect_scsi_adapter
-    lda #&5a ; 'Z'                                                    ; 8f46: a9 5a       .Z       ; Test pattern &5A
+    lda #&5a                                                          ; 8f46: a9 5a       .Z       ; Test pattern &5A
     jsr probe_scsi_data_register                                      ; 8f48: 20 4f 8f     O.      ; Write and read it back
     bne return_20                                                     ; 8f4b: d0 0f       ..       ; Different: no adapter
     lda #&a5                                                          ; 8f4d: a9 a5       ..       ; Then its complement
@@ -4039,7 +4039,7 @@ cpu 1
 ; &8f5d referenced 3 times by &912e, &917e, &91bf
 .read_config_nodir
     jsr read_config_byte                                              ; 8f5d: 20 76 90     v.      ; CMOS configuration byte
-    and #&40 ; '@'                                                    ; 8f60: 29 40       )@       ; Bit 6: NoDir
+    and #&40                                                          ; 8f60: 29 40       )@       ; Bit 6: NoDir
     rts                                                               ; 8f62: 60          `        ; Return
 ; ***************************************************************************************
 ; Read the type of the last reset
@@ -4171,9 +4171,9 @@ cpu 1
     rts                                                               ; 8fd0: 60          `        ; RTS-dispatch to service handler
 ; &8fd1 referenced 1 time by &8fc2
 .dispatch_service_21_to_29
-    cmp #&21 ; '!'                                                    ; 8fd1: c9 21       .!       ; Below &21?
+    cmp #&21                                                          ; 8fd1: c9 21       .!       ; Below &21?
     bcc return_21                                                     ; 8fd3: 90 e1       ..       ; Yes: pass on
-    cmp #&2a ; '*'                                                    ; 8fd5: c9 2a       .*       ; Above &29?
+    cmp #&2a                                                          ; 8fd5: c9 2a       .*       ; Above &29?
     bcs return_21                                                     ; 8fd7: b0 dd       ..       ; Yes: pass on
     tax                                                               ; 8fd9: aa          .        ; Index the second table pair
     lda tbl_service_21_hi - &21,x                                     ; 8fda: bd 82 8f    ...      ; Handler address high
@@ -4202,7 +4202,7 @@ cpu 1
     iny                                                               ; 8ff5: c8          .        ; Next
     cpy #&1e                                                          ; 8ff6: c0 1e       ..       ; 30 characters: all four names
     bne print_config_names_loop                                       ; 8ff8: d0 f5       ..       ; Loop
-    lda #&28 ; '('                                                    ; 8ffa: a9 28       .(       ; A=&28: pass the call on
+    lda #&28                                                          ; 8ffa: a9 28       .(       ; A=&28: pass the call on
     bne service_return                                                ; 8ffc: d0 0f       ..       ; Always taken
 ; &8ffe referenced 1 time by &8feb
 .configure_check_vfsdir
@@ -4226,7 +4226,7 @@ cpu 1
     jsr match_config_nodir                                            ; 9010: 20 6a 90     j.      ; "VFSNoDir"?
     bne configure_check_eject                                         ; 9013: d0 07       ..       ; No: try the next
     jsr read_config_byte                                              ; 9015: 20 76 90     v.      ; Read the configuration byte
-    ora #&40 ; '@'                                                    ; 9018: 09 40       .@       ; Set bit 6: no directory read at reset
+    ora #&40                                                          ; 9018: 09 40       .@       ; Set bit 6: no directory read at reset
     bra write_config_byte                                             ; 901a: 80 ec       ..       ; Write it
 ; &901c referenced 1 time by &9013
 .configure_check_eject
@@ -4244,7 +4244,7 @@ cpu 1
     bra write_config_byte                                             ; 9032: 80 d4       ..       ; Write it
 ; &9034 referenced 1 time by &902b
 .service_passed_on
-    lda #&28 ; '('                                                    ; 9034: a9 28       .(       ; A=&28: pass the call on
+    lda #&28                                                          ; 9034: a9 28       .(       ; A=&28: pass the call on
     bra service_return                                                ; 9036: 80 d5       ..       ; Restore registers and return
 ; ***************************************************************************************
 ; Match a *CONFIGURE or *STATUS keyword
@@ -4402,7 +4402,7 @@ cpu 1
     phy                                                               ; 90dc: 5a          Z        ; and Y
     jsr read_config_byte                                              ; 90dd: 20 76 90     v.      ; Read the configuration byte
     ldx #0                                                            ; 90e0: a2 00       ..       ; X=0: "VFSDir"
-    and #&40 ; '@'                                                    ; 90e2: 29 40       )@       ; Bit 6 set?
+    and #&40                                                          ; 90e2: 29 40       )@       ; Bit 6 set?
     beq print_config_name_loop                                        ; 90e4: f0 02       ..       ; No: VFSDir
     ldx #7                                                            ; 90e6: a2 07       ..       ; X=7: "VFSNoDir"
 ; &90e8 referenced 4 times by &90e4, &90f1, &9101, &9105
@@ -4416,7 +4416,7 @@ cpu 1
 .print_config_done
     ply                                                               ; 90f3: 7a          z        ; Restore Y
     plx                                                               ; 90f4: fa          .        ; and X
-    lda #&29 ; ')'                                                    ; 90f5: a9 29       .)    
+    lda #&29                                                          ; 90f5: a9 29       .)    
     rts                                                               ; 90f7: 60          `     
 ; &90f8 referenced 2 times by &90b6, &90d0
 .print_eject_setting
@@ -4587,7 +4587,7 @@ cpu 1
     jsr osbyte_y_ff_x_00                                              ; 91d2: 20 83 84     ..      ; Read it
     stx zp_text_ptr_lo                                                ; 91d5: 86 b4       ..       ; Store it in (zp_text_ptr)
     sty zp_text_ptr_hi                                                ; 91d7: 84 b5       ..       ; Store extended vector base high
-    ldy #&2f ; '/'                                                    ; 91d9: a0 2f       ./       ; Y=&2F: last byte of the FSCV entry
+    ldy #&2f                                                          ; 91d9: a0 2f       ./       ; Y=&2F: last byte of the FSCV entry
     ldx #&14                                                          ; 91db: a2 14       ..       ; X=&14: 21 bytes, FILEV to FSCV
 ; &91dd referenced 1 time by &91ea
 .copy_ext_vectors_loop
@@ -4622,7 +4622,7 @@ cpu 1
     jsr fs_call_exit                                                  ; 9211: 20 f8 9b     ..      ; Load the CSD for the drive
     jsr hd_init_detect                                                ; 9214: 20 46 8f     F.      ; Adapter present?
     bne copy_csd_to_current                                           ; 9217: d0 04       ..       ; No
-    lda #&20 ; ' '                                                    ; 9219: a9 20       .        ; Bit 5: adapter present
+    lda #&20                                                          ; 9219: a9 20       .        ; Bit 5: adapter present
     tsb zp_vfs_flags                                                  ; 921b: 04 cd       ..       ; Set it
 ; &921d referenced 1 time by &9217
 .copy_csd_to_current
@@ -4833,7 +4833,7 @@ cpu 1
     iny                                                               ; 9331: c8          .        ; Next list byte
     dex                                                               ; 9332: ca          .        ; Next table byte down
     bpl copy_fs_info_loop                                             ; 9333: 10 f7       ..       ; Loop
-    lda #&25 ; '%'                                                    ; 9335: a9 25       .%       ; A=&25: pass the call on
+    lda #&25                                                          ; 9335: a9 25       .%       ; A=&25: pass the call on
 ; &9337 referenced 2 times by &9361, &9422
 .return_with_rom_number
     ldx romsel_copy                                                   ; 9337: a6 f4       ..       ; X=ROM number
@@ -4868,7 +4868,7 @@ cpu 1
 ; &935e referenced 1 time by &9356
 .service_26_return
     ply                                                               ; 935e: 7a          z        ; Restore Y
-    lda #&26 ; '&'                                                    ; 935f: a9 26       .&       ; A=&26: pass the call on
+    lda #&26                                                          ; 935f: a9 26       .&       ; A=&26: pass the call on
     bra return_with_rom_number                                        ; 9361: 80 d4       ..       ; Return with X=ROM number
 ; ***************************************************************************************
 ; Service &27: reset
@@ -4951,13 +4951,13 @@ cpu 1
     sta saved_irq1v                                                   ; 93e7: 8d 9d 0d    ...      ; Save it
     lda irq1v + 1                                                     ; 93ea: ad 05 02    ...   
     sta saved_irq1v + 1                                               ; 93ed: 8d 9e 0d    ...   
-    lda #&20 ; ' '                                                    ; 93f0: a9 20       .        ; Build the stub: JSR
+    lda #&20                                                          ; 93f0: a9 20       .        ; Build the stub: JSR
     sta irq1v_stub                                                    ; 93f2: 8d 99 0d    ...   
     ldy #6                                                            ; 93f5: a0 06       ..       ; &FF06 (also Y=6: IRQ1V's offset)
     sty irq1v_stub + 1                                                ; 93f7: 8c 9a 0d    ...   
     lda #&ff                                                          ; 93fa: a9 ff       ..    
     sta irq1v_stub + 2                                                ; 93fc: 8d 9b 0d    ...   
-    lda #&40 ; '@'                                                    ; 93ff: a9 40       .@       ; RTI
+    lda #&40                                                          ; 93ff: a9 40       .@       ; RTI
     sta irq1v_stub + 3                                                ; 9401: 8d 9c 0d    ...   
     lda #<(irq1v_stub)                                                ; 9404: a9 99       ..       ; IRQ1V = irq1v_stub
     sta irq1v                                                         ; 9406: 8d 04 02    ...   
@@ -4989,7 +4989,7 @@ cpu 1
     lda #&ff                                                          ; 9426: a9 ff       ..       ; &FF: no 'L' prefix
     pha                                                               ; 9428: 48          H        ; Push default prefix flag (&FF)
     lda (os_text_ptr),y                                               ; 9429: b1 f2       ..       ; First character
-    ora #&20 ; ' '                                                    ; 942b: 09 20       .        ; Lower case
+    ora #&20                                                          ; 942b: 09 20       .        ; Lower case
     cmp #&6c ; 'l'                                                    ; 942d: c9 6c       .l       ; 'l'?
     bne match_vfs_name                                                ; 942f: d0 05       ..       ; No
     pla                                                               ; 9431: 68          h        ; Replace &FF with &56:
@@ -5005,7 +5005,7 @@ cpu 1
     iny                                                               ; 943a: c8          .        ; Advance text pointer
     cmp #&2e ; '.'                                                    ; 943b: c9 2e       ..       ; '.': abbreviation
     beq skip_spaces_after_vfs                                         ; 943d: f0 0a       ..       ; Accept it
-    ora #&20 ; ' '                                                    ; 943f: 09 20       .        ; Lower case
+    ora #&20                                                          ; 943f: 09 20       .        ; Lower case
     cmp fs_info_name_vfs,x                                            ; 9441: dd 42 93    .B.      ; Compare with "vfs" (stored backwards)
     bne service_4_decline                                             ; 9444: d0 14       ..       ; No match: not ours
     dex                                                               ; 9446: ca          .        ; Next
@@ -5045,9 +5045,9 @@ cpu 1
 .service_8
     phy                                                               ; 9461: 5a          Z        ; Save Y
     lda zp_osbyte_last_a                                              ; 9462: a5 ef       ..       ; OSWORD number
-    cmp #&60 ; '`'                                                    ; 9464: c9 60       .`       ; Below &60?
+    cmp #&60                                                          ; 9464: c9 60       .`       ; Below &60?
     bcc service_8_decline                                             ; 9466: 90 6e       .n       ; Yes: not ours
-    cmp #&65 ; 'e'                                                    ; 9468: c9 65       .e       ; Above &64?
+    cmp #&65                                                          ; 9468: c9 65       .e       ; Above &64?
     bcs service_8_decline                                             ; 946a: b0 6a       .j       ; Yes: not ours
     lda #0                                                            ; 946c: a9 00       ..       ; A=0, as is Y: OSARGS reads the
     tay                                                               ; 946e: a8          .        ; filing system number
@@ -5073,7 +5073,7 @@ cpu 1
 ; &9479 referenced 1 time by &9474
 .osword_check_64
     lda zp_osbyte_last_a                                              ; 9479: a5 ef       ..       ; OSWORD number
-    cmp #&64 ; 'd'                                                    ; 947b: c9 64       .d       ; &64: read F-code?
+    cmp #&64                                                          ; 947b: c9 64       .d       ; &64: read F-code?
     bne osword_check_62                                               ; 947d: d0 15       ..       ; No
     ldx #0                                                            ; 947f: a2 00       ..       ; X,Y = &CE00: F-code buffer
     ldy #>(fcode_buffer)                                              ; 9481: a0 ce       ..    
@@ -5089,7 +5089,7 @@ cpu 1
     bmi service_claim_and_return                                      ; 9492: 30 3c       0<       ; Always taken: claim
 ; &9494 referenced 1 time by &947d
 .osword_check_62
-    cmp #&62 ; 'b'                                                    ; 9494: c9 62       .b       ; &62: SCSI command?
+    cmp #&62                                                          ; 9494: c9 62       .b       ; &62: SCSI command?
     bne osword_check_63                                               ; 9496: d0 44       .D       ; No
     lda zp_osword_pb_ptr                                              ; 9498: a5 f0       ..       ; Point (zp_wksp_ptr) at the block
     sta zp_wksp_ptr_lo                                                ; 949a: 85 ba       ..       ; Store in (&BA) for access
@@ -5150,7 +5150,7 @@ cpu 1
     rts                                                               ; 94db: 60          `        ; Return
 ; &94dc referenced 1 time by &9496
 .osword_check_63
-    cmp #&63 ; 'c'                                                    ; 94dc: c9 63       .c       ; &63: last error?
+    cmp #&63                                                          ; 94dc: c9 63       .c       ; &63: last error?
     bne osword_check_60                                               ; 94de: d0 0c       ..       ; No
     ldy #4                                                            ; 94e0: a0 04       ..       ; Y=4: five bytes
 ; &94e2 referenced 1 time by &94e8
@@ -5162,7 +5162,7 @@ cpu 1
     bmi service_claim_and_return                                      ; 94ea: 30 e4       0.       ; Always taken: claim
 ; &94ec referenced 1 time by &94de
 .osword_check_60
-    cmp #&60 ; '`'                                                    ; 94ec: c9 60       .`       ; &60: sequence number and status?
+    cmp #&60                                                          ; 94ec: c9 60       .`       ; &60: sequence number and status?
     bne osword_check_61                                               ; 94ee: d0 0f       ..       ; No
     lda dir_master_sequence                                           ; 94f0: ad fa c8    ...      ; Directory master sequence number
     ldy #0                                                            ; 94f3: a0 00       ..       ; Y=0
@@ -5173,7 +5173,7 @@ cpu 1
     jmp service_claim_and_return                                      ; 94fc: 4c d0 94    L..      ; Claim
 ; &94ff referenced 1 time by &94ee
 .osword_check_61
-    cmp #&61 ; 'a'                                                    ; 94ff: c9 61       .a       ; &61: free space?
+    cmp #&61                                                          ; 94ff: c9 61       .a       ; &61: free space?
     bne service_8_decline                                             ; 9501: d0 d3       ..       ; No: not ours
     jsr calc_total_free_space                                         ; 9503: 20 c2 98     ..      ; Total the free space
     ldy #3                                                            ; 9506: a0 03       ..       ; Y=3: four bytes
@@ -5259,7 +5259,7 @@ cpu 1
     lda (os_text_ptr),y                                               ; 9579: b1 f2       ..       ; Argument character
     cmp #&2e ; '.'                                                    ; 957b: c9 2e       ..       ; '.': abbreviation, matched
     beq help_list_vfs_commands                                        ; 957d: f0 11       ..       ; Yes, match succeeded
-    ora #&20 ; ' '                                                    ; 957f: 09 20       .        ; Lower case
+    ora #&20                                                          ; 957f: 09 20       .        ; Lower case
     cmp fs_info_name_vfs,x                                            ; 9581: dd 42 93    .B.      ; Compare with "vfs"
     bne help_skip_word                                                ; 9584: d0 e4       ..       ; No: next word
     iny                                                               ; 9586: c8          .        ; Next argument character
@@ -5407,7 +5407,7 @@ cpu 1
     bmi end_of_table_name                                             ; 9628: 30 1a       0.       ; Bit 7 set: end of command name
     cmp (zp_text_ptr_lo),y                                            ; 962a: d1 b4       ..       ; Compare with input character
     beq match_command_char                                            ; 962c: f0 f5       ..       ; Match, continue
-    ora #&20 ; ' '                                                    ; 962e: 09 20       .        ; Try case-insensitive (OR &20)
+    ora #&20                                                          ; 962e: 09 20       .        ; Try case-insensitive (OR &20)
     cmp (zp_text_ptr_lo),y                                            ; 9630: d1 b4       ..       ; Compare again
     beq match_command_char                                            ; 9632: f0 ef       ..       ; Match, continue
     dex                                                               ; 9634: ca          .        ; Back up table pointer
@@ -5426,7 +5426,7 @@ cpu 1
     tya                                                               ; 9644: 98          .        ; Y=0: no chars matched at all?
     beq dispatch_command                                              ; 9645: f0 19       ..       ; Yes, unknown command
     lda (zp_text_ptr_lo),y                                            ; 9647: b1 b4       ..       ; Check if next input char is alpha
-    and #&5f ; '_'                                                    ; 9649: 29 5f       )_       ; Mask to uppercase
+    and #&5f                                                          ; 9649: 29 5f       )_       ; Mask to uppercase
     cmp #&41 ; 'A'                                                    ; 964b: c9 41       .A       ; Below 'A'? Not alpha, command done
     bcc advance_past_command                                          ; 964d: 90 04       ..       ; Not alpha: command name complete
     cmp #&5b ; '['                                                    ; 964f: c9 5b       .[       ; Above 'Z'? Not alpha, command done
@@ -5538,8 +5538,8 @@ help_param_none = help_param_title+7
 ;
 ; Return VFS's handles: &50 to &59.
 .fscv_handle_range
-    ldx #&50 ; 'P'                                                    ; 96fc: a2 50       .P       ; Lowest handle
-    ldy #&59 ; 'Y'                                                    ; 96fe: a0 59       .Y       ; Highest handle
+    ldx #&50                                                          ; 96fc: a2 50       .P       ; Lowest handle
+    ldy #&59                                                          ; 96fe: a0 59       .Y       ; Highest handle
     rts                                                               ; 9700: 60          `        ; Return
 ; ***************************************************************************************
 ; FSC 0: *OPT
@@ -5614,9 +5614,9 @@ help_param_none = help_param_title+7
     lda #osbyte_spool_file_handle                                     ; 972b: a9 c7       ..       ; OSBYTE &C7: *SPOOL handle
     ldy #0                                                            ; 972d: a0 00       ..       ; Y=0, as is X: read it and set it to 0
     jsr osbyte_x_00                                                   ; 972f: 20 85 84     ..   
-    cpx #&50 ; 'P'                                                    ; 9732: e0 50       .P       ; Below &50?
+    cpx #&50                                                          ; 9732: e0 50       .P       ; Below &50?
     bcc print_char_spool_off                                          ; 9734: 90 09       ..       ; Yes: not a VFS handle, leave spool off
-    cpx #&5a ; 'Z'                                                    ; 9736: e0 5a       .Z       ; &5A or above?
+    cpx #&5a                                                          ; 9736: e0 5a       .Z       ; &5A or above?
     bcs print_char_spool_off                                          ; 9738: b0 05       ..       ; Yes: leave spool off
     jsr osbyte                                                        ; 973a: 20 f4 ff     ..      ; VFS handle: write it back (spool on)  osbyte: spool file handle
     ldx #0                                                            ; 973d: a2 00       ..       ; Nothing to restore afterwards
@@ -5777,7 +5777,7 @@ help_param_none = help_param_title+7
     bne next_channel                                                  ; 9816: d0 0a       ..       ; Different drive? Skip
     clc                                                               ; 9818: 18          .        ; Clear carry for addition
     txa                                                               ; 9819: 8a          .        ; Channel index to A
-    adc #&50 ; 'P'                                                    ; 981a: 69 50       iP       ; Channel number + &50 = handle
+    adc #&50                                                          ; 981a: 69 50       iP       ; Channel number + &50 = handle
     tay                                                               ; 981c: a8          .        ; Transfer to Y for OSFIND
     lda #0                                                            ; 981d: a9 00       ..       ; A=0: close file
     jsr osfind_handler                                                ; 981f: 20 3c a0     <.      ; Close this file
@@ -6143,7 +6143,7 @@ tbl_unset_name = copy_default_name_next+1
     bne check_load_addr                                               ; 99f7: d0 13       ..       ; No: an ordinary program
     ldx zp_entry_ptr_lo                                               ; 99f9: a6 b6       ..       ; Entry pointer, for OSFIND
     ldy zp_entry_ptr_hi                                               ; 99fb: a4 b7       ..       ; Get directory entry pointer high
-    lda #&40 ; '@'                                                    ; 99fd: a9 40       .@       ; A=&40: open for input
+    lda #&40                                                          ; 99fd: a9 40       .@       ; A=&40: open for input
     jsr osfind_handler                                                ; 99ff: 20 3c a0     <.      ; Open the file
     sta wksp_exec_handle                                              ; 9a02: 8d 32 c3    .2.      ; Keep the handle for *EXEC's open
     ldx #<(str_boot_exec)                                             ; 9a05: a2 77       .w       ; X,Y = "E.-VFS-$.!BOOT"
@@ -6518,7 +6518,7 @@ tbl_unset_name = copy_default_name_next+1
 ; &9bb2 referenced 1 time by &9bc3
 .check_block_flags_loop
     lda wksp_buf_flag,x                                               ; 9bb2: bd 04 c2    ...      ; Flag byte
-    and #&21 ; '!'                                                    ; 9bb5: 29 21       )!       ; Bits 0 and 5
+    and #&21                                                          ; 9bb5: 29 21       )!       ; Bits 0 and 5
     beq next_block_flags                                              ; 9bb7: f0 06       ..       ; Neither: fine
     bcs bad_checksum_error                                            ; 9bb9: b0 d7       ..       ; A second current block: corrupt
     cmp #1                                                            ; 9bbb: c9 01       ..       ; Must be exactly 1 (sets C)
@@ -6564,7 +6564,7 @@ tbl_unset_name = copy_default_name_next+1
 ;     X: 0
 ; &9bed referenced 2 times by &9bc7, &9bfc
 .calc_channel_checksum
-    ldx #&78 ; 'x'                                                    ; 9bed: a2 78       .x       ; X=&78: 120 bytes, also the seed
+    ldx #&78                                                          ; 9bed: a2 78       .x       ; X=&78: 120 bytes, also the seed
     txa                                                               ; 9bef: 8a          .     
     clc                                                               ; 9bf0: 18          .        ; Clear carry for summation
 ; &9bf1 referenced 1 time by &9bf5
@@ -6774,8 +6774,8 @@ tbl_unset_name = copy_default_name_next+1
 ; wksp_scsi_status.
 .svc5_irq
     lda zp_vfs_flags                                                  ; 9cfd: a5 cd       ..       ; Get ADFS flags
-    and #&21 ; '!'                                                    ; 9cff: 29 21       )!       ; Waiting (bit 0) with the adapter present (bit 5)?
-    cmp #&21 ; '!'                                                    ; 9d01: c9 21       .!       ; Both set?
+    and #&21                                                          ; 9cff: 29 21       )!       ; Waiting (bit 0) with the adapter present (bit 5)?
+    cmp #&21                                                          ; 9d01: c9 21       .!       ; Both set?
     bne svc5_not_ours                                                 ; 9d03: d0 07       ..       ; No: not our interrupt
     jsr scsi_get_status                                               ; 9d05: 20 74 80     t.      ; Read SCSI status
     cmp #&f2                                                          ; 9d08: c9 f2       ..       ; Status phase with the interrupt flag?
@@ -6849,7 +6849,7 @@ tbl_unset_name = copy_default_name_next+1
 .allocate_new_buffer_slot
     tya                                                               ; 9d67: 98          .        ; Transfer mode flag to A
     lsr a                                                             ; 9d68: 4a          J        ; Shift right for direction bit
-    and #&40 ; '@'                                                    ; 9d69: 29 40       )@       ; Isolate bit 6 (read/write)
+    and #&40                                                          ; 9d69: 29 40       )@       ; Isolate bit 6 (read/write)
     ora wksp_buf_flag,x                                               ; 9d6b: 1d 04 c2    ...      ; Merge with channel state
     ror a                                                             ; 9d6e: 6a          j        ; Rotate state bits
     and #&e0                                                          ; 9d6f: 29 e0       ).       ; Keep top 3 bits
@@ -7016,7 +7016,7 @@ tbl_unset_name = copy_default_name_next+1
 ; variable.
 ;
 ; On Entry:
-;     Y: file handle (&30-&39)
+;     Y: file handle (&50-&59)
 ;
 ; On Exit:
 ;     A: channel flags from wksp_ch_flags
@@ -7026,12 +7026,12 @@ tbl_unset_name = copy_default_name_next+1
 .check_set_channel_y
     sty zp_save_y                                                     ; 9e4a: 84 c2       ..       ; Save file handle
     sty wksp_cur_channel                                              ; 9e4c: 8c d5 c2    ...      ; Store as current channel for errors
-    cpy #&5a ; 'Z'                                                    ; 9e4f: c0 5a       .Z       ; Handle >= &3A?
+    cpy #&5a                                                          ; 9e4f: c0 5a       .Z       ; Handle &5A or above?
     bcs channel_error                                                 ; 9e51: b0 e2       ..       ; Yes, invalid handle
     tya                                                               ; 9e53: 98          .        ; Transfer handle to A
     sec                                                               ; 9e54: 38          8        ; Set carry for subtraction
-    sbc #&50 ; 'P'                                                    ; 9e55: e9 50       .P       ; Subtract &30 to get channel index
-    bcc channel_error                                                 ; 9e57: 90 dc       ..       ; Handle < &30? Invalid
+    sbc #&50                                                          ; 9e55: e9 50       .P       ; Subtract &50 to get the channel number
+    bcc channel_error                                                 ; 9e57: 90 dc       ..       ; Below &50: invalid
     sta zp_channel_offset                                             ; 9e59: 85 cf       ..       ; Store channel index offset
     tax                                                               ; 9e5b: aa          .        ; Transfer to X for table lookup
     lda wksp_ch_flags,x                                               ; 9e5c: bd ac c3    ...      ; Read channel flags
@@ -7140,7 +7140,7 @@ tbl_unset_name = copy_default_name_next+1
     lda wksp_ch_start_sec_h,x                                         ; 9eee: bd b6 c3    ...      ; Get channel buffer base page
     adc wksp_ch_ptr_h,x                                               ; 9ef1: 7d 5c c3    }\.      ; Add PTR high
     sta wksp_osgbpb_sector_hi                                         ; 9ef4: 8d 98 c2    ...      ; Store sector address high
-    lda #&40 ; '@'                                                    ; 9ef7: a9 40       .@       ; A=&40: read buffer mode
+    lda #&40                                                          ; 9ef7: a9 40       .@       ; A=&40: read buffer mode
     jsr find_buffer_for_sector                                        ; 9ef9: 20 37 9d     7.      ; Load sector into channel buffer
     ldx zp_channel_offset                                             ; 9efc: a6 cf       ..       ; Get channel index
     ldy wksp_ch_ptr_l,x                                               ; 9efe: bc 7a c3    .z.      ; Get PTR low byte as buffer offset
@@ -7381,7 +7381,7 @@ tbl_unset_name = copy_default_name_next+1
     jsr store_error_sector                                            ; a06a: 20 c3 82     ..      ; Yes: raise "Disc read only"
 ; &a06d referenced 1 time by &a068
 .osfind_open_mode
-    and #&40 ; '@'                                                    ; a06d: 29 40       )@       ; Bit 6: input (or update)
+    and #&40                                                          ; a06d: 29 40       )@       ; Bit 6: input (or update)
     tay                                                               ; a06f: a8          .        ; Y=open mode for the channel
 .store_exec_handle
     ldx #9                                                            ; a070: a2 09       ..       ; X=9: scan channels for empty slot
@@ -7501,7 +7501,7 @@ tbl_unset_name = copy_default_name_next+1
     sta wksp_ch_flags,x                                               ; a159: 9d ac c3    ...      ; Store as channel flags
     txa                                                               ; a15c: 8a          .        ; Transfer channel index to A
     clc                                                               ; a15d: 18          .        ; Clear carry for addition
-    adc #&50 ; 'P'                                                    ; a15e: 69 50       iP       ; Add &30 to get file handle
+    adc #&50                                                          ; a15e: 69 50       iP       ; Add &50 to get the file handle
     pha                                                               ; a160: 48          H        ; Push file handle on stack
     jsr update_channel_flags_for_ptr                                  ; a161: 20 c5 9f     ..      ; Ensure buffer state is consistent
     pla                                                               ; a164: 68          h        ; Restore file handle
@@ -7536,7 +7536,7 @@ tbl_unset_name = copy_default_name_next+1
 .close_single_channel
     txa                                                               ; a187: 8a          .        ; Channel is open: get file handle
     clc                                                               ; a188: 18          .        ; Clear carry for addition
-    adc #&50 ; 'P'                                                    ; a189: 69 50       iP       ; Add &30 to get handle
+    adc #&50                                                          ; a189: 69 50       iP       ; Add &50 to get the handle
     sta zp_text_ptr_hi                                                ; a18b: 85 b5       ..       ; Store handle
     stx zp_channel_offset                                             ; a18d: 86 cf       ..       ; Store channel index
     jsr close_and_update_dir                                          ; a18f: 20 99 a1     ..      ; Close this channel
@@ -7916,7 +7916,7 @@ tbl_unset_name = copy_default_name_next+1
     lda wksp_ch_start_sec_h,x                                         ; a3e2: bd b6 c3    ...      ; Get channel start sector+drive
     adc zp_temp_ptr_3                                                 ; a3e5: 65 cb       e.       ; Add PTR high byte
     sta wksp_osgbpb_sector_hi                                         ; a3e7: 8d 98 c2    ...      ; Store disc operation sector high
-    lda #&40 ; '@'                                                    ; a3ea: a9 40       .@       ; Mode &40: buffer for reading
+    lda #&40                                                          ; a3ea: a9 40       .@       ; Mode &40: buffer for reading
     jsr find_buffer_for_sector                                        ; a3ec: 20 37 9d     7.   
     lda zp_temp_ptr                                                   ; a3ef: a5 c8       ..    
     sta wksp_osgbpb_start                                             ; a3f1: 8d b6 c2    ...   
@@ -8053,7 +8053,7 @@ tbl_unset_name = copy_default_name_next+1
     lda wksp_ch_start_sec_h,x                                         ; a4f2: bd b6 c3    ...      ; Get channel start sector+drive
     adc wksp_new_ptr_hi                                               ; a4f5: 6d 9d c2    m..      ; Add remaining PTR high
     sta wksp_osgbpb_sector_hi                                         ; a4f8: 8d 98 c2    ...      ; Store result sector high
-    lda #&40 ; '@'                                                    ; a4fb: a9 40       .@       ; Mode &40: buffer for reading
+    lda #&40                                                          ; a4fb: a9 40       .@       ; Mode &40: buffer for reading
     jsr find_buffer_for_sector                                        ; a4fd: 20 37 9d     7.   
     stz wksp_osgbpb_start                                             ; a500: 9c b6 c2    ...   
     lda wksp_new_ptr_lo                                               ; a503: ad 9a c2    ...      ; Get bytes remaining in buffer
@@ -8083,7 +8083,7 @@ tbl_unset_name = copy_default_name_next+1
     php                                                               ; a529: 08          .        ; Save the interrupt state
     sei                                                               ; a52a: 78          x        ; Disable interrupts
     jsr claim_tube_retry                                              ; a52b: 20 37 80     7.      ; Claim the Tube
-    lda #&40 ; '@'                                                    ; a52e: a9 40       .@       ; Bit 6: Tube in use
+    lda #&40                                                          ; a52e: a9 40       .@       ; Bit 6: Tube in use
     tsb zp_vfs_flags                                                  ; a530: 04 cd       ..    
     lda #1                                                            ; a532: a9 01       ..       ; Tube reason 1: write to the second processor
     ldx #&b8                                                          ; a534: a2 b8       ..       ; X,Y = &C2B8: transfer address
@@ -8260,7 +8260,7 @@ tbl_unset_name = copy_default_name_next+1
     ldy #9                                                            ; a625: a0 09       ..       ; Y=9: get start index from block
     lda (zp_gspb_ptr_lo),y                                            ; a627: b1 c6       ..       ; Get starting entry index
     sta zp_ctrl_blk_hi                                                ; a629: 85 b1       ..       ; Store as current entry counter
-    cmp #&2f ; '/'                                                    ; a62b: c9 2f       ./       ; Index >= 47? Past max entries
+    cmp #&2f                                                          ; a62b: c9 2f       ./       ; Index >= 47? Past max entries
     bcs release_tube_and_return                                       ; a62d: b0 9a       ..       ; Yes: exit (no more entries)
     tax                                                               ; a62f: aa          .        ; Transfer index to X for loop
     clc                                                               ; a630: 18          .        ; Clear carry for pointer arithmetic
@@ -8332,7 +8332,7 @@ tbl_unset_name = copy_default_name_next+1
     beq gbpb_set_buffer_pointer                                       ; a691: f0 16       ..       ; Yes: I/O processor (&FFFExxxx)
 ; &a693 referenced 1 time by &a68b
 .gbpb_claim_tube
-    lda #&40 ; '@'                                                    ; a693: a9 40       .@       ; Bit 6: Tube in use
+    lda #&40                                                          ; a693: a9 40       .@       ; Bit 6: Tube in use
     tsb zp_vfs_flags                                                  ; a695: 04 cd       ..    
     jsr claim_tube_retry                                              ; a697: 20 37 80     7.      ; Claim Tube for transfer
     lda wksp_osgbpb_func                                              ; a69a: ad b4 c2    ...      ; Get OSGBPB function code
@@ -9086,7 +9086,7 @@ tbl_unset_name = copy_default_name_next+1
 .star_step
     jsr start_arguments                                               ; ad67: 20 ba ac     ..      ; Y=0
     jsr parse_decimal                                                 ; ad6a: 20 9a ad     ..      ; Parse the number
-    cmp #&33 ; '3'                                                    ; ad6d: c9 33       .3       ; 0-50?
+    cmp #&33                                                          ; ad6d: c9 33       .3       ; 0-50?
     bcc step_check_single                                             ; ad6f: 90 04       ..       ; Yes
     cmp #&ce                                                          ; ad71: c9 ce       ..       ; 206-255 (-50 to -1)?
     bcc bad_number_error                                              ; ad73: 90 68       .h       ; No: "Bad number"
@@ -9320,7 +9320,7 @@ tbl_unset_name = copy_default_name_next+1
 ;     A: value
 ; &ae67 referenced 2 times by &ad8a, &ae3c
 .format_three_digits
-    ldx #&64 ; 'd'                                                    ; ae67: a2 64       .d       ; Hundreds
+    ldx #&64                                                          ; ae67: a2 64       .d       ; Hundreds
     jsr divide_a_by_x                                                 ; ae69: 20 8a ae     ..   
     pha                                                               ; ae6c: 48          H        ; Save the remainder
     tya                                                               ; ae6d: 98          .        ; Hundreds digit
@@ -9788,7 +9788,7 @@ tbl_unset_name = copy_default_name_next+1
     sty zp_ptr_screen_index                                           ; b13f: 84 89       ..    
     lda zp_ptr_new_addr + 1                                           ; b141: a5 8d       ..       ; Address in screen memory?
     bmi draw_skip_column                                              ; b143: 30 60       0`       ; &8000 or above: skip the column
-    cmp #&30 ; '0'                                                    ; b145: c9 30       .0       ; Below &3000?
+    cmp #&30                                                          ; b145: c9 30       .0       ; Below &3000?
     bcc draw_below_screen                                             ; b147: 90 50       .P       ; Yes: skip down to the screen
     lda ptr_left + 1                                                  ; b149: ad 13 09    ...      ; Column off the left edge?
     bmi draw_skip_column                                              ; b14c: 30 57       0W       ; Yes: skip it
@@ -9868,7 +9868,7 @@ tbl_unset_name = copy_default_name_next+1
     lda zp_ptr_new_addr                                               ; b1c8: a5 8c       ..    
     pha                                                               ; b1ca: 48          H     
     lda zp_ptr_buffer_index                                           ; b1cb: a5 8a       ..       ; All four columns?
-    cmp #&40 ; '@'                                                    ; b1cd: c9 40       .@    
+    cmp #&40                                                          ; b1cd: c9 40       .@    
     beq draw_done                                                     ; b1cf: f0 03       ..       ; Yes
     jmp draw_column_start                                             ; b1d1: 4c 3d b1    L=.      ; No: next column
 ; &b1d4 referenced 2 times by &b152, &b1cf
@@ -9919,9 +9919,9 @@ tbl_unset_name = copy_default_name_next+1
     clc                                                               ; b205: 18          .        ; plus 3
     adc #3                                                            ; b206: 69 03       i.    
     sta zp_ptr_src + 1                                                ; b208: 85 85       ..    
-    lda #&40 ; '@'                                                    ; b20a: a9 40       .@       ; offset &40
+    lda #&40                                                          ; b20a: a9 40       .@       ; offset &40
     sta zp_ptr_src                                                    ; b20c: 85 84       ..    
-    ldy #&32 ; '2'                                                    ; b20e: a0 32       .2       ; 51 bytes
+    ldy #&32                                                          ; b20e: a0 32       .2       ; 51 bytes
 ; &b210 referenced 1 time by &b21c
 .swap_pointer_block_loop
     ldx ptr_bound_x,y                                                 ; b210: be 00 09    ...      ; Exchange &0900+Y
@@ -9988,7 +9988,7 @@ tbl_unset_name = copy_default_name_next+1
     sty zp_ptr_screen_index                                           ; b25a: 84 89       ..    
     lda zp_ptr_old_addr + 1                                           ; b25c: a5 8f       ..       ; Address in screen memory?
     bmi erase_skip_column                                             ; b25e: 30 65       0e       ; &8000 or above: skip the column
-    cmp #&30 ; '0'                                                    ; b260: c9 30       .0       ; Below &3000?
+    cmp #&30                                                          ; b260: c9 30       .0       ; Below &3000?
     bcc erase_below_screen                                            ; b262: 90 6d       .m       ; Yes: skip down to the screen
     lda ptr_erase_left + 1                                            ; b264: ad 15 09    ...      ; Column off the left edge?
     bmi erase_skip_column                                             ; b267: 30 5c       0\       ; Yes: skip it
@@ -10043,7 +10043,7 @@ tbl_unset_name = copy_default_name_next+1
     lda zp_ptr_old_addr                                               ; b2b9: a5 8e       ..    
     pha                                                               ; b2bb: 48          H     
     ldy zp_ptr_buffer_index                                           ; b2bc: a4 8a       ..       ; All four columns?
-    cpy #&40 ; '@'                                                    ; b2be: c0 40       .@    
+    cpy #&40                                                          ; b2be: c0 40       .@    
     bne erase_column_start                                            ; b2c0: d0 96       ..       ; No: next column
 ; &b2c2 referenced 1 time by &b26b
 .erase_done
@@ -10132,10 +10132,10 @@ tbl_unset_name = copy_default_name_next+1
     inc zp_ptr_buffer_index                                           ; b336: e6 8a       ..       ; Next
     inc zp_ptr_screen_index                                           ; b338: e6 89       ..    
     ldy zp_ptr_screen_index                                           ; b33a: a4 89       ..    
-    cpy #&40 ; '@'                                                    ; b33c: c0 40       .@       ; 64 bytes?
+    cpy #&40                                                          ; b33c: c0 40       .@       ; 64 bytes?
     bne copy_shape_loop                                               ; b33e: d0 e2       ..       ; No: loop
     stz zp_ptr_src                                                    ; b340: 64 84       d.       ; Shifted shape copies
-    lda #&40 ; '@'                                                    ; b342: a9 40       .@    
+    lda #&40                                                          ; b342: a9 40       .@    
     sta zp_ptr_dst                                                    ; b344: 85 86       ..    
     ldx romsel_copy                                                   ; b346: a6 f4       ..       ; from offset 0 to &40 of the first page
     lda rom_wksp_table,x                                              ; b348: bd f0 0d    ...   
@@ -10146,7 +10146,7 @@ tbl_unset_name = copy_default_name_next+1
     sta zp_ptr_fill                                                   ; b352: 85 88       ..    
     jsr shift_shape_copies                                            ; b354: 20 6b b3     k.      ; Make them
     stz zp_ptr_src                                                    ; b357: 64 84       d.       ; Shifted mask copies
-    lda #&40 ; '@'                                                    ; b359: a9 40       .@    
+    lda #&40                                                          ; b359: a9 40       .@    
     sta zp_ptr_dst                                                    ; b35b: 85 86       ..    
     ldx romsel_copy                                                   ; b35d: a6 f4       ..       ; in the second page
     lda rom_wksp_table,x                                              ; b35f: bd f0 0d    ...   
@@ -10214,7 +10214,7 @@ tbl_unset_name = copy_default_name_next+1
     lda zp_ptr_buffer_index                                           ; b3a0: a5 8a       ..       ; Next column
     clc                                                               ; b3a2: 18          .     
     adc #&10                                                          ; b3a3: 69 10       i.    
-    cmp #&40 ; '@'                                                    ; b3a5: c9 40       .@       ; Four columns?
+    cmp #&40                                                          ; b3a5: c9 40       .@       ; Four columns?
     bne shift1_column_loop                                            ; b3a7: d0 dd       ..       ; No
     plp                                                               ; b3a9: 28          (        ; Drop the last bit
     inx                                                               ; b3aa: e8          .        ; Next row
@@ -10227,7 +10227,7 @@ tbl_unset_name = copy_default_name_next+1
     lda zp_ptr_dst                                                    ; b3b3: a5 86       ..    
     sta zp_ptr_src                                                    ; b3b5: 85 84       ..       ; becomes the source
     clc                                                               ; b3b7: 18          .     
-    adc #&40 ; '@'                                                    ; b3b8: 69 40       i@       ; and the next 64 bytes the destination
+    adc #&40                                                          ; b3b8: 69 40       i@       ; and the next 64 bytes the destination
     sta zp_ptr_dst                                                    ; b3ba: 85 86       ..    
     bcc shift_return                                                  ; b3bc: 90 02       ..    
     inc zp_ptr_dst + 1                                                ; b3be: e6 87       ..    
@@ -10280,7 +10280,7 @@ tbl_unset_name = copy_default_name_next+1
     lda zp_ptr_buffer_index                                           ; b3ee: a5 8a       ..       ; Next column
     clc                                                               ; b3f0: 18          .     
     adc #&10                                                          ; b3f1: 69 10       i.    
-    cmp #&40 ; '@'                                                    ; b3f3: c9 40       .@       ; Four columns?
+    cmp #&40                                                          ; b3f3: c9 40       .@       ; Four columns?
     bne rotate_column_loop                                            ; b3f5: d0 ea       ..       ; No
     plp                                                               ; b3f7: 28          (        ; Drop the last bit
     inx                                                               ; b3f8: e8          .        ; Next row
@@ -10328,13 +10328,13 @@ tbl_unset_name = copy_default_name_next+1
 .shift2_store
     sta (zp_ptr_dst),y                                                ; b426: 91 86       ..       ; Store
     lda (zp_ptr_src),y                                                ; b428: b1 84       ..       ; Right pixel
-    and #&55 ; 'U'                                                    ; b42a: 29 55       )U       ; for the next byte
+    and #&55                                                          ; b42a: 29 55       )U       ; for the next byte
     lsr a                                                             ; b42c: 4a          J     
     php                                                               ; b42d: 08          .        ; Carry it
     lda zp_ptr_buffer_index                                           ; b42e: a5 8a       ..       ; Next column
     clc                                                               ; b430: 18          .     
     adc #&10                                                          ; b431: 69 10       i.    
-    cmp #&40 ; '@'                                                    ; b433: c9 40       .@       ; Four columns?
+    cmp #&40                                                          ; b433: c9 40       .@       ; Four columns?
     bne shift2_column_loop                                            ; b435: d0 d9       ..       ; No
     plp                                                               ; b437: 28          (        ; Drop it
     inx                                                               ; b438: e8          .        ; Next row
@@ -10343,7 +10343,7 @@ tbl_unset_name = copy_default_name_next+1
     jmp shift_next_copy                                               ; b43d: 4c af b3    L..      ; Next copy
 ; &b440 referenced 2 times by &b3fe, &b404
 .copy_shape_unshifted
-    ldy #&3f ; '?'                                                    ; b440: a0 3f       .?       ; 64 bytes
+    ldy #&3f                                                          ; b440: a0 3f       .?       ; 64 bytes
 ; &b442 referenced 1 time by &b447
 .copy_shape_unshifted_loop
     lda (zp_ptr_src),y                                                ; b442: b1 84       ..       ; Copy unchanged
@@ -10384,7 +10384,7 @@ tbl_unset_name = copy_default_name_next+1
     beq screen_addr_row                                               ; b469: f0 10       ..       ; No
     txa                                                               ; b46b: 8a          .        ; Rows 32 and 33
     clc                                                               ; b46c: 18          .     
-    adc #&20 ; ' '                                                    ; b46d: 69 20       i     
+    adc #&20                                                          ; b46d: 69 20       i     
     tax                                                               ; b46f: aa          .     
     lda ptr_top                                                       ; b470: ad 16 09    ...      ; Count pixel rows from the other end
     eor #7                                                            ; b473: 49 07       I.    
@@ -10454,15 +10454,15 @@ tbl_unset_name = copy_default_name_next+1
     adc #3                                                            ; b4d8: 69 03       i.    
     sta zp_cmd_handler + 1                                            ; b4da: 85 ab       ..    
     stz zp_cmd_handler                                                ; b4dc: 64 aa       d.       ; (zp_cmd_handler) = private block
-    ldy #&5b ; '['                                                    ; b4de: a0 5b       .[       ; Private copy of ext_vector_table_ptr
+    ldy #&5b                                                          ; b4de: a0 5b       .[       ; Private copy of ext_vector_table_ptr
     lda (zp_cmd_handler),y                                            ; b4e0: b1 aa       ..    
     clc                                                               ; b4e2: 18          .        ; plus &4E: IND3V's entry
-    adc #&4e ; 'N'                                                    ; b4e3: 69 4e       iN    
+    adc #&4e                                                          ; b4e3: 69 4e       iN    
     sta zp_tmp_ptr                                                    ; b4e5: 85 a8       ..    
     iny                                                               ; b4e7: c8          .     
     lda (zp_cmd_handler),y                                            ; b4e8: b1 aa       ..    
     sta zp_tmp_ptr + 1                                                ; b4ea: 85 a9       ..    
-    lda #&5d ; ']'                                                    ; b4ec: a9 5d       .]       ; Private copy of saved_bytev_ext
+    lda #&5d                                                          ; b4ec: a9 5d       .]       ; Private copy of saved_bytev_ext
     sta zp_cmd_handler                                                ; b4ee: 85 aa       ..    
     ldy #2                                                            ; b4f0: a0 02       ..       ; Three bytes
 ; &b4f2 referenced 1 time by &b4f7
@@ -10538,9 +10538,9 @@ tbl_unset_name = copy_default_name_next+1
     and user_via_ifr                                                  ; b553: 2d 6d fe    -m.      ; that are active
     and #&18                                                          ; b556: 29 18       ).       ; CB1 or CB2?
     bne irq_pointer_moved                                             ; b558: d0 0d       ..       ; Yes: the pointer has moved
-    lda #&b5                                                          ; b55a: a9 b5       ..       ; Push a return address
+    lda #>(&b566)                                                     ; b55a: a9 b5       ..       ; Push a return address
     pha                                                               ; b55c: 48          H     
-    lda #&66 ; 'f'                                                    ; b55d: a9 66       .f       ; to the RTS at &B566
+    lda #<(&b566)                                                     ; b55d: a9 66       .f       ; to the RTS at &B566
     pha                                                               ; b55f: 48          H     
     php                                                               ; b560: 08          .        ; and flags, for RTI
     lda zp_irq_a_save                                                 ; b561: a5 fc       ..       ; A as on entry
@@ -10563,7 +10563,7 @@ tbl_unset_name = copy_default_name_next+1
     clc                                                               ; b57a: 18          .        ; plus 3
     adc #3                                                            ; b57b: 69 03       i.    
     sta zp_ptr_src + 1                                                ; b57d: 85 85       ..    
-    lda #&44 ; 'D'                                                    ; b57f: a9 44       .D       ; offset &44
+    lda #&44                                                          ; b57f: a9 44       .D       ; offset &44
     sta zp_ptr_src                                                    ; b581: 85 84       ..    
     jsr swap_pointer_position                                         ; b583: 20 d4 b6     ..      ; Swap in the position
     ply                                                               ; b586: 7a          z        ; Interrupt bits
@@ -10840,7 +10840,7 @@ tbl_unset_name = copy_default_name_next+1
     clc                                                               ; b6ea: 18          .        ; plus 3
     adc #3                                                            ; b6eb: 69 03       i.    
     sta zp_swap_ptr + 1                                               ; b6ed: 85 ad       ..    
-    lda #&73 ; 's'                                                    ; b6ef: a9 73       .s       ; offset &73
+    lda #&73                                                          ; b6ef: a9 73       .s       ; offset &73
     sta zp_swap_ptr                                                   ; b6f1: 85 ac       ..    
     ldy #7                                                            ; b6f3: a0 07       ..       ; 8 bytes
 ; &b6f5 referenced 1 time by &b701
