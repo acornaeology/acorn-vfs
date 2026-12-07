@@ -98,17 +98,17 @@ zp_tmp_ptr                   = &a8  ; Transient pointer for * commands and servi
 ; &a8 referenced 53 times by &8fe4, &903a, &90b9, &9381, &938a, &93a2, &93c2, &93c9, &93cc, &93d3, &93d6, &93dd, &9410, &9415, &941a, &a704, &a70e, &a717, &a724, &a72d, &a754, &a769, &a76b, &a76f, &abca, &ac24, &ac59, &ac72, &ac7d, &ac88, &accb, &ace1, &ada2, &ae59, &aea5, &aee5, &aefb, &af05, &af72, &afe0, &b4e5, &b4f4, &b71a, &b764, &b80a, &b810, &b819, &b826, &b82f, &b852, &b86f, &b871, &b875; also used as index base 2 times by &b4cc, &b4fc
 l00a9                        = &a9
 ; &a9 referenced 6 times by &9386, &93a4, &a70a, &ac28, &b4ea, &b80c
-l00aa                        = &aa
+zp_cmd_handler               = &aa  ; Handler address for a pointer *command (called with JMP (&AA)); also the offset of the command name while matching it.
 ; &aa referenced 12 times by &a722, &a738, &a779, &a799, &b4dc, &b4e0, &b4e8, &b4ee, &b4f2, &b824, &b83a, &b87f
 l00ab                        = &ab
 ; &ab referenced 3 times by &a774, &b4da, &b87a
-l00ac                        = &ac
+zp_swap_ptr                  = &ac  ; Pointer into VFS private workspace used when exchanging the video state bytes.
 ; &ac referenced 3 times by &b6f1, &b6f8, &b6fe
 l00ad                        = &ad
 ; &ad referenced 1 time by &b6ed
-l00ae                        = &ae
+zp_number_terminator         = &ae  ; Character that ends the decimal number being parsed.
 ; &ae referenced 2 times by &ad9c, &ada4
-l00af                        = &af
+zp_number_value              = &af  ; Value of the decimal number being parsed.
 ; &af referenced 11 times by &904d, &9054, &ada0, &adb2, &adba, &adc1, &adc4, &adc8, &add1, &b783, &b798
 zp_ctrl_blk_lo               = &b0  ; Pointer to the current OSWORD &72 disc-access control block, low byte.
 ; &b0 referenced 20 times by &802b, &80aa, &80b0, &80b4, &80bd, &80c2, &80c7, &80ce, &80d8, &80de, &80ee, &80ff, &817f, &893c, &9df1, &9df3, &9e17, &a621, &a65d, &a663
@@ -228,7 +228,7 @@ l0906                        = &0906
 ; &0906 referenced 10 times by &afc1, &b04d, &b076, &b0b8, &b100, &b5dc, &b5e7, &b5f1, &b5f9, &b5ff
 l0907                        = &0907
 ; &0907 referenced 9 times by &afc6, &b05d, &b07c, &b0ac, &b106, &b5d7, &b5ec, &b5f4, &b604
-l0908                        = &0908
+ptr_screen_mode              = &0908  ; Screen mode (0-7) when the current pointer *command was issued.
 ; &0908 referenced 6 times by &a789, &b0d3, &b182, &b288, &b2f7, &b36b
 l0909                        = &0909
 ; &0909 referenced 6 times by &af91, &b00b, &b01e, &b022, &b027, &b644
@@ -272,15 +272,15 @@ l091f                        = &091f
 ; &091f referenced 1 time by &93d8
 irq1v_in_use                 = &0923  ; Nonzero if IRQ1V had already been changed by another program at reset, so VFS could not claim it.
 ; &0923 referenced 4 times by &9378, &9396, &93df, &af89
-l0924                        = &0924
+ptr_saved_8e                 = &0924  ; The pointer driver's own values of zero page &8E and &8F while the user's are in place.
 ; &0924 referenced 2 times by &b1e5, &b235
 l0925                        = &0925
 ; &0925 referenced 2 times by &b1ea, &b23a
-l0926                        = &0926
+ptr_saved_user_zp            = &0926  ; The user's zero page &84-&90 while the pointer driver is using it.
 ; &0926 used as index base 2 times by &b1ef, &b22f
 l0932                        = &0932
 ; &0932 referenced 4 times by &b02d, &b03e, &b068, &b1dc
-l0933                        = &0933
+video_state                  = &0933  ; Video command state, exchanged with a copy in VFS private workspace by swap_video_state.
 ; &0933 used as index base 2 times by &b6f5, &b6fa
 l0937                        = &0937
 ; &0937 referenced 2 times by &aeae, &aec8
@@ -4226,7 +4226,7 @@ l8f82 = str_boot_exec+11
 ;     Y: service argument
 ; &8fac referenced 1 time by &8003
 .service_handler
-    jsr sub_ca6f1                                                     ; 8fac: 20 f1 a6     ..      ; Polling and pointer commands first
+    jsr service_pointer_hooks                                         ; 8fac: 20 f1 a6     ..      ; Polling and pointer commands first
     bit rom_wksp_table,x                                              ; 8faf: 3c f0 0d    <..      ; N=bit 7, V=bit 6 of our workspace byte
     bpl check_wksp_bits_clear                                         ; 8fb2: 10 03       ..       ; Bit 7 clear: check bit 6
     bvs dispatch_service                                              ; 8fb4: 70 03       p.       ; Both set: handle the call
@@ -4363,10 +4363,10 @@ l8f82 = str_boot_exec+11
 .compare_config_char
     lda (os_text_ptr),y                                               ; 9049: b1 f2       ..       ; Text character
     and #&df                                                          ; 904b: 29 df       ).       ; Force upper case
-    sta l00af                                                         ; 904d: 85 af       ..       ; Hold it
+    sta zp_number_value                                               ; 904d: 85 af       ..       ; Hold it
     lda str_config_keywords,x                                         ; 904f: bd 8f 90    ...      ; Keyword character
     and #&df                                                          ; 9052: 29 df       ).       ; Force upper case
-    cmp l00af                                                         ; 9054: c5 af       ..       ; Same?
+    cmp zp_number_value                                               ; 9054: c5 af       ..       ; Same?
     bne return_22                                                     ; 9056: d0 11       ..       ; No: Z clear, no match
     iny                                                               ; 9058: c8          .        ; Next text character
     inx                                                               ; 9059: e8          .        ; Next keyword character
@@ -4649,14 +4649,14 @@ l8f82 = str_boot_exec+11
     jsr jmp_indirect_fscv                                             ; 91a2: 20 26 8f     &.      ; that a new one is taking over
     php                                                               ; 91a5: 08          .        ; Save the interrupt state
     sei                                                               ; 91a6: 78          x        ; Disable interrupts
-    jsr sub_cb6e5                                                     ; 91a7: 20 e5 b6     ..   
+    jsr swap_video_state                                              ; 91a7: 20 e5 b6     ..   
     lda l0291                                                         ; 91aa: ad 91 02    ...      ; Interlace off?
     beq select_fs_interlace_ok                                        ; 91ad: f0 03       ..       ; No: on, as needed
-    jmp cabf7                                                         ; 91af: 4c f7 ab    L..      ; Yes: raise "Turn interlace on"
+    jmp interlace_error                                               ; 91af: 4c f7 ab    L..      ; Yes: raise "Turn interlace on"
 ; &91b2 referenced 1 time by &91ad
 .select_fs_interlace_ok
     sta l093a                                                         ; 91b2: 8d 3a 09    .:.      ; A=0
-    jsr sub_cb6e5                                                     ; 91b5: 20 e5 b6     ..   
+    jsr swap_video_state                                              ; 91b5: 20 e5 b6     ..   
     plp                                                               ; 91b8: 28          (        ; Restore the interrupt state
     stz wksp_saved_drive                                              ; 91b9: 9c 2f c2    ./.      ; Drive not saved
     stz wksp_saved_acccon                                             ; 91bc: 9c d7 c2    ...      ; ACCCON not saved
@@ -4733,7 +4733,7 @@ l8f82 = str_boot_exec+11
     plp                                                               ; 9240: 28          (        ; Restore C
     bcs check_skip_dir_read                                           ; 9241: b0 05       ..       ; Selection: skip
     lda #&1b                                                          ; 9243: a9 1b       ..       ; SCSI command &1B: Start Unit
-    jsr sub_cab93                                                     ; 9245: 20 93 ab     ..      ; Start the player
+    jsr scsi_command_xy_or_error                                      ; 9245: 20 93 ab     ..      ; Start the player
 ; &9248 referenced 1 time by &9241
 .check_skip_dir_read
     pla                                                               ; 9248: 68          h        ; Key code (0, &10 or &56)
@@ -4981,7 +4981,7 @@ l8f82 = str_boot_exec+11
     stz l0d92                                                         ; 936b: 9c 92 0d    ...   
     lda #&ff                                                          ; 936e: a9 ff       ..    
     sta l0d94                                                         ; 9370: 8d 94 0d    ...   
-    jsr sub_cb228                                                     ; 9373: 20 28 b2     (.      ; Reset the pointer driver
+    jsr pointer_enter                                                 ; 9373: 20 28 b2     (.      ; Reset the pointer driver
     lda #osbyte_increment_polling_semaphore                           ; 9376: a9 16       ..       ; OSBYTE &16: increment the polling semaphore
     sta irq1v_in_use                                                  ; 9378: 8d 23 09    .#.      ; Nonzero: assume IRQ1V is taken
     jsr osbyte                                                        ; 937b: 20 f4 ff     ..      ; Enable service &15 polling calls  Electron and Master: Increment polling semaphore
@@ -5057,7 +5057,7 @@ l8f82 = str_boot_exec+11
     iny                                                               ; 9417: c8          .     
     lda romsel_copy                                                   ; 9418: a5 f4       ..       ; Our ROM number
     sta (zp_tmp_ptr),y                                                ; 941a: 91 a8       ..    
-    jsr sub_cb1e3                                                     ; 941c: 20 e3 b1     ..      ; Initialise the pointer
+    jsr pointer_leave                                                 ; 941c: 20 e3 b1     ..      ; Initialise the pointer
     plp                                                               ; 941f: 28          (        ; Restore the interrupt state
 ; &9420 referenced 1 time by &93e2
 .c9420
@@ -5164,7 +5164,7 @@ l8f82 = str_boot_exec+11
     ldx #0                                                            ; 947f: a2 00       ..       ; X,Y = &CE00: F-code buffer
     ldy #>(fcode_buffer)                                              ; 9481: a0 ce       ..    
     lda #&c8                                                          ; 9483: a9 c8       ..       ; SCSI command &C8: read F-code reply
-    jsr sub_cab93                                                     ; 9485: 20 93 ab     ..      ; Read it, raising any error
+    jsr scsi_command_xy_or_error                                      ; 9485: 20 93 ab     ..      ; Read it, raising any error
     ldy #&0f                                                          ; 9488: a0 0f       ..       ; Y=&0F: 16 bytes
 ; &948a referenced 1 time by &9490
 .copy_fcode_reply_loop
@@ -5337,7 +5337,7 @@ l8f82 = str_boot_exec+11
     beq help_skip_spaces                                              ; 9572: f0 fb       ..       ; Until the next word
 ; &9574 referenced 1 time by &952f
 .help_check_word
-    jsr sub_ca7db                                                     ; 9574: 20 db a7     ..      ; Video and pointer topics first
+    jsr help_check_other_topics                                       ; 9574: 20 db a7     ..      ; Video and pointer topics first
 .help_match_vfs
     ldx #2                                                            ; 9577: a2 02       ..       ; X=2: "vfs", stored backwards
 ; &9579 referenced 1 time by &9588
@@ -8478,126 +8478,144 @@ tbl_unset_name = c9846+1
     bne copy_byte_loop                                                ; a6eb: d0 d5       ..       ; No: continue copying
     plp                                                               ; a6ed: 28          (        ; Restore flags
     jmp release_tube                                                  ; a6ee: 4c 3f 80    L?.      ; Release Tube and return
+; ***************************************************************************************
+; Pointer and video service calls
+;
+; Handle the service calls that the pointing device needs whatever the current filing
+; system. Service &15 (the 100 Hz poll) goes to pointer_poll_tick.
+;
+; Service 4 (unrecognised *command) is matched against tbl_pointer_commands, allowing an
+; optional "LV" prefix and abbreviation with '.'. A match calls the handler with the
+; pointer driver's state swapped in, the current screen mode in ptr_screen_mode and
+; interrupts disabled, then claims the call. Other calls are returned unchanged.
+;
+; To step past the command name the code adds Y to zp_tmp_ptr, but on a carry it
+; increments the low byte again instead of the high byte, so a command whose arguments
+; start in the next page is misread.
 ; &a6f1 referenced 1 time by &8fac
-.sub_ca6f1
-    cmp #&15                                                          ; a6f1: c9 15       ..    
-    bne ca6f8                                                         ; a6f3: d0 03       ..    
-    jmp cb61b                                                         ; a6f5: 4c 1b b6    L..   
+.service_pointer_hooks
+    cmp #&15                                                          ; a6f1: c9 15       ..       ; Service &15: 100 Hz poll?
+    bne pointer_check_service_4                                       ; a6f3: d0 03       ..       ; No
+    jmp cb61b                                                         ; a6f5: 4c 1b b6    L..      ; Yes: update the pointer
 ; &a6f8 referenced 1 time by &a6f3
-.ca6f8
-    cmp #4                                                            ; a6f8: c9 04       ..    
-    bne return_41                                                     ; a6fa: d0 4f       .O    
-    php                                                               ; a6fc: 08          .     
-    pha                                                               ; a6fd: 48          H     
-    phx                                                               ; a6fe: da          .     
-    phy                                                               ; a6ff: 5a          Z     
-    tya                                                               ; a700: 98          .     
+.pointer_check_service_4
+    cmp #4                                                            ; a6f8: c9 04       ..       ; Service 4: unrecognised *command?
+    bne pointer_service_return                                        ; a6fa: d0 4f       .O       ; No: return
+    php                                                               ; a6fc: 08          .        ; Save flags
+    pha                                                               ; a6fd: 48          H        ; and A
+    phx                                                               ; a6fe: da          .        ; and X
+    phy                                                               ; a6ff: 5a          Z        ; and Y
+    tya                                                               ; a700: 98          .        ; zp_tmp_ptr = os_text_ptr + Y
     clc                                                               ; a701: 18          .     
     adc os_text_ptr                                                   ; a702: 65 f2       e.    
     sta zp_tmp_ptr                                                    ; a704: 85 a8       ..    
     lda l00f3                                                         ; a706: a5 f3       ..    
     adc #0                                                            ; a708: 69 00       i.    
     sta l00a9                                                         ; a70a: 85 a9       ..    
-    ldy #0                                                            ; a70c: a0 00       ..    
-    lda (zp_tmp_ptr),y                                                ; a70e: b1 a8       ..    
-    and #&df                                                          ; a710: 29 df       ).    
-    cmp #&4c ; 'L'                                                    ; a712: c9 4c       .L    
-    bne ca720                                                         ; a714: d0 0a       ..    
-    iny                                                               ; a716: c8          .     
+    ldy #0                                                            ; a70c: a0 00       ..       ; Y=0
+    lda (zp_tmp_ptr),y                                                ; a70e: b1 a8       ..       ; First character
+    and #&df                                                          ; a710: 29 df       ).       ; Upper case
+    cmp #&4c ; 'L'                                                    ; a712: c9 4c       .L       ; 'L'?
+    bne pointer_match_commands                                        ; a714: d0 0a       ..       ; No: match from here
+    iny                                                               ; a716: c8          .        ; Second character
     lda (zp_tmp_ptr),y                                                ; a717: b1 a8       ..    
-    and #&df                                                          ; a719: 29 df       ).    
-    cmp #&56 ; 'V'                                                    ; a71b: c9 56       .V    
-    bne ca747                                                         ; a71d: d0 28       .(    
-    iny                                                               ; a71f: c8          .     
+    and #&df                                                          ; a719: 29 df       ).       ; Upper case
+    cmp #&56 ; 'V'                                                    ; a71b: c9 56       .V       ; 'V'?
+    bne pointer_not_ours                                              ; a71d: d0 28       .(       ; No: not ours
+    iny                                                               ; a71f: c8          .        ; Skip the "LV" prefix
 ; &a720 referenced 1 time by &a714
-.ca720
-    ldx #0                                                            ; a720: a2 00       ..    
-    sty l00aa                                                         ; a722: 84 aa       ..    
+.pointer_match_commands
+    ldx #0                                                            ; a720: a2 00       ..       ; X=0: start of the table
+    sty zp_cmd_handler                                                ; a722: 84 aa       ..       ; Remember where the name starts
 ; &a724 referenced 2 times by &a745, &a74e
-.ca724
-    lda (zp_tmp_ptr),y                                                ; a724: b1 a8       ..    
-    and #&df                                                          ; a726: 29 df       ).    
-    cmp tbl_pointer_commands,x                                        ; a728: dd 9c a7    ...   
-    beq ca74c                                                         ; a72b: f0 1f       ..    
-    lda (zp_tmp_ptr),y                                                ; a72d: b1 a8       ..    
-    cmp #&2e ; '.'                                                    ; a72f: c9 2e       ..    
-    beq ca750                                                         ; a731: f0 1d       ..    
-    lda tbl_pointer_commands,x                                        ; a733: bd 9c a7    ...   
-    bmi ca753                                                         ; a736: 30 1b       0.    
-    ldy l00aa                                                         ; a738: a4 aa       ..    
+.pointer_match_char
+    lda (zp_tmp_ptr),y                                                ; a724: b1 a8       ..       ; Command character
+    and #&df                                                          ; a726: 29 df       ).       ; Upper case
+    cmp tbl_pointer_commands,x                                        ; a728: dd 9c a7    ...      ; Matches the table?
+    beq pointer_match_next_char                                       ; a72b: f0 1f       ..       ; Yes: next character
+    lda (zp_tmp_ptr),y                                                ; a72d: b1 a8       ..       ; Command character again
+    cmp #&2e ; '.'                                                    ; a72f: c9 2e       ..       ; '.': abbreviated
+    beq pointer_abbreviated                                           ; a731: f0 1d       ..       ; Yes: accept this entry
+    lda tbl_pointer_commands,x                                        ; a733: bd 9c a7    ...      ; End of this name in the table?
+    bmi pointer_name_ended                                            ; a736: 30 1b       0.       ; Yes: the command name must end here
+    ldy zp_cmd_handler                                                ; a738: a4 aa       ..       ; Back to the start of the command
 ; &a73a referenced 1 time by &a73e
-.loop_ca73a
-    inx                                                               ; a73a: e8          .     
+.pointer_skip_entry_loop
+    inx                                                               ; a73a: e8          .        ; Skip to the end of the name
     lda tbl_pointer_commands,x                                        ; a73b: bd 9c a7    ...   
-    bpl loop_ca73a                                                    ; a73e: 10 fa       ..    
-    inx                                                               ; a740: e8          .     
+    bpl pointer_skip_entry_loop                                       ; a73e: 10 fa       ..    
+    inx                                                               ; a740: e8          .        ; Step over the address
     inx                                                               ; a741: e8          .     
-    lda tbl_pointer_commands,x                                        ; a742: bd 9c a7    ...   
-    bpl ca724                                                         ; a745: 10 dd       ..    
+    lda tbl_pointer_commands,x                                        ; a742: bd 9c a7    ...      ; End of the table?
+    bpl pointer_match_char                                            ; a745: 10 dd       ..       ; No: try this entry
 ; &a747 referenced 2 times by &a71d, &a75c
-.ca747
-    ply                                                               ; a747: 7a          z     
-    plx                                                               ; a748: fa          .     
-    pla                                                               ; a749: 68          h     
-    plp                                                               ; a74a: 28          (     
+.pointer_not_ours
+    ply                                                               ; a747: 7a          z        ; Restore Y
+    plx                                                               ; a748: fa          .        ; X
+    pla                                                               ; a749: 68          h        ; A
+    plp                                                               ; a74a: 28          (        ; and flags
 ; &a74b referenced 1 time by &a6fa
-.return_41
-    rts                                                               ; a74b: 60          `     
+.pointer_service_return
+    rts                                                               ; a74b: 60          `        ; Return, not claimed
 ; &a74c referenced 1 time by &a72b
-.ca74c
-    inx                                                               ; a74c: e8          .     
-    iny                                                               ; a74d: c8          .     
-    bne ca724                                                         ; a74e: d0 d4       ..    
+.pointer_match_next_char
+    inx                                                               ; a74c: e8          .        ; Next table character
+    iny                                                               ; a74d: c8          .        ; Next command character
+    bne pointer_match_char                                            ; a74e: d0 d4       ..       ; Always
 ; &a750 referenced 1 time by &a731
-.ca750
-    iny                                                               ; a750: c8          .     
-    bne ca75e                                                         ; a751: d0 0b       ..    
+.pointer_abbreviated
+    iny                                                               ; a750: c8          .        ; Step over the '.'
+    bne pointer_find_address                                          ; a751: d0 0b       ..       ; Always
 ; &a753 referenced 1 time by &a736
-.ca753
-    dex                                                               ; a753: ca          .     
-    lda (zp_tmp_ptr),y                                                ; a754: b1 a8       ..    
-    cmp #&20 ; ' '                                                    ; a756: c9 20       .     
-    beq ca75e                                                         ; a758: f0 04       ..    
-    cmp #&0d                                                          ; a75a: c9 0d       ..    
-    bne ca747                                                         ; a75c: d0 e9       ..    
+.pointer_name_ended
+    dex                                                               ; a753: ca          .        ; Back to the address byte
+    lda (zp_tmp_ptr),y                                                ; a754: b1 a8       ..       ; Character after the name
+    cmp #&20 ; ' '                                                    ; a756: c9 20       .        ; Space?
+    beq pointer_find_address                                          ; a758: f0 04       ..       ; Yes: matched
+    cmp #&0d                                                          ; a75a: c9 0d       ..       ; CR?
+    bne pointer_not_ours                                              ; a75c: d0 e9       ..       ; No: not this command
 ; &a75e referenced 3 times by &a751, &a758, &a762
-.ca75e
-    inx                                                               ; a75e: e8          .     
+.pointer_find_address
+    inx                                                               ; a75e: e8          .        ; Find the address byte
     lda tbl_pointer_commands,x                                        ; a75f: bd 9c a7    ...   
-    bpl ca75e                                                         ; a762: 10 fa       ..    
-    jsr cae59                                                         ; a764: 20 59 ae     Y.   
-    tya                                                               ; a767: 98          .     
+    bpl pointer_find_address                                          ; a762: 10 fa       ..    
+    jsr skip_separators                                               ; a764: 20 59 ae     Y.      ; Skip spaces and commas
+    tya                                                               ; a767: 98          .        ; Advance zp_tmp_ptr to the arguments
     clc                                                               ; a768: 18          .     
     adc zp_tmp_ptr                                                    ; a769: 65 a8       e.    
     sta zp_tmp_ptr                                                    ; a76b: 85 a8       ..    
-    bcc ca771                                                         ; a76d: 90 02       ..    
-    inc zp_tmp_ptr                                                    ; a76f: e6 a8       ..    
+    bcc pointer_call_handler                                          ; a76d: 90 02       ..    
+    inc zp_tmp_ptr                                                    ; a76f: e6 a8       ..       ; Should be the high byte
 ; &a771 referenced 1 time by &a76d
-.ca771
-    lda tbl_pointer_commands,x                                        ; a771: bd 9c a7    ...   
+.pointer_call_handler
+    lda tbl_pointer_commands,x                                        ; a771: bd 9c a7    ...      ; Handler address high
     sta l00ab                                                         ; a774: 85 ab       ..    
-    lda la79d,x                                                       ; a776: bd 9d a7    ...   
-    sta l00aa                                                         ; a779: 85 aa       ..    
-    lda #osbyte_read_char_at_cursor                                   ; a77b: a9 87       ..    
+    lda tbl_pointer_commands + 1,x                                    ; a776: bd 9d a7    ...      ; and low
+    sta zp_cmd_handler                                                ; a779: 85 aa       ..    
+    lda #osbyte_read_char_at_cursor                                   ; a77b: a9 87       ..       ; Read the screen mode into Y
     jsr osbyte                                                        ; a77d: 20 f4 ff     ..      ; Read character at text cursor position and current screen MODE
     tya                                                               ; a780: 98          .     
-    and #7                                                            ; a781: 29 07       ).    
+    and #7                                                            ; a781: 29 07       ).       ; Modes 0-7
     pha                                                               ; a783: 48          H     
-    sei                                                               ; a784: 78          x     
-    jsr sub_cb228                                                     ; a785: 20 28 b2     (.   
-    pla                                                               ; a788: 68          h     
-    sta l0908                                                         ; a789: 8d 08 09    ...   
-    jsr sub_ca799                                                     ; a78c: 20 99 a7     ..   
-    jsr sub_cb1e3                                                     ; a78f: 20 e3 b1     ..   
-    ply                                                               ; a792: 7a          z     
-    plx                                                               ; a793: fa          .     
-    pla                                                               ; a794: 68          h     
-    lda #0                                                            ; a795: a9 00       ..    
-    plp                                                               ; a797: 28          (     
-    rts                                                               ; a798: 60          `     
+    sei                                                               ; a784: 78          x        ; Disable interrupts
+    jsr pointer_enter                                                 ; a785: 20 28 b2     (.      ; Swap in the pointer driver state
+    pla                                                               ; a788: 68          h        ; Screen mode
+    sta ptr_screen_mode                                               ; a789: 8d 08 09    ...      ; for the handler
+    jsr call_pointer_command                                          ; a78c: 20 99 a7     ..      ; Run the command
+    jsr pointer_leave                                                 ; a78f: 20 e3 b1     ..      ; Swap the driver state out
+    ply                                                               ; a792: 7a          z        ; Restore Y
+    plx                                                               ; a793: fa          .        ; X
+    pla                                                               ; a794: 68          h        ; discard A
+    lda #0                                                            ; a795: a9 00       ..       ; A=0: claimed
+    plp                                                               ; a797: 28          (        ; Restore flags
+    rts                                                               ; a798: 60          `        ; Return
+; ***************************************************************************************
+; Call the pointer command handler
+;
+; JMP (zp_cmd_handler).
 ; &a799 referenced 2 times by &a78c, &b8a0
-.sub_ca799
-    jmp (l00aa)                                                       ; a799: 6c aa 00    l..   
+.call_pointer_command
+    jmp (zp_cmd_handler)                                              ; a799: 6c aa 00    l..      ; Jump to the handler
 ; ***************************************************************************************
 ; Trackerball and mouse command table
 ;
@@ -8610,8 +8628,6 @@ tbl_unset_name = c9846+1
 ; *MOUSE and *TRACKERBALL share one handler: the software detects which device is fitted.
 ; &a79c used as index base 6 times by &a728, &a733, &a73b, &a742, &a75f, &a771
 .tbl_pointer_commands
-; &a79d used as index base 1 time by &a776
-la79d = tbl_pointer_commands+1
     equs "MOUSE"                                                      ; a79c: 4d 4f 55... MOU...   ; "MOUSE"
     equb >(star_trackerball)                                          ; a7a1: af          .        ; star_trackerball, high byte
     equb <(star_trackerball)                                          ; a7a2: 6c          l        ; star_trackerball, low byte
@@ -8628,259 +8644,316 @@ la79d = tbl_pointer_commands+1
     equb >(star_tset)                                                 ; a7c3: b7          .        ; star_tset, high byte
     equb <(star_tset)                                                 ; a7c4: cc          .        ; star_tset, low byte
     equb &ff                                                          ; a7c5: ff          .        ; End of table
-; &a7c6 used as index base 1 time by &a7e7
-.la7c6
-; &a7cb used as index base 1 time by &aa09
-la7cb = la7c6+5
-; &a7d0 used as index base 1 time by &aa1b
-la7d0 = la7c6+10
+; ***************************************************************************************
+; Help topic names
+;
+; "VIDEO", "MOUSE" and "TRACKERBALL", run together. help_check_other_topics compares
+; against them at offsets 0, 5 and 10.
+.str_help_topics
     equs "VIDEOMOUSETRACKERBALL"                                      ; a7c6: 56 49 44... VID...
+; ***************************************************************************************
+; *HELP VIDEO, MOUSE and TRACKERBALL
+;
+; Compare the *HELP word at (os_text_ptr),Y with "VIDEO", then with "MOUSE" and
+; "TRACKERBALL". The word may be abbreviated with '.' and otherwise must be followed by a
+; space or control character. On a match, print the commands for that topic. Y is
+; preserved.
+;
+; On Entry:
+;     Y: offset of the word
+;
+; On Exit:
+;     Y: preserved
 ; &a7db referenced 1 time by &9574
-.sub_ca7db
-    tya                                                               ; a7db: 98          .     
+.help_check_other_topics
+    tya                                                               ; a7db: 98          .        ; Save Y
     pha                                                               ; a7dc: 48          H     
-    ldx #0                                                            ; a7dd: a2 00       ..    
+    ldx #0                                                            ; a7dd: a2 00       ..       ; X=0: "VIDEO"
 ; &a7df referenced 1 time by &a7f3
-.loop_ca7df
-    lda (os_text_ptr),y                                               ; a7df: b1 f2       ..    
-    cmp #&2e ; '.'                                                    ; a7e1: c9 2e       ..    
-    beq ca7fb                                                         ; a7e3: f0 16       ..    
-    and #&df                                                          ; a7e5: 29 df       ).    
-    cmp la7c6,x                                                       ; a7e7: dd c6 a7    ...   
-    beq ca7ef                                                         ; a7ea: f0 03       ..    
+.help_match_video_loop
+    lda (os_text_ptr),y                                               ; a7df: b1 f2       ..       ; Argument character
+    cmp #&2e ; '.'                                                    ; a7e1: c9 2e       ..       ; '.': abbreviated
+    beq help_print_video                                              ; a7e3: f0 16       ..       ; Yes: matched
+    and #&df                                                          ; a7e5: 29 df       ).       ; Upper case
+    cmp str_help_topics,x                                             ; a7e7: dd c6 a7    ...      ; Matches "VIDEO"?
+    beq help_video_next_char                                          ; a7ea: f0 03       ..       ; Yes
 ; &a7ec referenced 1 time by &a7f9
-.loop_ca7ec
-    jmp ca9fc                                                         ; a7ec: 4c fc a9    L..   
+.help_not_video
+    jmp help_match_pointer_topics                                     ; a7ec: 4c fc a9    L..      ; No: try the pointer topics
 ; &a7ef referenced 1 time by &a7ea
-.ca7ef
-    iny                                                               ; a7ef: c8          .     
+.help_video_next_char
+    iny                                                               ; a7ef: c8          .        ; Next characters
     inx                                                               ; a7f0: e8          .     
-    cpx #5                                                            ; a7f1: e0 05       ..    
-    bne loop_ca7df                                                    ; a7f3: d0 ea       ..    
-    lda (os_text_ptr),y                                               ; a7f5: b1 f2       ..    
-    cmp #&21 ; '!'                                                    ; a7f7: c9 21       .!    
-    bcs loop_ca7ec                                                    ; a7f9: b0 f1       ..    
+    cpx #5                                                            ; a7f1: e0 05       ..       ; All five matched?
+    bne help_match_video_loop                                         ; a7f3: d0 ea       ..       ; No
+    lda (os_text_ptr),y                                               ; a7f5: b1 f2       ..       ; Character after the word
+    cmp #&21 ; '!'                                                    ; a7f7: c9 21       .!       ; Printable?
+    bcs help_not_video                                                ; a7f9: b0 f1       ..       ; Yes: a longer word, not VIDEO
 ; &a7fb referenced 1 time by &a7e3
-.ca7fb
-    jsr print_inline_osasci                                           ; a7fb: 20 3d ab     =.   
+.help_print_video
+    jsr print_inline_osasci                                           ; a7fb: 20 3d ab     =.      ; Print the video commands
     equb &0a, "AUDIO <0-3> 0-off, 3-on", &0d, "CHAPTER <digits> Plays chapter(s)", &0d, "EJECT", &0d, "FAST <dir.> Cue or Review", &0d, "FCODE <string>", &0d, "FRAME <no.>", &0d, "PLAY <start>,<end> Plays from start to end", &0d, "(NB *PLAY <RETURN> plays from current frame)", &0d, "RESET", &0d, "SEARCH <no.> As FRAME, but no wait", &0d, "SLOW <speed>,<dir.> Speed from 5 (slow) to 253 (fast)", &0d, "STEP <1/0/255> Stop/step player", &0d, "STILL as FRAME", &0d, "VOCOMPUTER Computer to VDU", &0d, "VODISC LV to VDU", &0d, "VOHIGLIGHT Computer colour highlights LV", &0d, "VOSUPERIMPOSE Computer over LV", &0d, "VOTRANSPARENT LV & computer mixed", &0d, "VP <digit>", &0d, &ea  ; a7fe: 0a 41 55... .AU...
 ; &a9fc referenced 1 time by &a7ec
-.ca9fc
-    ldx #0                                                            ; a9fc: a2 00       ..    
-    pla                                                               ; a9fe: 68          h     
+.help_match_pointer_topics
+    ldx #0                                                            ; a9fc: a2 00       ..       ; X=0: "MOUSE"
+    pla                                                               ; a9fe: 68          h        ; Y = start of the word
     pha                                                               ; a9ff: 48          H     
     tay                                                               ; aa00: a8          .     
 ; &aa01 referenced 1 time by &aa2f
-.loop_caa01
-    lda (os_text_ptr),y                                               ; aa01: b1 f2       ..    
-    cmp #&2e ; '.'                                                    ; aa03: c9 2e       ..    
-    beq caa37                                                         ; aa05: f0 30       .0    
-    and #&df                                                          ; aa07: 29 df       ).    
-    cmp la7cb,x                                                       ; aa09: dd cb a7    ...   
-    beq caa2b                                                         ; aa0c: f0 1d       ..    
-    pla                                                               ; aa0e: 68          h     
+.help_match_mouse_loop
+    lda (os_text_ptr),y                                               ; aa01: b1 f2       ..       ; Argument character
+    cmp #&2e ; '.'                                                    ; aa03: c9 2e       ..       ; '.': abbreviated
+    beq help_print_pointer                                            ; aa05: f0 30       .0       ; Yes: matched
+    and #&df                                                          ; aa07: 29 df       ).       ; Upper case
+    cmp str_help_topics + 5,x                                         ; aa09: dd cb a7    ...      ; Matches "MOUSE"?
+    beq help_mouse_next_char                                          ; aa0c: f0 1d       ..       ; Yes
+    pla                                                               ; aa0e: 68          h        ; Y = start of the word again
     pha                                                               ; aa0f: 48          H     
     tay                                                               ; aa10: a8          .     
-    ldx #0                                                            ; aa11: a2 00       ..    
+    ldx #0                                                            ; aa11: a2 00       ..       ; X=0: "TRACKERBALL"
 ; &aa13 referenced 1 time by &aa27
-.loop_caa13
-    lda (os_text_ptr),y                                               ; aa13: b1 f2       ..    
-    cmp #&2e ; '.'                                                    ; aa15: c9 2e       ..    
-    beq caa37                                                         ; aa17: f0 1e       ..    
-    and #&df                                                          ; aa19: 29 df       ).    
-    cmp la7d0,x                                                       ; aa1b: dd d0 a7    ...   
-    beq caa23                                                         ; aa1e: f0 03       ..    
+.help_match_trackerball_loop
+    lda (os_text_ptr),y                                               ; aa13: b1 f2       ..       ; Argument character
+    cmp #&2e ; '.'                                                    ; aa15: c9 2e       ..       ; '.': abbreviated
+    beq help_print_pointer                                            ; aa17: f0 1e       ..       ; Yes: matched
+    and #&df                                                          ; aa19: 29 df       ).       ; Upper case
+    cmp str_help_topics + 10,x                                        ; aa1b: dd d0 a7    ...      ; Matches "TRACKERBALL"?
+    beq help_trackerball_next_char                                    ; aa1e: f0 03       ..       ; Yes
 ; &aa20 referenced 2 times by &aa35, &ab3a
-.caa20
-    pla                                                               ; aa20: 68          h     
+.help_other_done
+    pla                                                               ; aa20: 68          h        ; Restore Y
     tay                                                               ; aa21: a8          .     
-    rts                                                               ; aa22: 60          `     
+    rts                                                               ; aa22: 60          `        ; Return
 ; &aa23 referenced 1 time by &aa1e
-.caa23
-    iny                                                               ; aa23: c8          .     
+.help_trackerball_next_char
+    iny                                                               ; aa23: c8          .        ; Next characters
     inx                                                               ; aa24: e8          .     
-    cpx #&0b                                                          ; aa25: e0 0b       ..    
-    bne loop_caa13                                                    ; aa27: d0 ea       ..    
-    beq caa31                                                         ; aa29: f0 06       ..    
+    cpx #&0b                                                          ; aa25: e0 0b       ..       ; All eleven matched?
+    bne help_match_trackerball_loop                                   ; aa27: d0 ea       ..       ; No
+    beq help_check_word_end                                           ; aa29: f0 06       ..       ; Yes: check the word ends
 ; &aa2b referenced 1 time by &aa0c
-.caa2b
-    iny                                                               ; aa2b: c8          .     
+.help_mouse_next_char
+    iny                                                               ; aa2b: c8          .        ; Next characters
     inx                                                               ; aa2c: e8          .     
-    cpx #5                                                            ; aa2d: e0 05       ..    
-    bne loop_caa01                                                    ; aa2f: d0 d0       ..    
+    cpx #5                                                            ; aa2d: e0 05       ..       ; All five matched?
+    bne help_match_mouse_loop                                         ; aa2f: d0 d0       ..       ; No
 ; &aa31 referenced 1 time by &aa29
-.caa31
-    lda (os_text_ptr),y                                               ; aa31: b1 f2       ..    
-    cmp #&21 ; '!'                                                    ; aa33: c9 21       .!    
-    bcs caa20                                                         ; aa35: b0 e9       ..    
+.help_check_word_end
+    lda (os_text_ptr),y                                               ; aa31: b1 f2       ..       ; Character after the word
+    cmp #&21 ; '!'                                                    ; aa33: c9 21       .!       ; Printable?
+    bcs help_other_done                                               ; aa35: b0 e9       ..       ; Yes: a longer word
 ; &aa37 referenced 2 times by &aa05, &aa17
-.caa37
-    jsr print_inline_osasci                                           ; aa37: 20 3d ab     =.   
+.help_print_pointer
+    jsr print_inline_osasci                                           ; aa37: 20 3d ab     =.      ; Print the pointer commands
     equb &0a, "MOUSE <1/0>", &0d, "TRACKERBALL as *MOUSE", &0d, "POINTER <0/1/2> to hide/show/hide & halt pointer", &0d, "NB MODEs 0,1 & 2 only", &0d, "TMAX <x>,<y> sets boundaries", &0d, "TSET <x>,<y> sets position", &0d, " ADVAL(5) is X boundary, (6) is Y,", &0d, " ADVAL(7) is X coordinate, (8) is Y,", &0d, " ADVAL(9) is buttons", &0d, &ea  ; aa3a: 0a 4d 4f... .MO...
-    jmp caa20                                                         ; ab3a: 4c 20 aa    L .   
+    jmp help_other_done                                               ; ab3a: 4c 20 aa    L .      ; Restore Y and return
 ; &ab3d referenced 2 times by &a7fb, &aa37
 .print_inline_osasci
-    pla                                                               ; ab3d: 68          h     
+    pla                                                               ; ab3d: 68          h        ; Return address (last byte of the JSR)
     sta zp_entry_ptr_lo                                               ; ab3e: 85 b6       ..    
     pla                                                               ; ab40: 68          h     
     sta zp_entry_ptr_hi                                               ; ab41: 85 b7       ..    
-    ldy #0                                                            ; ab43: a0 00       ..    
-    jsr sub_cab56                                                     ; ab45: 20 56 ab     V.   
+    ldy #0                                                            ; ab43: a0 00       ..       ; Y=0
+    jsr next_inline_byte                                              ; ab45: 20 56 ab     V.      ; Step past it
 ; &ab48 referenced 1 time by &ab50
-.cab48
-    jsr sub_cab56                                                     ; ab48: 20 56 ab     V.   
-    bmi cab53                                                         ; ab4b: 30 06       0.    
-    jsr print_via_osasci                                              ; ab4d: 20 7a 8c     z.   
-    jmp cab48                                                         ; ab50: 4c 48 ab    LH.   
+.print_inline_loop
+    jsr next_inline_byte                                              ; ab48: 20 56 ab     V.      ; Next string byte
+    bmi print_inline_done                                             ; ab4b: 30 06       0.       ; Bit 7 set: end of the string
+    jsr print_via_osasci                                              ; ab4d: 20 7a 8c     z.      ; Print it
+    jmp print_inline_loop                                             ; ab50: 4c 48 ab    LH.      ; Loop
 ; &ab53 referenced 1 time by &ab4b
-.cab53
-    jmp (zp_entry_ptr_lo)                                             ; ab53: 6c b6 00    l..   
+.print_inline_done
+    jmp (zp_entry_ptr_lo)                                             ; ab53: 6c b6 00    l..      ; Continue after the terminator
+; ***************************************************************************************
+; Read the next inline string byte
+;
+; Read the byte at zp_entry_ptr and advance the pointer.
+;
+; On Exit:
+;     A: byte
+;     N: bit 7 of the byte
 ; &ab56 referenced 2 times by &ab45, &ab48
-.sub_cab56
-    lda (zp_entry_ptr_lo),y                                           ; ab56: b1 b6       ..    
-    inc zp_entry_ptr_lo                                               ; ab58: e6 b6       ..    
-    bne cab5e                                                         ; ab5a: d0 02       ..    
+.next_inline_byte
+    lda (zp_entry_ptr_lo),y                                           ; ab56: b1 b6       ..       ; Byte
+    inc zp_entry_ptr_lo                                               ; ab58: e6 b6       ..       ; Advance the pointer
+    bne next_inline_byte_test                                         ; ab5a: d0 02       ..    
     inc zp_entry_ptr_hi                                               ; ab5c: e6 b7       ..    
 ; &ab5e referenced 1 time by &ab5a
-.cab5e
-    cmp #0                                                            ; ab5e: c9 00       ..    
-    rts                                                               ; ab60: 60          `     
+.next_inline_byte_test
+    cmp #0                                                            ; ab5e: c9 00       ..       ; Set N from the byte
+    rts                                                               ; ab60: 60          `        ; Return
 .star_eject
-    jsr read_config_byte                                              ; ab61: 20 76 90     v.   
-    and #1                                                            ; ab64: 29 01       ).    
-    beq cab75                                                         ; ab66: f0 0d       ..    
-    jsr generate_error_no_suffix                                      ; ab68: 20 2d 83     -.   
+    jsr read_config_byte                                              ; ab61: 20 76 90     v.      ; Configuration byte
+    and #1                                                            ; ab64: 29 01       ).       ; Bit 0: NoEject?
+    beq eject_disc                                                    ; ab66: f0 0d       ..       ; No: eject
+    jsr generate_error_no_suffix                                      ; ab68: 20 2d 83     -.      ; Yes: "No eject"
     equb &94                                                          ; ab6b: 94          .     
     equs "No eject", &00                                              ; ab6c: 4e 6f 20... No ...
 ; &ab75 referenced 1 time by &ab66
-.cab75
-    lda #&27                                                          ; ab75: a9 27       .'    
+.eject_disc
+    lda #&27                                                          ; ab75: a9 27       .'       ; F-code ''': eject
+; ***************************************************************************************
+; Send a one-character F-code
+;
+; Put A followed by CR in fcode_buffer and send it to the player.
+;
+; On Entry:
+;     A: F-code character
 ; &ab77 referenced 6 times by &ad7e, &ae24, &ae51, &ae56, &ae9c, &aee2
-.cab77
-    sta fcode_buffer                                                  ; ab77: 8d 00 ce    ...   
-    lda #&0d                                                          ; ab7a: a9 0d       ..    
+.send_fcode_char
+    sta fcode_buffer                                                  ; ab77: 8d 00 ce    ...      ; Store the character
+    lda #&0d                                                          ; ab7a: a9 0d       ..       ; followed by CR
     sta lce01                                                         ; ab7c: 8d 01 ce    ...   
+; ***************************************************************************************
+; Send the F-code in fcode_buffer
+;
+; Send the CR-terminated F-code at fcode_buffer (&CE00) to the player with SCSI command
+; &CA. On failure swap the video state back and raise the error.
 ; &ab7f referenced 8 times by &abf4, &ac46, &acb5, &acdb, &ad8d, &ae13, &ae44, &aede
-.cab7f
-    lda #&ca                                                          ; ab7f: a9 ca       ..    
+.send_fcode_buffer
+    lda #&ca                                                          ; ab7f: a9 ca       ..       ; SCSI &CA: send an F-code
 ; &ab81 referenced 1 time by &ad45
-.cab81
-    ldx #0                                                            ; ab81: a2 00       ..    
+.scsi_command_ce00
+    ldx #0                                                            ; ab81: a2 00       ..       ; Buffer at &CE00
     ldy #&ce                                                          ; ab83: a0 ce       ..    
 ; &ab85 referenced 1 time by &ac4e
-.cab85
-    jsr sub_cab9b                                                     ; ab85: 20 9b ab     ..   
-    beq return_42                                                     ; ab88: f0 08       ..    
-    pha                                                               ; ab8a: 48          H     
-    jsr sub_cb6e5                                                     ; ab8b: 20 e5 b6     ..   
+.scsi_command_or_error
+    jsr scsi_command_block                                            ; ab85: 20 9b ab     ..      ; Run the command
+    beq scsi_command_return                                           ; ab88: f0 08       ..       ; Succeeded: return
+    pha                                                               ; ab8a: 48          H        ; Save the error number
+    jsr swap_video_state                                              ; ab8b: 20 e5 b6     ..      ; Swap the video state back
     pla                                                               ; ab8e: 68          h     
-    jmp generate_error                                                ; ab8f: 4c 70 82    Lp.   
+    jmp generate_error                                                ; ab8f: 4c 70 82    Lp.      ; Raise the error
 ; &ab92 referenced 2 times by &ab88, &ab96
-.return_42
-    rts                                                               ; ab92: 60          `     
+.scsi_command_return
+    rts                                                               ; ab92: 60          `        ; Return
+; ***************************************************************************************
+; Run a simple SCSI command, raising any error
+;
+; As scsi_command_block, raising an error if the command fails.
+;
+; On Entry:
+;     A: SCSI command
+;     X: buffer address low
+;     Y: buffer address high
 ; &ab93 referenced 2 times by &9245, &9485
-.sub_cab93
-    jsr sub_cab9b                                                     ; ab93: 20 9b ab     ..   
-    beq return_42                                                     ; ab96: f0 fa       ..    
-    jmp generate_error                                                ; ab98: 4c 70 82    Lp.   
+.scsi_command_xy_or_error
+    jsr scsi_command_block                                            ; ab93: 20 9b ab     ..      ; Run the command
+    beq scsi_command_return                                           ; ab96: f0 fa       ..       ; Succeeded: return
+    jmp generate_error                                                ; ab98: 4c 70 82    Lp.      ; Raise the error
+; ***************************************************************************************
+; Run a simple SCSI command
+;
+; Build a control block at &C215 for SCSI command A with the buffer at X,Y in the I/O
+; processor, every address and parameter byte zero and a count of 1, then run it with
+; command_exec_xy.
+;
+; On Entry:
+;     A: SCSI command
+;     X: buffer address low
+;     Y: buffer address high
+;
+; On Exit:
+;     A: result, 0 for success
+;     Z: set for success
 ; &ab9b referenced 2 times by &ab85, &ab93
-.sub_cab9b
-    stx wksp_disc_op_mem_addr                                         ; ab9b: 8e 16 c2    ...   
-    sty wksp_disc_op_mem_addr_1                                       ; ab9e: 8c 17 c2    ...   
-    ldx #&ff                                                          ; aba1: a2 ff       ..    
+.scsi_command_block
+    stx wksp_disc_op_mem_addr                                         ; ab9b: 8e 16 c2    ...      ; Buffer address low
+    sty wksp_disc_op_mem_addr_1                                       ; ab9e: 8c 17 c2    ...      ; and high
+    ldx #&ff                                                          ; aba1: a2 ff       ..       ; in the I/O processor
     stx wksp_disc_op_mem_addr_2                                       ; aba3: 8e 18 c2    ...   
     stx wksp_disc_op_mem_addr_3                                       ; aba6: 8e 19 c2    ...   
-    sta wksp_disc_op_command                                          ; aba9: 8d 1a c2    ...   
-    lda #0                                                            ; abac: a9 00       ..    
+    sta wksp_disc_op_command                                          ; aba9: 8d 1a c2    ...      ; SCSI command
+    lda #0                                                            ; abac: a9 00       ..       ; Clear the result byte
     sta wksp_disc_op_result                                           ; abae: 8d 15 c2    ...   
-    ldy #4                                                            ; abb1: a0 04       ..    
+    ldy #4                                                            ; abb1: a0 04       ..       ; Clear the five parameter bytes
 ; &abb3 referenced 1 time by &abb7
-.loop_cabb3
+.scsi_clear_params_loop
     sta wksp_disc_op_sector,y                                         ; abb3: 99 1b c2    ...   
     dey                                                               ; abb6: 88          .     
-    bpl loop_cabb3                                                    ; abb7: 10 fa       ..    
-    inc wksp_disc_op_sector_count                                     ; abb9: ee 1e c2    ...   
-    ldx #&15                                                          ; abbc: a2 15       ..    
+    bpl scsi_clear_params_loop                                        ; abb7: 10 fa       ..    
+    inc wksp_disc_op_sector_count                                     ; abb9: ee 1e c2    ...      ; Count = 1
+    ldx #&15                                                          ; abbc: a2 15       ..       ; Control block at &C215
     ldy #&c2                                                          ; abbe: a0 c2       ..    
-    jmp command_exec_xy                                               ; abc0: 4c a7 80    L..   
+    jmp command_exec_xy                                               ; abc0: 4c a7 80    L..      ; Run the command
 ; &abc3 referenced 1 time by &ac32
-.return_43
-    rts                                                               ; abc3: 60          `     
+.fcode_return
+    rts                                                               ; abc3: 60          `        ; Return
 ; &abc4 referenced 1 time by &abd9
-.loop_cabc4
-    jmp caddd                                                         ; abc4: 4c dd ad    L..   
+.vp_bad_number
+    jmp bad_number_error                                              ; abc4: 4c dd ad    L..      ; "Bad number"
 .star_vp
-    jsr sub_cacba                                                     ; abc7: 20 ba ac     ..   
-    lda (zp_tmp_ptr),y                                                ; abca: b1 a8       ..    
-    cmp #&30 ; '0'                                                    ; abcc: c9 30       .0    
-    bcc cabdd                                                         ; abce: 90 0d       ..    
+    jsr start_arguments                                               ; abc7: 20 ba ac     ..      ; Y=0
+    lda (zp_tmp_ptr),y                                                ; abca: b1 a8       ..       ; Argument
+    cmp #&30 ; '0'                                                    ; abcc: c9 30       .0       ; A digit?
+    bcc send_vp_fcode                                                 ; abce: 90 0d       ..    
     cmp #&3a ; ':'                                                    ; abd0: c9 3a       .:    
-    bcs cabdd                                                         ; abd2: b0 09       ..    
-    jsr sub_cad9a                                                     ; abd4: 20 9a ad     ..   
-    cmp #&0a                                                          ; abd7: c9 0a       ..    
-    bcs loop_cabc4                                                    ; abd9: b0 e9       ..    
-    ora #&30 ; '0'                                                    ; abdb: 09 30       .0    
+    bcs send_vp_fcode                                                 ; abd2: b0 09       ..    
+    jsr parse_decimal                                                 ; abd4: 20 9a ad     ..      ; Yes: parse the number
+    cmp #&0a                                                          ; abd7: c9 0a       ..       ; Over 9?
+    bcs vp_bad_number                                                 ; abd9: b0 e9       ..       ; Yes: "Bad number"
+    ora #&30 ; '0'                                                    ; abdb: 09 30       .0       ; Make it a digit
 ; &abdd referenced 7 times by &abce, &abd2, &ac12, &ac16, &ac1a, &ac1e, &ac22
-.cabdd
-    ldx l0291                                                         ; abdd: ae 91 02    ...   
-    bne cabf7                                                         ; abe0: d0 15       ..    
-    sta lce02                                                         ; abe2: 8d 02 ce    ...   
-    lda #&56 ; 'V'                                                    ; abe5: a9 56       .V    
+.send_vp_fcode
+    ldx l0291                                                         ; abdd: ae 91 02    ...      ; Interlace off (*TV ,1)?
+    bne interlace_error                                               ; abe0: d0 15       ..       ; Yes: refuse
+    sta lce02                                                         ; abe2: 8d 02 ce    ...      ; Mode digit
+    lda #&56 ; 'V'                                                    ; abe5: a9 56       .V       ; "VP"
     sta fcode_buffer                                                  ; abe7: 8d 00 ce    ...   
     lda #&50 ; 'P'                                                    ; abea: a9 50       .P    
     sta lce01                                                         ; abec: 8d 01 ce    ...   
-    lda #&0d                                                          ; abef: a9 0d       ..    
+    lda #&0d                                                          ; abef: a9 0d       ..       ; CR
     sta lce03                                                         ; abf1: 8d 03 ce    ...   
-    jmp cab7f                                                         ; abf4: 4c 7f ab    L..   
+    jmp send_fcode_buffer                                             ; abf4: 4c 7f ab    L..      ; Send it
 ; &abf7 referenced 2 times by &91af, &abe0
-.cabf7
-    jsr sub_cb6e5                                                     ; abf7: 20 e5 b6     ..   
-    jsr reload_fsm_and_dir_then_brk                                   ; abfa: 20 26 83     &.   
+.interlace_error
+    jsr swap_video_state                                              ; abf7: 20 e5 b6     ..      ; Swap the video state back
+    jsr reload_fsm_and_dir_then_brk                                   ; abfa: 20 26 83     &.      ; "Turn interlace on"
     equb &ad                                                          ; abfd: ad          .     
     equs "Turn interlace on", &00                                     ; abfe: 54 75 72... Tur...
 .star_vodisc
-    lda #&31 ; '1'                                                    ; ac10: a9 31       .1    
-    bne cabdd                                                         ; ac12: d0 c9       ..    
+    lda #&31 ; '1'                                                    ; ac10: a9 31       .1       ; VP1: disc video only
+    bne send_vp_fcode                                                 ; ac12: d0 c9       ..    
 .star_vocomputer
-    lda #&32 ; '2'                                                    ; ac14: a9 32       .2    
-    bne cabdd                                                         ; ac16: d0 c5       ..    
+    lda #&32 ; '2'                                                    ; ac14: a9 32       .2       ; VP2: computer only
+    bne send_vp_fcode                                                 ; ac16: d0 c5       ..    
 .star_vosuperimpose
-    lda #&33 ; '3'                                                    ; ac18: a9 33       .3    
-    bne cabdd                                                         ; ac1a: d0 c1       ..    
+    lda #&33 ; '3'                                                    ; ac18: a9 33       .3       ; VP3: superimpose
+    bne send_vp_fcode                                                 ; ac1a: d0 c1       ..    
 .star_votransparent
-    lda #&34 ; '4'                                                    ; ac1c: a9 34       .4    
-    bne cabdd                                                         ; ac1e: d0 bd       ..    
+    lda #&34 ; '4'                                                    ; ac1c: a9 34       .4       ; VP4: transparent
+    bne send_vp_fcode                                                 ; ac1e: d0 bd       ..    
 .star_vohighlight
-    lda #&35 ; '5'                                                    ; ac20: a9 35       .5    
-    bne cabdd                                                         ; ac22: d0 b9       ..    
+    lda #&35 ; '5'                                                    ; ac20: a9 35       .5       ; VP5: highlight
+    bne send_vp_fcode                                                 ; ac22: d0 b9       ..    
 .star_fcode
-    ldx zp_tmp_ptr                                                    ; ac24: a6 a8       ..    
+    ldx zp_tmp_ptr                                                    ; ac24: a6 a8       ..       ; Point os_text_ptr at the arguments
     stx os_text_ptr                                                   ; ac26: 86 f2       ..    
     ldy l00a9                                                         ; ac28: a4 a9       ..    
     sty l00f3                                                         ; ac2a: 84 f3       ..    
-    ldy #0                                                            ; ac2c: a0 00       ..    
-    sec                                                               ; ac2e: 38          8     
-    jsr gsinit                                                        ; ac2f: 20 c2 ff     ..   
-    beq return_43                                                     ; ac32: f0 8f       ..    
-    ldx #0                                                            ; ac34: a2 00       ..    
+    ldy #0                                                            ; ac2c: a0 00       ..       ; Y=0
+    sec                                                               ; ac2e: 38          8        ; Spaces end the string? (C set: no)
+    jsr gsinit                                                        ; ac2f: 20 c2 ff     ..      ; Start reading the string
+    beq fcode_return                                                  ; ac32: f0 8f       ..       ; Empty: nothing to send
+    ldx #0                                                            ; ac34: a2 00       ..       ; X=0
 ; &ac36 referenced 1 time by &ac3f
-.loop_cac36
-    jsr gsread                                                        ; ac36: 20 c5 ff     ..   
-    bcs cac41                                                         ; ac39: b0 06       ..    
-    sta fcode_buffer,x                                                ; ac3b: 9d 00 ce    ...   
-    inx                                                               ; ac3e: e8          .     
-    bne loop_cac36                                                    ; ac3f: d0 f5       ..    
+.fcode_read_loop
+    jsr gsread                                                        ; ac36: 20 c5 ff     ..      ; Next character
+    bcs fcode_terminate                                               ; ac39: b0 06       ..       ; End of the string
+    sta fcode_buffer,x                                                ; ac3b: 9d 00 ce    ...      ; Store it
+    inx                                                               ; ac3e: e8          .        ; Next
+    bne fcode_read_loop                                               ; ac3f: d0 f5       ..       ; Until 256 characters
 ; &ac41 referenced 1 time by &ac39
-.cac41
-    lda #&0d                                                          ; ac41: a9 0d       ..    
+.fcode_terminate
+    lda #&0d                                                          ; ac41: a9 0d       ..       ; Terminate with CR
     sta fcode_buffer,x                                                ; ac43: 9d 00 ce    ...   
-    jmp cab7f                                                         ; ac46: 4c 7f ab    L..   
+    jmp send_fcode_buffer                                             ; ac46: 4c 7f ab    L..      ; Send it
 .star_reset
-    jsr cad27                                                         ; ac49: 20 27 ad     '.   
-    lda #&1b                                                          ; ac4c: a9 1b       ..    
-    jmp cab85                                                         ; ac4e: 4c 85 ab    L..   
+    jsr cad27                                                         ; ac49: 20 27 ad     '.      ; Clear the timeout and pending search
+    lda #&1b                                                          ; ac4c: a9 1b       ..       ; SCSI &1B: start unit
+    jmp scsi_command_or_error                                         ; ac4e: 4c 85 ab    L..      ; Run it
 .star_chapter
-    jsr sub_cacba                                                     ; ac51: 20 ba ac     ..   
+    jsr start_arguments                                               ; ac51: 20 ba ac     ..   
     lda #&51 ; 'Q'                                                    ; ac54: a9 51       .Q    
     sta fcode_buffer                                                  ; ac56: 8d 00 ce    ...   
 ; &ac59 referenced 1 time by &ac6b
@@ -8899,7 +8972,7 @@ la7d0 = la7c6+10
 .cac6d
     tya                                                               ; ac6d: 98          .     
     tax                                                               ; ac6e: aa          .     
-    jsr cae59                                                         ; ac6f: 20 59 ae     Y.   
+    jsr skip_separators                                               ; ac6f: 20 59 ae     Y.   
     lda (zp_tmp_ptr),y                                                ; ac72: b1 a8       ..    
     cmp #&0d                                                          ; ac74: c9 0d       ..    
     bne cac7c                                                         ; ac76: d0 04       ..    
@@ -8926,7 +8999,7 @@ la7d0 = la7c6+10
     beq cacad                                                         ; ac96: f0 15       ..    
 ; &ac98 referenced 1 time by &ac85
 .cac98
-    jsr sub_cb6e5                                                     ; ac98: 20 e5 b6     ..   
+    jsr swap_video_state                                              ; ac98: 20 e5 b6     ..   
     jsr reload_fsm_and_dir_then_brk                                   ; ac9b: 20 26 83     &.   
     equb &ff                                                          ; ac9e: ff          .     
     equs "Bad parameter", &00                                         ; ac9f: 42 61 64... Bad...
@@ -8935,12 +9008,19 @@ la7d0 = la7c6+10
     sta lce01,x                                                       ; acad: 9d 01 ce    ...   
     lda #&0d                                                          ; acb0: a9 0d       ..    
     sta lce02,x                                                       ; acb2: 9d 02 ce    ...   
-    jsr cab7f                                                         ; acb5: 20 7f ab     ..   
+    jsr send_fcode_buffer                                             ; acb5: 20 7f ab     ..   
     bra cacff                                                         ; acb8: 80 45       .E    
+; ***************************************************************************************
+; Start reading command arguments
+;
+; Set Y=0, the offset of the arguments from zp_tmp_ptr.
+;
+; On Exit:
+;     Y: 0
 ; &acba referenced 15 times by &abc7, &ac51, &acc8, &acde, &ad67, &adef, &ae16, &ae27, &aea2, &aeb4, &aed3, &af6c, &afda, &b79b, &b7cc
-.sub_cacba
-    ldy #0                                                            ; acba: a0 00       ..    
-    rts                                                               ; acbc: 60          `     
+.start_arguments
+    ldy #0                                                            ; acba: a0 00       ..       ; Y=0
+    rts                                                               ; acbc: 60          `        ; Return
 ; &acbd referenced 1 time by &acd8
 .sub_cacbd
     lda #&f0                                                          ; acbd: a9 f0       ..    
@@ -8950,16 +9030,16 @@ la7d0 = la7c6+10
     rts                                                               ; acc7: 60          `     
 ; &acc8 referenced 1 time by &acef
 .star_search
-    jsr sub_cacba                                                     ; acc8: 20 ba ac     ..   
+    jsr start_arguments                                               ; acc8: 20 ba ac     ..   
     lda (zp_tmp_ptr),y                                                ; accb: b1 a8       ..    
-    jsr sub_cadd4                                                     ; accd: 20 d4 ad     ..   
+    jsr check_digit                                                   ; accd: 20 d4 ad     ..   
     lda #&52 ; 'R'                                                    ; acd0: a9 52       .R    
     jsr sub_caef7                                                     ; acd2: 20 f7 ae     ..   
     sta l093a                                                         ; acd5: 8d 3a 09    .:.   
     jsr sub_cacbd                                                     ; acd8: 20 bd ac     ..   
-    jmp cab7f                                                         ; acdb: 4c 7f ab    L..   
+    jmp send_fcode_buffer                                             ; acdb: 4c 7f ab    L..   
 .star_still
-    jsr sub_cacba                                                     ; acde: 20 ba ac     ..   
+    jsr start_arguments                                               ; acde: 20 ba ac     ..   
     lda (zp_tmp_ptr),y                                                ; ace1: b1 a8       ..    
     cmp #&0d                                                          ; ace3: c9 0d       ..    
     bne star_frame                                                    ; ace5: d0 03       ..    
@@ -8975,7 +9055,7 @@ la7d0 = la7c6+10
     bcc cacff                                                         ; acf5: 90 08       ..    
     dec l0939                                                         ; acf7: ce 39 09    .9.   
     bne loop_cacef                                                    ; acfa: d0 f3       ..    
-    jmp caddd                                                         ; acfc: 4c dd ad    L..   
+    jmp bad_number_error                                              ; acfc: 4c dd ad    L..   
 ; &acff referenced 3 times by &acb8, &acf5, &ae9f
 .cacff
     lda #&45 ; 'E'                                                    ; acff: a9 45       .E    
@@ -9013,7 +9093,7 @@ la7d0 = la7c6+10
     jsr cad27                                                         ; ad36: 20 27 ad     '.   
     lda l0939                                                         ; ad39: ad 39 09    .9.   
     bne cad41                                                         ; ad3c: d0 03       ..    
-    jmp caddd                                                         ; ad3e: 4c dd ad    L..   
+    jmp bad_number_error                                              ; ad3e: 4c dd ad    L..   
 ; &ad41 referenced 1 time by &ad3c
 .cad41
     sec                                                               ; ad41: 38          8     
@@ -9021,7 +9101,7 @@ la7d0 = la7c6+10
 ; &ad43 referenced 2 times by &ad48, &b892
 .sub_cad43
     lda #&c8                                                          ; ad43: a9 c8       ..    
-    jmp cab81                                                         ; ad45: 4c 81 ab    L..   
+    jmp scsi_command_ce00                                             ; ad45: 4c 81 ab    L..   
 ; &ad48 referenced 1 time by &ad15
 .sub_cad48
     jsr sub_cad43                                                     ; ad48: 20 43 ad     C.   
@@ -9032,18 +9112,18 @@ la7d0 = la7c6+10
 ; &ad53 referenced 1 time by &ad50
 .cad53
     jsr cad27                                                         ; ad53: 20 27 ad     '.   
-    jsr sub_cb6e5                                                     ; ad56: 20 e5 b6     ..   
+    jsr swap_video_state                                              ; ad56: 20 e5 b6     ..   
     jsr reload_fsm_and_dir_then_brk                                   ; ad59: 20 26 83     &.   
     equb &93                                                          ; ad5c: 93          .     
     equs "Door open", &00                                             ; ad5d: 44 6f 6f... Doo...
 ; &ad67 referenced 1 time by &ace7
 .star_step
-    jsr sub_cacba                                                     ; ad67: 20 ba ac     ..   
-    jsr sub_cad9a                                                     ; ad6a: 20 9a ad     ..   
+    jsr start_arguments                                               ; ad67: 20 ba ac     ..   
+    jsr parse_decimal                                                 ; ad6a: 20 9a ad     ..   
     cmp #&33 ; '3'                                                    ; ad6d: c9 33       .3    
     bcc cad75                                                         ; ad6f: 90 04       ..    
     cmp #&ce                                                          ; ad71: c9 ce       ..    
-    bcc caddd                                                         ; ad73: 90 68       .h    
+    bcc bad_number_error                                              ; ad73: 90 68       .h    
 ; &ad75 referenced 1 time by &ad6f
 .cad75
     tay                                                               ; ad75: a8          .     
@@ -9051,7 +9131,7 @@ la7d0 = la7c6+10
     cpy #3                                                            ; ad77: c0 03       ..    
     bcs cad81                                                         ; ad79: b0 06       ..    
     lda tbl_step_fcodes,y                                             ; ad7b: b9 97 ad    ...   
-    jmp cab77                                                         ; ad7e: 4c 77 ab    Lw.   
+    jmp send_fcode_char                                               ; ad7e: 4c 77 ab    Lw.   
 ; &ad81 referenced 1 time by &ad79
 .cad81
     cmp #0                                                            ; ad81: c9 00       ..    
@@ -9061,7 +9141,7 @@ la7d0 = la7c6+10
 .loop_cad87
     sty fcode_buffer                                                  ; ad87: 8c 00 ce    ...   
     jsr sub_cae67                                                     ; ad8a: 20 67 ae     g.   
-    jmp cab7f                                                         ; ad8d: 4c 7f ab    L..   
+    jmp send_fcode_buffer                                             ; ad8d: 4c 7f ab    L..   
 ; &ad90 referenced 1 time by &ad83
 .cad90
     eor #&ff                                                          ; ad90: 49 ff       I.    
@@ -9071,65 +9151,99 @@ la7d0 = la7c6+10
 ; &ad97 used as index base 1 time by &ad7b
 .tbl_step_fcodes
     equb &4d, &2a, &4c                                                ; ad97: 4d 2a 4c    M*L   
+; ***************************************************************************************
+; Parse a decimal number
+;
+; Read a decimal number from (zp_tmp_ptr),Y, ending at a space or CR, then skip any
+; following spaces and commas. Raise "Bad number" for a non-digit or a value over 255.
+;
+; On Entry:
+;     Y: offset
+;
+; On Exit:
+;     A: value
+;     Y: offset of the next argument
 ; &ad9a referenced 5 times by &abd4, &ad6a, &adf2, &ae19, &ae4a
-.sub_cad9a
-    lda #&0d                                                          ; ad9a: a9 0d       ..    
+.parse_decimal
+    lda #&0d                                                          ; ad9a: a9 0d       ..       ; Terminator CR
+; ***************************************************************************************
+; Parse a decimal number with a given terminator
+;
+; As parse_decimal, but ending at the character in A or a space.
+;
+; On Entry:
+;     A: terminator
+;     Y: offset
+;
+; On Exit:
+;     A: value
+;     Y: offset of the next argument
 ; &ad9c referenced 1 time by &ae2c
-.sub_cad9c
-    sta l00ae                                                         ; ad9c: 85 ae       ..    
-    lda #0                                                            ; ad9e: a9 00       ..    
-    sta l00af                                                         ; ada0: 85 af       ..    
+.parse_decimal_until
+    sta zp_number_terminator                                          ; ad9c: 85 ae       ..       ; Remember the terminator
+    lda #0                                                            ; ad9e: a9 00       ..       ; Value = 0
+    sta zp_number_value                                               ; ada0: 85 af       ..    
 ; &ada2 referenced 1 time by &adcb
-.cada2
-    lda (zp_tmp_ptr),y                                                ; ada2: b1 a8       ..    
-    cmp l00ae                                                         ; ada4: c5 ae       ..    
-    beq cadce                                                         ; ada6: f0 26       .&    
-    cmp #&20 ; ' '                                                    ; ada8: c9 20       .     
-    beq cadce                                                         ; adaa: f0 22       ."    
-    jsr sub_cadd4                                                     ; adac: 20 d4 ad     ..   
-    and #&0f                                                          ; adaf: 29 0f       ).    
+.parse_decimal_loop
+    lda (zp_tmp_ptr),y                                                ; ada2: b1 a8       ..       ; Character
+    cmp zp_number_terminator                                          ; ada4: c5 ae       ..       ; Terminator?
+    beq parse_decimal_done                                            ; ada6: f0 26       .&       ; Yes: done
+    cmp #&20 ; ' '                                                    ; ada8: c9 20       .        ; Space?
+    beq parse_decimal_done                                            ; adaa: f0 22       ."       ; Yes: done
+    jsr check_digit                                                   ; adac: 20 d4 ad     ..      ; Must be a digit
+    and #&0f                                                          ; adaf: 29 0f       ).       ; Its value
     pha                                                               ; adb1: 48          H     
-    lda l00af                                                         ; adb2: a5 af       ..    
+    lda zp_number_value                                               ; adb2: a5 af       ..       ; Value * 2
     asl a                                                             ; adb4: 0a          .     
-    bcs caddd                                                         ; adb5: b0 26       .&    
-    asl a                                                             ; adb7: 0a          .     
-    bcs caddd                                                         ; adb8: b0 23       .#    
-    adc l00af                                                         ; adba: 65 af       e.    
-    bcs caddd                                                         ; adbc: b0 1f       ..    
-    asl a                                                             ; adbe: 0a          .     
-    bcs caddd                                                         ; adbf: b0 1c       ..    
-    sta l00af                                                         ; adc1: 85 af       ..    
-    pla                                                               ; adc3: 68          h     
-    adc l00af                                                         ; adc4: 65 af       e.    
-    bcs caddd                                                         ; adc6: b0 15       ..    
-    sta l00af                                                         ; adc8: 85 af       ..    
-    iny                                                               ; adca: c8          .     
-    jmp cada2                                                         ; adcb: 4c a2 ad    L..   
+    bcs bad_number_error                                              ; adb5: b0 26       .&       ; Overflow
+    asl a                                                             ; adb7: 0a          .        ; - 4
+    bcs bad_number_error                                              ; adb8: b0 23       .#       ; Overflow
+    adc zp_number_value                                               ; adba: 65 af       e.       ; - 5
+    bcs bad_number_error                                              ; adbc: b0 1f       ..       ; Overflow
+    asl a                                                             ; adbe: 0a          .        ; - 10
+    bcs bad_number_error                                              ; adbf: b0 1c       ..       ; Overflow
+    sta zp_number_value                                               ; adc1: 85 af       ..    
+    pla                                                               ; adc3: 68          h        ; Plus the digit
+    adc zp_number_value                                               ; adc4: 65 af       e.    
+    bcs bad_number_error                                              ; adc6: b0 15       ..       ; Overflow
+    sta zp_number_value                                               ; adc8: 85 af       ..    
+    iny                                                               ; adca: c8          .        ; Next character
+    jmp parse_decimal_loop                                            ; adcb: 4c a2 ad    L..      ; Loop
 ; &adce referenced 2 times by &ada6, &adaa
-.cadce
-    jsr cae59                                                         ; adce: 20 59 ae     Y.   
-    lda l00af                                                         ; add1: a5 af       ..    
+.parse_decimal_done
+    jsr skip_separators                                               ; adce: 20 59 ae     Y.      ; Skip spaces and commas
+    lda zp_number_value                                               ; add1: a5 af       ..       ; Return the value
     rts                                                               ; add3: 60          `     
+; ***************************************************************************************
+; Check for a decimal digit
+;
+; Raise "Bad number" unless A is '0'-'9'.
+;
+; On Entry:
+;     A: character
+;
+; On Exit:
+;     A: preserved
 ; &add4 referenced 3 times by &accd, &adac, &af13
-.sub_cadd4
-    cmp #&30 ; '0'                                                    ; add4: c9 30       .0    
-    bcc caddd                                                         ; add6: 90 05       ..    
-    cmp #&3a ; ':'                                                    ; add8: c9 3a       .:    
-    bcs caddd                                                         ; adda: b0 01       ..    
-    rts                                                               ; addc: 60          `     
+.check_digit
+    cmp #&30 ; '0'                                                    ; add4: c9 30       .0       ; Below '0'?
+    bcc bad_number_error                                              ; add6: 90 05       ..       ; Yes: "Bad number"
+    cmp #&3a ; ':'                                                    ; add8: c9 3a       .:       ; Above '9'?
+    bcs bad_number_error                                              ; adda: b0 01       ..       ; Yes: "Bad number"
+    rts                                                               ; addc: 60          `        ; Return
 ; &addd referenced 15 times by &abc4, &acfc, &ad3e, &ad73, &adb5, &adb8, &adbc, &adbf, &adc6, &add6, &adda, &adf7, &ae36, &ae3a, &af30
-.caddd
-    jsr sub_cb6e5                                                     ; addd: 20 e5 b6     ..   
+.bad_number_error
+    jsr swap_video_state                                              ; addd: 20 e5 b6     ..      ; Swap the video state back
 ; &ade0 referenced 1 time by &b7c9
-.cade0
-    jsr reload_fsm_and_dir_then_brk                                   ; ade0: 20 26 83     &.   
+.bad_number_no_swap
+    jsr reload_fsm_and_dir_then_brk                                   ; ade0: 20 26 83     &.      ; "Bad number"
     equb &dc                                                          ; ade3: dc          .     
     equs "Bad number", &00                                            ; ade4: 42 61 64... Bad...
 .star_audio
-    jsr sub_cacba                                                     ; adef: 20 ba ac     ..   
-    jsr sub_cad9a                                                     ; adf2: 20 9a ad     ..   
+    jsr start_arguments                                               ; adef: 20 ba ac     ..   
+    jsr parse_decimal                                                 ; adf2: 20 9a ad     ..   
     cmp #4                                                            ; adf5: c9 04       ..    
-    bcs caddd                                                         ; adf7: b0 e4       ..    
+    bcs bad_number_error                                              ; adf7: b0 e4       ..    
     pha                                                               ; adf9: 48          H     
     ldx #&41 ; 'A'                                                    ; adfa: a2 41       .A    
     stx fcode_buffer                                                  ; adfc: 8e 00 ce    ...   
@@ -9144,10 +9258,10 @@ la7d0 = la7c6+10
     sta lce01                                                         ; ae0b: 8d 01 ce    ...   
     lda #&0d                                                          ; ae0e: a9 0d       ..    
     sta lce02                                                         ; ae10: 8d 02 ce    ...   
-    jmp cab7f                                                         ; ae13: 4c 7f ab    L..   
+    jmp send_fcode_buffer                                             ; ae13: 4c 7f ab    L..   
 .star_fast
-    jsr sub_cacba                                                     ; ae16: 20 ba ac     ..   
-    jsr sub_cad9a                                                     ; ae19: 20 9a ad     ..   
+    jsr start_arguments                                               ; ae16: 20 ba ac     ..   
+    jsr parse_decimal                                                 ; ae19: 20 9a ad     ..   
     bpl cae22                                                         ; ae1c: 10 04       ..    
     lda #&5a ; 'Z'                                                    ; ae1e: a9 5a       .Z    
     bne cae24                                                         ; ae20: d0 02       ..    
@@ -9156,44 +9270,55 @@ la7d0 = la7c6+10
     lda #&57 ; 'W'                                                    ; ae22: a9 57       .W    
 ; &ae24 referenced 1 time by &ae20
 .cae24
-    jmp cab77                                                         ; ae24: 4c 77 ab    Lw.   
+    jmp send_fcode_char                                               ; ae24: 4c 77 ab    Lw.   
 .star_slow
-    jsr sub_cacba                                                     ; ae27: 20 ba ac     ..   
+    jsr start_arguments                                               ; ae27: 20 ba ac     ..   
     lda #&2c ; ','                                                    ; ae2a: a9 2c       .,    
-    jsr sub_cad9c                                                     ; ae2c: 20 9c ad     ..   
+    jsr parse_decimal_until                                           ; ae2c: 20 9c ad     ..   
     sty lce10                                                         ; ae2f: 8c 10 ce    ...   
     eor #&ff                                                          ; ae32: 49 ff       I.    
     cmp #2                                                            ; ae34: c9 02       ..    
-    bcc caddd                                                         ; ae36: 90 a5       ..    
+    bcc bad_number_error                                              ; ae36: 90 a5       ..    
     cmp #&fb                                                          ; ae38: c9 fb       ..    
-    bcs caddd                                                         ; ae3a: b0 a1       ..    
+    bcs bad_number_error                                              ; ae3a: b0 a1       ..    
     jsr sub_cae67                                                     ; ae3c: 20 67 ae     g.   
     lda #&53 ; 'S'                                                    ; ae3f: a9 53       .S    
     sta fcode_buffer                                                  ; ae41: 8d 00 ce    ...   
-    jsr cab7f                                                         ; ae44: 20 7f ab     ..   
+    jsr send_fcode_buffer                                             ; ae44: 20 7f ab     ..   
     ldy lce10                                                         ; ae47: ac 10 ce    ...   
-    jsr sub_cad9a                                                     ; ae4a: 20 9a ad     ..   
+    jsr parse_decimal                                                 ; ae4a: 20 9a ad     ..   
     bpl cae54                                                         ; ae4d: 10 05       ..    
     lda #&56 ; 'V'                                                    ; ae4f: a9 56       .V    
-    jmp cab77                                                         ; ae51: 4c 77 ab    Lw.   
+    jmp send_fcode_char                                               ; ae51: 4c 77 ab    Lw.   
 ; &ae54 referenced 1 time by &ae4d
 .cae54
     lda #&55 ; 'U'                                                    ; ae54: a9 55       .U    
-    jmp cab77                                                         ; ae56: 4c 77 ab    Lw.   
+    jmp send_fcode_char                                               ; ae56: 4c 77 ab    Lw.   
+; ***************************************************************************************
+; Skip spaces and commas
+;
+; Advance Y past spaces and commas in the text at zp_tmp_ptr.
+;
+; On Entry:
+;     Y: offset
+;
+; On Exit:
+;     A: next character
+;     Y: its offset
 ; &ae59 referenced 12 times by &a764, &ac6f, &adce, &ae64, &aef4, &aef8, &af6f, &afdd, &b717, &b7a5, &b7d6, &b86a
-.cae59
-    lda (zp_tmp_ptr),y                                                ; ae59: b1 a8       ..    
-    cmp #&2c ; ','                                                    ; ae5b: c9 2c       .,    
-    beq cae63                                                         ; ae5d: f0 04       ..    
-    cmp #&20 ; ' '                                                    ; ae5f: c9 20       .     
-    bne return_44                                                     ; ae61: d0 03       ..    
+.skip_separators
+    lda (zp_tmp_ptr),y                                                ; ae59: b1 a8       ..       ; Character
+    cmp #&2c ; ','                                                    ; ae5b: c9 2c       .,       ; Comma?
+    beq skip_separator                                                ; ae5d: f0 04       ..       ; Yes: skip it
+    cmp #&20 ; ' '                                                    ; ae5f: c9 20       .        ; Space?
+    bne skip_separators_done                                          ; ae61: d0 03       ..       ; No: done
 ; &ae63 referenced 1 time by &ae5d
-.cae63
-    iny                                                               ; ae63: c8          .     
-    bne cae59                                                         ; ae64: d0 f3       ..    
+.skip_separator
+    iny                                                               ; ae63: c8          .        ; Next
+    bne skip_separators                                               ; ae64: d0 f3       ..       ; Always
 ; &ae66 referenced 1 time by &ae61
-.return_44
-    rts                                                               ; ae66: 60          `     
+.skip_separators_done
+    rts                                                               ; ae66: 60          `        ; Return
 ; &ae67 referenced 2 times by &ad8a, &ae3c
 .sub_cae67
     ldx #&64 ; 'd'                                                    ; ae67: a2 64       .d    
@@ -9228,17 +9353,17 @@ la7d0 = la7c6+10
 ; &ae9a referenced 1 time by &aea9
 .loop_cae9a
     lda #&4e ; 'N'                                                    ; ae9a: a9 4e       .N    
-    jsr cab77                                                         ; ae9c: 20 77 ab     w.   
+    jsr send_fcode_char                                               ; ae9c: 20 77 ab     w.   
     jmp cacff                                                         ; ae9f: 4c ff ac    L..   
 .star_play
-    jsr sub_cacba                                                     ; aea2: 20 ba ac     ..   
+    jsr start_arguments                                               ; aea2: 20 ba ac     ..   
     lda (zp_tmp_ptr),y                                                ; aea5: b1 a8       ..    
     cmp #&0d                                                          ; aea7: c9 0d       ..    
     beq loop_cae9a                                                    ; aea9: f0 ef       ..    
     jsr sub_caf33                                                     ; aeab: 20 33 af     3.   
     stx l0937                                                         ; aeae: 8e 37 09    .7.   
     sty l0938                                                         ; aeb1: 8c 38 09    .8.   
-    jsr sub_cacba                                                     ; aeb4: 20 ba ac     ..   
+    jsr start_arguments                                               ; aeb4: 20 ba ac     ..   
     jsr caee5                                                         ; aeb7: 20 e5 ae     ..   
     jsr sub_caf33                                                     ; aeba: 20 33 af     3.   
     lda #&4f ; 'O'                                                    ; aebd: a9 4f       .O    
@@ -9257,13 +9382,13 @@ la7d0 = la7c6+10
 .caecf
     pha                                                               ; aecf: 48          H     
     jsr star_frame                                                    ; aed0: 20 ea ac     ..   
-    jsr sub_cacba                                                     ; aed3: 20 ba ac     ..   
+    jsr start_arguments                                               ; aed3: 20 ba ac     ..   
     jsr caee5                                                         ; aed6: 20 e5 ae     ..   
     lda #&53 ; 'S'                                                    ; aed9: a9 53       .S    
     jsr sub_caef7                                                     ; aedb: 20 f7 ae     ..   
-    jsr cab7f                                                         ; aede: 20 7f ab     ..   
+    jsr send_fcode_buffer                                             ; aede: 20 7f ab     ..   
     pla                                                               ; aee1: 68          h     
-    jmp cab77                                                         ; aee2: 4c 77 ab    Lw.   
+    jmp send_fcode_char                                               ; aee2: 4c 77 ab    Lw.   
 ; &aee5 referenced 3 times by &aeb7, &aed6, &aef2
 .caee5
     lda (zp_tmp_ptr),y                                                ; aee5: b1 a8       ..    
@@ -9276,11 +9401,11 @@ la7d0 = la7c6+10
     bne caee5                                                         ; aef2: d0 f1       ..    
 ; &aef4 referenced 1 time by &aeea
 .caef4
-    jmp cae59                                                         ; aef4: 4c 59 ae    LY.   
+    jmp skip_separators                                               ; aef4: 4c 59 ae    LY.   
 ; &aef7 referenced 2 times by &acd2, &aedb
 .sub_caef7
     pha                                                               ; aef7: 48          H     
-    jsr cae59                                                         ; aef8: 20 59 ae     Y.   
+    jsr skip_separators                                               ; aef8: 20 59 ae     Y.   
 ; &aefb referenced 1 time by &af00
 .loop_caefb
     lda (zp_tmp_ptr),y                                                ; aefb: b1 a8       ..    
@@ -9298,7 +9423,7 @@ la7d0 = la7c6+10
     beq caf21                                                         ; af0d: f0 12       ..       ; Yes, valid command
     cmp #&2c ; ','                                                    ; af0f: c9 2c       .,       ; Command &0B (verify)?
     beq caf21                                                         ; af11: f0 0e       ..       ; Yes, valid command
-    jsr sub_cadd4                                                     ; af13: 20 d4 ad     ..   
+    jsr check_digit                                                   ; af13: 20 d4 ad     ..   
     sta lce01,x                                                       ; af16: 9d 01 ce    ...   
     inx                                                               ; af19: e8          .     
     cpx #6                                                            ; af1a: e0 06       ..    
@@ -9316,7 +9441,7 @@ la7d0 = la7c6+10
     rts                                                               ; af2f: 60          `     
 ; &af30 referenced 3 times by &aeee, &af1c, &af36
 .caf30
-    jmp caddd                                                         ; af30: 4c dd ad    L..   
+    jmp bad_number_error                                              ; af30: 4c dd ad    L..   
 ; &af33 referenced 2 times by &aeab, &aeba
 .sub_caf33
     jsr sub_cb704                                                     ; af33: 20 04 b7     ..   
@@ -9329,23 +9454,23 @@ la7d0 = la7c6+10
 ; &af3d referenced 1 time by &af82
 .loop_caf3d
     lda l0d92                                                         ; af3d: ad 92 0d    ...   
-    beq return_45                                                     ; af40: f0 0b       ..    
+    beq return_41                                                     ; af40: f0 0b       ..    
     lda #&18                                                          ; af42: a9 18       ..    
     sta user_via_ier                                                  ; af44: 8d 6e fe    .n.   
     jsr cb022                                                         ; af47: 20 22 b0     ".   
     stz l0d92                                                         ; af4a: 9c 92 0d    ...   
 ; &af4d referenced 2 times by &af40, &af87
-.return_45
+.return_41
     rts                                                               ; af4d: 60          `     
 ; &af4e referenced 1 time by &af8c
 .loop_caf4e
-    jsr sub_cb1e3                                                     ; af4e: 20 e3 b1     ..   
+    jsr pointer_leave                                                 ; af4e: 20 e3 b1     ..   
     jsr reload_fsm_and_dir_then_brk                                   ; af51: 20 26 83     &.   
     equb &95                                                          ; af54: 95          .     
     equs "IRQ already indirected", &00                                ; af55: 49 52 51... IRQ...
 .star_trackerball
-    jsr sub_cacba                                                     ; af6c: 20 ba ac     ..   
-    jsr cae59                                                         ; af6f: 20 59 ae     Y.   
+    jsr start_arguments                                               ; af6c: 20 ba ac     ..   
+    jsr skip_separators                                               ; af6f: 20 59 ae     Y.   
     lda (zp_tmp_ptr),y                                                ; af72: b1 a8       ..    
     cmp #&0d                                                          ; af74: c9 0d       ..    
     beq caf84                                                         ; af76: f0 0c       ..    
@@ -9359,7 +9484,7 @@ la7d0 = la7c6+10
 ; &af84 referenced 1 time by &af76
 .caf84
     ldx l0d92                                                         ; af84: ae 92 0d    ...   
-    bne return_45                                                     ; af87: d0 c4       ..    
+    bne return_41                                                     ; af87: d0 c4       ..    
     lda irq1v_in_use                                                  ; af89: ad 23 09    .#.   
     bne loop_caf4e                                                    ; af8c: d0 c0       ..    
     stx l090d                                                         ; af8e: 8e 0d 09    ...   
@@ -9394,8 +9519,8 @@ la7d0 = la7c6+10
     sta l0903                                                         ; afd6: 8d 03 09    ...   
     rts                                                               ; afd9: 60          `     
 .star_pointer
-    jsr sub_cacba                                                     ; afda: 20 ba ac     ..   
-    jsr cae59                                                         ; afdd: 20 59 ae     Y.   
+    jsr start_arguments                                               ; afda: 20 ba ac     ..   
+    jsr skip_separators                                               ; afdd: 20 59 ae     Y.   
     lda (zp_tmp_ptr),y                                                ; afe0: b1 a8       ..    
     cmp #&0d                                                          ; afe2: c9 0d       ..    
     bne cafea                                                         ; afe4: d0 04       ..    
@@ -9421,9 +9546,9 @@ la7d0 = la7c6+10
     and #1                                                            ; b002: 29 01       ).    
     beq cb022                                                         ; b004: f0 1c       ..    
     lda l0d92                                                         ; b006: ad 92 0d    ...   
-    beq return_46                                                     ; b009: f0 16       ..    
+    beq return_42                                                     ; b009: f0 16       ..    
     lda l0909                                                         ; b00b: ad 09 09    ...   
-    bne return_46                                                     ; b00e: d0 11       ..    
+    bne return_42                                                     ; b00e: d0 11       ..    
     lda #&ff                                                          ; b010: a9 ff       ..    
     sta l008f                                                         ; b012: 85 8f       ..    
     jsr sub_cb2ed                                                     ; b014: 20 ed b2     ..   
@@ -9432,12 +9557,12 @@ la7d0 = la7c6+10
     sty l090e                                                         ; b01b: 8c 0e 09    ...   
     dec l0909                                                         ; b01e: ce 09 09    ...   
 ; &b021 referenced 4 times by &b009, &b00e, &b025, &b063
-.return_46
+.return_42
     rts                                                               ; b021: 60          `     
 ; &b022 referenced 2 times by &af47, &b004
 .cb022
     lda l0909                                                         ; b022: ad 09 09    ...   
-    beq return_46                                                     ; b025: f0 fa       ..    
+    beq return_42                                                     ; b025: f0 fa       ..    
     stz l0909                                                         ; b027: 9c 09 09    ...   
     lda acccon                                                        ; b02a: ad 34 fe    .4.   
     sta l0932                                                         ; b02d: 8d 32 09    .2.   
@@ -9465,7 +9590,7 @@ la7d0 = la7c6+10
     bne cb065                                                         ; b05b: d0 08       ..    
     lda l0907                                                         ; b05d: ad 07 09    ...   
     cmp l0911                                                         ; b060: cd 11 09    ...   
-    beq return_46                                                     ; b063: f0 bc       ..    
+    beq return_42                                                     ; b063: f0 bc       ..    
 ; &b065 referenced 3 times by &b04b, &b053, &b05b
 .cb065
     lda acccon                                                        ; b065: ad 34 fe    .4.   
@@ -9533,7 +9658,7 @@ la7d0 = la7c6+10
 ; &b0d0 referenced 1 time by &b0cb
 .cb0d0
     ldy l0904                                                         ; b0d0: ac 04 09    ...   
-    lda l0908                                                         ; b0d3: ad 08 09    ...   
+    lda ptr_screen_mode                                               ; b0d3: ad 08 09    ...   
     cmp #2                                                            ; b0d6: c9 02       ..    
     bne cb0e9                                                         ; b0d8: d0 0f       ..    
     lda l0905                                                         ; b0da: ad 05 09    ...   
@@ -9624,7 +9749,7 @@ la7d0 = la7c6+10
     bne cb155                                                         ; b180: d0 d3       ..    
 ; &b182 referenced 1 time by &b1a2
 .cb182
-    ldy l0908                                                         ; b182: ac 08 09    ...   
+    ldy ptr_screen_mode                                               ; b182: ac 08 09    ...   
     lda l008c                                                         ; b185: a5 8c       ..    
     and #&f8                                                          ; b187: 29 f8       ).    
     clc                                                               ; b189: 18          .     
@@ -9684,70 +9809,85 @@ la7d0 = la7c6+10
     lda l0932                                                         ; b1dc: ad 32 09    .2.   
     sta acccon                                                        ; b1df: 8d 34 fe    .4.   
     rts                                                               ; b1e2: 60          `     
+; ***************************************************************************************
+; Leave the pointer driver context
+;
+; Save the driver's &8E and &8F, give the user back zero page &84-&90 and swap the
+; driver's &0900-&0932 back out to private workspace.
 ; &b1e3 referenced 6 times by &941c, &a78f, &af4e, &b2dd, &b64c, &b7c6
-.sub_cb1e3
-    lda l008e                                                         ; b1e3: a5 8e       ..    
-    sta l0924                                                         ; b1e5: 8d 24 09    .$.   
-    lda l008f                                                         ; b1e8: a5 8f       ..    
+.pointer_leave
+    lda l008e                                                         ; b1e3: a5 8e       ..       ; Save the driver's &8E
+    sta ptr_saved_8e                                                  ; b1e5: 8d 24 09    .$.   
+    lda l008f                                                         ; b1e8: a5 8f       ..       ; and &8F
     sta l0925                                                         ; b1ea: 8d 25 09    .%.   
-    ldx #&0c                                                          ; b1ed: a2 0c       ..    
+    ldx #&0c                                                          ; b1ed: a2 0c       ..       ; Restore the user's zero page &84-&90
 ; &b1ef referenced 1 time by &b1f5
 .loop_cb1ef
-    lda l0926,x                                                       ; b1ef: bd 26 09    .&.   
+    lda ptr_saved_user_zp,x                                           ; b1ef: bd 26 09    .&.   
     sta l0084,x                                                       ; b1f2: 95 84       ..    
     dex                                                               ; b1f4: ca          .     
     bpl loop_cb1ef                                                    ; b1f5: 10 f8       ..    
+; ***************************************************************************************
+; Exchange the pointer driver block
+;
+; Exchange &0900-&0932 with the copy at offset &40 of the third page of VFS private
+; workspace. All registers are preserved.
 ; &b1f7 referenced 5 times by &b228, &b516, &b527, &b531, &b547
-.sub_cb1f7
-    pha                                                               ; b1f7: 48          H     
-    phx                                                               ; b1f8: da          .     
-    phy                                                               ; b1f9: 5a          Z     
-    lda l0084                                                         ; b1fa: a5 84       ..    
+.swap_pointer_block
+    pha                                                               ; b1f7: 48          H        ; Save A
+    phx                                                               ; b1f8: da          .        ; X
+    phy                                                               ; b1f9: 5a          Z        ; and Y
+    lda l0084                                                         ; b1fa: a5 84       ..       ; Save &84
     pha                                                               ; b1fc: 48          H     
-    lda l0085                                                         ; b1fd: a5 85       ..    
+    lda l0085                                                         ; b1fd: a5 85       ..       ; and &85
     pha                                                               ; b1ff: 48          H     
-    ldx romsel_copy                                                   ; b200: a6 f4       ..    
+    ldx romsel_copy                                                   ; b200: a6 f4       ..       ; Our workspace page
     lda rom_wksp_table,x                                              ; b202: bd f0 0d    ...   
-    clc                                                               ; b205: 18          .     
+    clc                                                               ; b205: 18          .        ; plus 3
     adc #3                                                            ; b206: 69 03       i.    
     sta l0085                                                         ; b208: 85 85       ..    
-    lda #&40 ; '@'                                                    ; b20a: a9 40       .@    
+    lda #&40 ; '@'                                                    ; b20a: a9 40       .@       ; offset &40
     sta l0084                                                         ; b20c: 85 84       ..    
-    ldy #&32 ; '2'                                                    ; b20e: a0 32       .2    
+    ldy #&32 ; '2'                                                    ; b20e: a0 32       .2       ; 51 bytes
 ; &b210 referenced 1 time by &b21c
-.loop_cb210
-    ldx l0900,y                                                       ; b210: be 00 09    ...   
-    lda (l0084),y                                                     ; b213: b1 84       ..    
+.swap_pointer_block_loop
+    ldx l0900,y                                                       ; b210: be 00 09    ...      ; Exchange &0900+Y
+    lda (l0084),y                                                     ; b213: b1 84       ..       ; with the private copy
     sta l0900,y                                                       ; b215: 99 00 09    ...   
     txa                                                               ; b218: 8a          .     
     sta (l0084),y                                                     ; b219: 91 84       ..    
-    dey                                                               ; b21b: 88          .     
-    bpl loop_cb210                                                    ; b21c: 10 f2       ..    
-    pla                                                               ; b21e: 68          h     
+    dey                                                               ; b21b: 88          .        ; Next
+    bpl swap_pointer_block_loop                                       ; b21c: 10 f2       ..       ; Loop
+    pla                                                               ; b21e: 68          h        ; Restore &85
     sta l0085                                                         ; b21f: 85 85       ..    
-    pla                                                               ; b221: 68          h     
+    pla                                                               ; b221: 68          h        ; and &84
     sta l0084                                                         ; b222: 85 84       ..    
-    ply                                                               ; b224: 7a          z     
-    plx                                                               ; b225: fa          .     
-    pla                                                               ; b226: 68          h     
-    rts                                                               ; b227: 60          `     
+    ply                                                               ; b224: 7a          z        ; Restore Y
+    plx                                                               ; b225: fa          .        ; X
+    pla                                                               ; b226: 68          h        ; A
+    rts                                                               ; b227: 60          `        ; Return
+; ***************************************************************************************
+; Enter the pointer driver context
+;
+; Swap the driver's &0900-&0932 in from private workspace, save the user's zero page
+; &84-&90 and put the driver's &8E and &8F in place. pointer_leave undoes this.
 ; &b228 referenced 3 times by &9373, &a785, &b63e
-.sub_cb228
-    jsr sub_cb1f7                                                     ; b228: 20 f7 b1     ..   
-    ldx #&0c                                                          ; b22b: a2 0c       ..    
+.pointer_enter
+    jsr swap_pointer_block                                            ; b228: 20 f7 b1     ..      ; Swap the driver block in
+    ldx #&0c                                                          ; b22b: a2 0c       ..       ; Save the user's zero page &84-&90
 ; &b22d referenced 1 time by &b233
-.loop_cb22d
+.save_user_zp_loop
     lda l0084,x                                                       ; b22d: b5 84       ..    
-    sta l0926,x                                                       ; b22f: 9d 26 09    .&.   
+    sta ptr_saved_user_zp,x                                           ; b22f: 9d 26 09    .&.   
     dex                                                               ; b232: ca          .     
-    bpl loop_cb22d                                                    ; b233: 10 f8       ..    
-    lda l0924                                                         ; b235: ad 24 09    .$.   
+    bpl save_user_zp_loop                                             ; b233: 10 f8       ..    
+    lda ptr_saved_8e                                                  ; b235: ad 24 09    .$.      ; Driver's &8E
     sta l008e                                                         ; b238: 85 8e       ..    
-    lda l0925                                                         ; b23a: ad 25 09    .%.   
+    lda l0925                                                         ; b23a: ad 25 09    .%.      ; and &8F
     sta l008f                                                         ; b23d: 85 8f       ..    
 ; &b23f referenced 1 time by &b24e
-.return_47
-    rts                                                               ; b23f: 60          `     
+.return_43
+    rts                                                               ; b23f: 60          `        ; Return
 ; &b240 referenced 2 times by &b03b, &b11e
 .sub_cb240
     ldy romsel_copy                                                   ; b240: a4 f4       ..    
@@ -9757,7 +9897,7 @@ la7d0 = la7c6+10
     sta l0087                                                         ; b248: 85 87       ..    
     stz l0086                                                         ; b24a: 64 86       d.    
     lda l008f                                                         ; b24c: a5 8f       ..    
-    bmi return_47                                                     ; b24e: 30 ef       0.    
+    bmi return_43                                                     ; b24e: 30 ef       0.    
     pha                                                               ; b250: 48          H     
     lda l008e                                                         ; b251: a5 8e       ..    
     pha                                                               ; b253: 48          H     
@@ -9793,7 +9933,7 @@ la7d0 = la7c6+10
     bne loop_cb26d                                                    ; b286: d0 e5       ..    
 ; &b288 referenced 1 time by &b2da
 .cb288
-    ldy l0908                                                         ; b288: ac 08 09    ...   
+    ldy ptr_screen_mode                                               ; b288: ac 08 09    ...   
     lda l008e                                                         ; b28b: a5 8e       ..    
     and #&f8                                                          ; b28d: 29 f8       ).    
     clc                                                               ; b28f: 18          .     
@@ -9849,7 +9989,7 @@ la7d0 = la7c6+10
     jmp cb288                                                         ; b2da: 4c 88 b2    L..   
 ; &b2dd referenced 1 time by &b2fc
 .loop_cb2dd
-    jsr sub_cb1e3                                                     ; b2dd: 20 e3 b1     ..   
+    jsr pointer_leave                                                 ; b2dd: 20 e3 b1     ..   
     jsr reload_fsm_and_dir_then_brk                                   ; b2e0: 20 26 83     &.   
     equb &ad                                                          ; b2e3: ad          .     
     equs "Bad MODE", &00                                              ; b2e4: 42 61 64... Bad...
@@ -9863,7 +10003,7 @@ la7d0 = la7c6+10
     asl a                                                             ; b2f4: 0a          .     
     asl a                                                             ; b2f5: 0a          .     
     tay                                                               ; b2f6: a8          .     
-    lda l0908                                                         ; b2f7: ad 08 09    ...   
+    lda ptr_screen_mode                                               ; b2f7: ad 08 09    ...   
     cmp #3                                                            ; b2fa: c9 03       ..    
     bcs loop_cb2dd                                                    ; b2fc: b0 df       ..    
     pha                                                               ; b2fe: 48          H     
@@ -9926,7 +10066,7 @@ la7d0 = la7c6+10
     dec l0088                                                         ; b369: c6 88       ..    
 ; &b36b referenced 1 time by &b354
 .sub_cb36b
-    lda l0908                                                         ; b36b: ad 08 09    ...   
+    lda ptr_screen_mode                                               ; b36b: ad 08 09    ...   
     beq cb3c1                                                         ; b36e: f0 51       .Q    
     cmp #1                                                            ; b370: c9 01       ..    
     beq cb377                                                         ; b372: f0 03       ..    
@@ -9986,10 +10126,10 @@ la7d0 = la7c6+10
     clc                                                               ; b3b7: 18          .     
     adc #&40 ; '@'                                                    ; b3b8: 69 40       i@    
     sta l0086                                                         ; b3ba: 85 86       ..    
-    bcc return_48                                                     ; b3bc: 90 02       ..    
+    bcc return_44                                                     ; b3bc: 90 02       ..    
     inc l0087                                                         ; b3be: e6 87       ..    
 ; &b3c0 referenced 1 time by &b3bc
-.return_48
+.return_44
     rts                                                               ; b3c0: 60          `     
 ; &b3c1 referenced 1 time by &b36e
 .cb3c1
@@ -10184,21 +10324,21 @@ la7d0 = la7c6+10
     clc                                                               ; b4d7: 18          .     
     adc #3                                                            ; b4d8: 69 03       i.    
     sta l00ab                                                         ; b4da: 85 ab       ..    
-    stz l00aa                                                         ; b4dc: 64 aa       d.    
+    stz zp_cmd_handler                                                ; b4dc: 64 aa       d.    
     ldy #&5b ; '['                                                    ; b4de: a0 5b       .[    
-    lda (l00aa),y                                                     ; b4e0: b1 aa       ..    
+    lda (zp_cmd_handler),y                                            ; b4e0: b1 aa       ..    
     clc                                                               ; b4e2: 18          .     
     adc #&4e ; 'N'                                                    ; b4e3: 69 4e       iN    
     sta zp_tmp_ptr                                                    ; b4e5: 85 a8       ..    
     iny                                                               ; b4e7: c8          .     
-    lda (l00aa),y                                                     ; b4e8: b1 aa       ..    
+    lda (zp_cmd_handler),y                                            ; b4e8: b1 aa       ..    
     sta l00a9                                                         ; b4ea: 85 a9       ..    
     lda #&5d ; ']'                                                    ; b4ec: a9 5d       .]    
-    sta l00aa                                                         ; b4ee: 85 aa       ..    
+    sta zp_cmd_handler                                                ; b4ee: 85 aa       ..    
     ldy #2                                                            ; b4f0: a0 02       ..    
 ; &b4f2 referenced 1 time by &b4f7
 .loop_cb4f2
-    lda (l00aa),y                                                     ; b4f2: b1 aa       ..    
+    lda (zp_cmd_handler),y                                            ; b4f2: b1 aa       ..    
     sta (zp_tmp_ptr),y                                                ; b4f4: 91 a8       ..    
     dey                                                               ; b4f6: 88          .     
     bpl loop_cb4f2                                                    ; b4f7: 10 f9       ..    
@@ -10224,7 +10364,7 @@ la7d0 = la7c6+10
     bcc cb4ba                                                         ; b512: 90 a6       ..    
     php                                                               ; b514: 08          .     
     sei                                                               ; b515: 78          x     
-    jsr sub_cb1f7                                                     ; b516: 20 f7 b1     ..   
+    jsr swap_pointer_block                                            ; b516: 20 f7 b1     ..   
     txa                                                               ; b519: 8a          .     
     asl a                                                             ; b51a: 0a          .     
     adc #&f6                                                          ; b51b: 69 f6       i.    
@@ -10234,7 +10374,7 @@ la7d0 = la7c6+10
     iny                                                               ; b522: c8          .     
     lda l0900,y                                                       ; b523: b9 00 09    ...   
     tay                                                               ; b526: a8          .     
-    jsr sub_cb1f7                                                     ; b527: 20 f7 b1     ..   
+    jsr swap_pointer_block                                            ; b527: 20 f7 b1     ..   
     plp                                                               ; b52a: 28          (     
 ; &b52b referenced 1 time by &b54d
 .loop_cb52b
@@ -10245,7 +10385,7 @@ la7d0 = la7c6+10
 .cb52f
     php                                                               ; b52f: 08          .     
     sei                                                               ; b530: 78          x     
-    jsr sub_cb1f7                                                     ; b531: 20 f7 b1     ..   
+    jsr swap_pointer_block                                            ; b531: 20 f7 b1     ..   
     jsr sub_cb65b                                                     ; b534: 20 5b b6     [.   
     lda user_via_orb_irb                                              ; b537: ad 60 fe    .`.   
     cpx #0                                                            ; b53a: e0 00       ..    
@@ -10259,7 +10399,7 @@ la7d0 = la7c6+10
     and #7                                                            ; b542: 29 07       ).    
     eor #7                                                            ; b544: 49 07       I.    
     tax                                                               ; b546: aa          .     
-    jsr sub_cb1f7                                                     ; b547: 20 f7 b1     ..   
+    jsr swap_pointer_block                                            ; b547: 20 f7 b1     ..   
     plp                                                               ; b54a: 28          (     
     ldy #0                                                            ; b54b: a0 00       ..    
     beq loop_cb52b                                                    ; b54d: f0 dc       ..    
@@ -10404,14 +10544,14 @@ la7d0 = la7c6+10
     beq cb651                                                         ; b63a: f0 15       ..    
     phx                                                               ; b63c: da          .     
     phy                                                               ; b63d: 5a          Z     
-    jsr sub_cb228                                                     ; b63e: 20 28 b2     (.   
+    jsr pointer_enter                                                 ; b63e: 20 28 b2     (.   
     jsr sub_cb67e                                                     ; b641: 20 7e b6     ~.   
     lda l0909                                                         ; b644: ad 09 09    ...   
     beq cb64c                                                         ; b647: f0 03       ..    
     jsr sub_cb045                                                     ; b649: 20 45 b0     E.   
 ; &b64c referenced 1 time by &b647
 .cb64c
-    jsr sub_cb1e3                                                     ; b64c: 20 e3 b1     ..   
+    jsr pointer_leave                                                 ; b64c: 20 e3 b1     ..   
     ply                                                               ; b64f: 7a          z     
     plx                                                               ; b650: fa          .     
 ; &b651 referenced 1 time by &b63a
@@ -10430,7 +10570,7 @@ la7d0 = la7c6+10
 ; &b65b referenced 3 times by &b534, &b587, &b67e
 .sub_cb65b
     ldx l090a                                                         ; b65b: ae 0a 09    ...   
-    bpl return_49                                                     ; b65e: 10 1d       ..    
+    bpl return_45                                                     ; b65e: 10 1d       ..    
     ldx #0                                                            ; b660: a2 00       ..    
     lda user_via_orb_irb                                              ; b662: ad 60 fe    .`.   
     and #&e0                                                          ; b665: 29 e0       ).    
@@ -10441,7 +10581,7 @@ la7d0 = la7c6+10
     cmp #&18                                                          ; b670: c9 18       ..    
     bne cb67a                                                         ; b672: d0 06       ..    
     ldx #7                                                            ; b674: a2 07       ..    
-    bne return_49                                                     ; b676: d0 05       ..    
+    bne return_45                                                     ; b676: d0 05       ..    
 ; &b678 referenced 1 time by &b669
 .cb678
     ldx #7                                                            ; b678: a2 07       ..    
@@ -10449,7 +10589,7 @@ la7d0 = la7c6+10
 .cb67a
     stx l090a                                                         ; b67a: 8e 0a 09    ...   
 ; &b67d referenced 2 times by &b65e, &b676
-.return_49
+.return_45
     rts                                                               ; b67d: 60          `     
 ; &b67e referenced 1 time by &b641
 .sub_cb67e
@@ -10460,17 +10600,17 @@ la7d0 = la7c6+10
     beq cb698                                                         ; b68a: f0 0c       ..    
     cmp l090c                                                         ; b68c: cd 0c 09    ...   
     sta l090c                                                         ; b68f: 8d 0c 09    ...   
-    beq return_50                                                     ; b692: f0 03       ..    
+    beq return_46                                                     ; b692: f0 03       ..    
     sta l090d                                                         ; b694: 8d 0d 09    ...   
 ; &b697 referenced 2 times by &b692, &b6a1
-.return_50
+.return_46
     rts                                                               ; b697: 60          `     
 ; &b698 referenced 1 time by &b68a
 .cb698
     stz l090d                                                         ; b698: 9c 0d 09    ...   
     lda l090c                                                         ; b69b: ad 0c 09    ...   
     cmp lb6c7,x                                                       ; b69e: dd c7 b6    ...   
-    beq return_50                                                     ; b6a1: f0 f4       ..    
+    beq return_46                                                     ; b6a1: f0 f4       ..    
     ldy #&0d                                                          ; b6a3: a0 0d       ..    
     and lb6c8,x                                                       ; b6a5: 3d c8 b6    =..   
     beq cb6bf                                                         ; b6a8: f0 15       ..    
@@ -10518,26 +10658,31 @@ la7d0 = la7c6+10
     dey                                                               ; b6e1: 88          .     
     bpl loop_cb6d6                                                    ; b6e2: 10 f2       ..    
     rts                                                               ; b6e4: 60          `     
+; ***************************************************************************************
+; Exchange the video state bytes
+;
+; Exchange video_state (&0933-&093A) with the copy at offset &73 of the third page of VFS
+; private workspace.
 ; &b6e5 referenced 9 times by &91a7, &91b5, &ab8b, &abf7, &ac98, &ad56, &addd, &b882, &b8a3
-.sub_cb6e5
-    ldx romsel_copy                                                   ; b6e5: a6 f4       ..    
+.swap_video_state
+    ldx romsel_copy                                                   ; b6e5: a6 f4       ..       ; Our workspace page
     lda rom_wksp_table,x                                              ; b6e7: bd f0 0d    ...   
-    clc                                                               ; b6ea: 18          .     
+    clc                                                               ; b6ea: 18          .        ; plus 3
     adc #3                                                            ; b6eb: 69 03       i.    
     sta l00ad                                                         ; b6ed: 85 ad       ..    
-    lda #&73 ; 's'                                                    ; b6ef: a9 73       .s    
-    sta l00ac                                                         ; b6f1: 85 ac       ..    
-    ldy #7                                                            ; b6f3: a0 07       ..    
+    lda #&73 ; 's'                                                    ; b6ef: a9 73       .s       ; offset &73
+    sta zp_swap_ptr                                                   ; b6f1: 85 ac       ..    
+    ldy #7                                                            ; b6f3: a0 07       ..       ; 8 bytes
 ; &b6f5 referenced 1 time by &b701
-.loop_cb6f5
-    ldx l0933,y                                                       ; b6f5: be 33 09    .3.   
-    lda (l00ac),y                                                     ; b6f8: b1 ac       ..    
-    sta l0933,y                                                       ; b6fa: 99 33 09    .3.   
+.swap_video_state_loop
+    ldx video_state,y                                                 ; b6f5: be 33 09    .3.      ; Exchange video_state+Y
+    lda (zp_swap_ptr),y                                               ; b6f8: b1 ac       ..       ; with the private copy
+    sta video_state,y                                                 ; b6fa: 99 33 09    .3.   
     txa                                                               ; b6fd: 8a          .     
-    sta (l00ac),y                                                     ; b6fe: 91 ac       ..    
-    dey                                                               ; b700: 88          .     
-    bpl loop_cb6f5                                                    ; b701: 10 f2       ..    
-    rts                                                               ; b703: 60          `     
+    sta (zp_swap_ptr),y                                               ; b6fe: 91 ac       ..    
+    dey                                                               ; b700: 88          .        ; Next
+    bpl swap_video_state_loop                                         ; b701: 10 f2       ..       ; Loop
+    rts                                                               ; b703: 60          `        ; Return
 ; &b704 referenced 7 times by &af33, &af78, &afea, &b79e, &b7a8, &b7cf, &b7d9
 .sub_cb704
     ldx #3                                                            ; b704: a2 03       ..    
@@ -10552,7 +10697,7 @@ la7d0 = la7c6+10
     sta l093c                                                         ; b712: 8d 3c 09    .<.   
     sec                                                               ; b715: 38          8     
     php                                                               ; b716: 08          .     
-    jsr cae59                                                         ; b717: 20 59 ae     Y.   
+    jsr skip_separators                                               ; b717: 20 59 ae     Y.   
 ; &b71a referenced 1 time by &b77a
 .loop_cb71a
     lda (zp_tmp_ptr),y                                                ; b71a: b1 a8       ..    
@@ -10610,7 +10755,7 @@ la7d0 = la7c6+10
 .cb77f
     plp                                                               ; b77f: 28          (     
     lda l093b                                                         ; b780: ad 3b 09    .;.   
-    sta l00af                                                         ; b783: 85 af       ..    
+    sta zp_number_value                                               ; b783: 85 af       ..    
     ldx l093c                                                         ; b785: ae 3c 09    .<.   
     pla                                                               ; b788: 68          h     
     sta l093b                                                         ; b789: 8d 3b 09    .;.   
@@ -10620,15 +10765,15 @@ la7d0 = la7c6+10
     sta l093d                                                         ; b791: 8d 3d 09    .=.   
     pla                                                               ; b794: 68          h     
     sta l093e                                                         ; b795: 8d 3e 09    .>.   
-    lda l00af                                                         ; b798: a5 af       ..    
+    lda zp_number_value                                               ; b798: a5 af       ..    
     rts                                                               ; b79a: 60          `     
 .star_tmax
-    jsr sub_cacba                                                     ; b79b: 20 ba ac     ..   
+    jsr start_arguments                                               ; b79b: 20 ba ac     ..   
     jsr sub_cb704                                                     ; b79e: 20 04 b7     ..   
     bcs cb7c6                                                         ; b7a1: b0 23       .#    
     phx                                                               ; b7a3: da          .     
     pha                                                               ; b7a4: 48          H     
-    jsr cae59                                                         ; b7a5: 20 59 ae     Y.   
+    jsr skip_separators                                               ; b7a5: 20 59 ae     Y.   
     jsr sub_cb704                                                     ; b7a8: 20 04 b7     ..   
     bcs cb7c4                                                         ; b7ab: b0 17       ..    
     ldy #2                                                            ; b7ad: a0 02       ..    
@@ -10651,15 +10796,15 @@ la7d0 = la7c6+10
     pla                                                               ; b7c5: 68          h     
 ; &b7c6 referenced 4 times by &af7d, &afef, &b7a1, &b7d2
 .cb7c6
-    jsr sub_cb1e3                                                     ; b7c6: 20 e3 b1     ..   
-    jmp cade0                                                         ; b7c9: 4c e0 ad    L..   
+    jsr pointer_leave                                                 ; b7c6: 20 e3 b1     ..   
+    jmp bad_number_no_swap                                            ; b7c9: 4c e0 ad    L..   
 .star_tset
-    jsr sub_cacba                                                     ; b7cc: 20 ba ac     ..   
+    jsr start_arguments                                               ; b7cc: 20 ba ac     ..   
     jsr sub_cb704                                                     ; b7cf: 20 04 b7     ..   
     bcs cb7c6                                                         ; b7d2: b0 f2       ..    
     phx                                                               ; b7d4: da          .     
     pha                                                               ; b7d5: 48          H     
-    jsr cae59                                                         ; b7d6: 20 59 ae     Y.   
+    jsr skip_separators                                               ; b7d6: 20 59 ae     Y.   
     jsr sub_cb704                                                     ; b7d9: 20 04 b7     ..   
     bcs cb7c4                                                         ; b7dc: b0 e6       ..    
     cpx #4                                                            ; b7de: e0 04       ..    
@@ -10707,12 +10852,12 @@ la7d0 = la7c6+10
     lda (zp_tmp_ptr),y                                                ; b819: b1 a8       ..    
     and #&df                                                          ; b81b: 29 df       ).    
     cmp #&56 ; 'V'                                                    ; b81d: c9 56       .V    
-    bne return_51                                                     ; b81f: d0 28       .(    
+    bne return_47                                                     ; b81f: d0 28       .(    
     iny                                                               ; b821: c8          .     
 ; &b822 referenced 1 time by &b816
 .cb822
     ldx #0                                                            ; b822: a2 00       ..    
-    sty l00aa                                                         ; b824: 84 aa       ..    
+    sty zp_cmd_handler                                                ; b824: 84 aa       ..    
 ; &b826 referenced 2 times by &b847, &b84c
 .cb826
     lda (zp_tmp_ptr),y                                                ; b826: b1 a8       ..    
@@ -10724,7 +10869,7 @@ la7d0 = la7c6+10
     beq cb84e                                                         ; b833: f0 19       ..    
     lda tbl_video_commands,x                                          ; b835: bd a9 b8    ...   
     bmi cb851                                                         ; b838: 30 17       0.    
-    ldy l00aa                                                         ; b83a: a4 aa       ..    
+    ldy zp_cmd_handler                                                ; b83a: a4 aa       ..    
 ; &b83c referenced 1 time by &b840
 .loop_cb83c
     inx                                                               ; b83c: e8          .     
@@ -10735,7 +10880,7 @@ la7d0 = la7c6+10
     lda tbl_video_commands,x                                          ; b844: bd a9 b8    ...   
     bpl cb826                                                         ; b847: 10 dd       ..    
 ; &b849 referenced 2 times by &b81f, &b85e
-.return_51
+.return_47
     rts                                                               ; b849: 60          `     
 ; &b84a referenced 1 time by &b82d
 .cb84a
@@ -10755,7 +10900,7 @@ la7d0 = la7c6+10
     cmp #&22                                                          ; b858: c9 22       ."    
     beq cb860                                                         ; b85a: f0 04       ..    
     cmp #&0d                                                          ; b85c: c9 0d       ..    
-    bne return_51                                                     ; b85e: d0 e9       ..    
+    bne return_47                                                     ; b85e: d0 e9       ..    
 ; &b860 referenced 4 times by &b84f, &b856, &b85a, &b864
 .cb860
     inx                                                               ; b860: e8          .     
@@ -10763,7 +10908,7 @@ la7d0 = la7c6+10
     bpl cb860                                                         ; b864: 10 fa       ..    
     cpx #&22                                                          ; b866: e0 22       ."    
     beq cb86d                                                         ; b868: f0 03       ..    
-    jsr cae59                                                         ; b86a: 20 59 ae     Y.   
+    jsr skip_separators                                               ; b86a: 20 59 ae     Y.   
 ; &b86d referenced 1 time by &b868
 .cb86d
     tya                                                               ; b86d: 98          .     
@@ -10777,9 +10922,9 @@ la7d0 = la7c6+10
     lda tbl_video_commands,x                                          ; b877: bd a9 b8    ...   
     sta l00ab                                                         ; b87a: 85 ab       ..    
     lda lb8aa,x                                                       ; b87c: bd aa b8    ...   
-    sta l00aa                                                         ; b87f: 85 aa       ..    
+    sta zp_cmd_handler                                                ; b87f: 85 aa       ..    
     phx                                                               ; b881: da          .     
-    jsr sub_cb6e5                                                     ; b882: 20 e5 b6     ..   
+    jsr swap_video_state                                              ; b882: 20 e5 b6     ..   
     plx                                                               ; b885: fa          .     
     cpx #&94                                                          ; b886: e0 94       ..    
     beq cb89d                                                         ; b888: f0 13       ..    
@@ -10798,8 +10943,8 @@ la7d0 = la7c6+10
 ; &b89d referenced 1 time by &b888
 .cb89d
     stz l0939                                                         ; b89d: 9c 39 09    .9.   
-    jsr sub_ca799                                                     ; b8a0: 20 99 a7     ..   
-    jsr sub_cb6e5                                                     ; b8a3: 20 e5 b6     ..   
+    jsr call_pointer_command                                          ; b8a0: 20 99 a7     ..   
+    jsr swap_video_state                                              ; b8a3: 20 e5 b6     ..   
     pla                                                               ; b8a6: 68          h     
     pla                                                               ; b8a7: 68          h     
     rts                                                               ; b8a8: 60          `     
@@ -11074,10 +11219,10 @@ save pydis_start, pydis_end
 ;     check_char_is_terminator:        16
 ;     rom_wksp_table:                  16
 ;     wksp_disc_op_result:             16
-;     caddd:                           15
+;     bad_number_error:                15
 ;     fcode_buffer:                    15
 ;     l0089:                           15
-;     sub_cacba:                       15
+;     start_arguments:                 15
 ;     l0085:                           14
 ;     l0086:                           14
 ;     l0904:                           14
@@ -11086,14 +11231,14 @@ save pydis_start, pydis_end
 ;     wksp_csd_drive_sector:           13
 ;     wksp_csd_sector_lo:              13
 ;     wksp_csd_sector_temp:            13
-;     cae59:                           12
 ;     l008d:                           12
-;     l00aa:                           12
+;     skip_separators:                 12
+;     zp_cmd_handler:                  12
 ;     brk_error_block:                 11
 ;     l008e:                           11
-;     l00af:                           11
 ;     wksp_ch_start_sec_h:             11
 ;     wksp_osfile_block:               11
+;     zp_number_value:                 11
 ;     zp_save_x:                       11
 ;     acccon:                          10
 ;     l0088:                           10
@@ -11112,17 +11257,17 @@ save pydis_start, pydis_end
 ;     l0907:                            9
 ;     lce01:                            9
 ;     print_hex_byte:                   9
-;     sub_cb6e5:                        9
+;     swap_video_state:                 9
 ;     wksp_ch_ext_h:                    9
 ;     wksp_ch_ext_mh:                   9
 ;     wksp_ch_ext_ml:                   9
 ;     wksp_cur_channel:                 9
 ;     wksp_disc_op_sector:              9
 ;     wksp_disc_op_sector_count:        9
-;     cab7f:                            8
 ;     l0900:                            8
 ;     print_space:                      8
 ;     read_config_byte:                 8
+;     send_fcode_buffer:                8
 ;     tube_data_register_3:             8
 ;     wksp_ch_ext_l:                    8
 ;     wksp_disc_op_mem_addr_1:          8
@@ -11132,7 +11277,6 @@ save pydis_start, pydis_end
 ;     zp_ctrl_blk_hi:                   8
 ;     bad_checksum_error:               7
 ;     bad_fs_map_error:                 7
-;     cabdd:                            7
 ;     cb77c:                            7
 ;     command_exec_xy:                  7
 ;     fs_call_enter:                    7
@@ -11141,6 +11285,7 @@ save pydis_start, pydis_end
 ;     l0916:                            7
 ;     l0d92:                            7
 ;     scsi_send_byte_a:                 7
+;     send_vp_fcode:                    7
 ;     skip_spaces:                      7
 ;     sub_cb704:                        7
 ;     tube_entry:                       7
@@ -11152,21 +11297,21 @@ save pydis_start, pydis_end
 ;     zp_buf_dest_lo:                   7
 ;     advance_dir_entry_ptr:            6
 ;     bad_name_error:                   6
-;     cab77:                            6
 ;     cb60a:                            6
 ;     command_done:                     6
 ;     fsm_sector_0:                     6
 ;     l00a9:                            6
-;     l0908:                            6
 ;     l0909:                            6
 ;     l0912:                            6
 ;     l0913:                            6
 ;     l0d94:                            6
 ;     next_conflict_check:              6
+;     pointer_leave:                    6
 ;     print_padded_name:                6
+;     ptr_screen_mode:                  6
 ;     pydis_end:                        6
 ;     scsi_send_cmd_byte:               6
-;     sub_cb1e3:                        6
+;     send_fcode_char:                  6
 ;     tbl_pointer_commands:             6
 ;     tbl_video_commands:               6
 ;     user_via_orb_irb:                 6
@@ -11191,14 +11336,14 @@ save pydis_start, pydis_end
 ;     l090b:                            5
 ;     lce02:                            5
 ;     osbyte_y_ff_x_00:                 5
+;     parse_decimal:                    5
 ;     print_newline:                    5
 ;     release_tube_and_return:          5
 ;     scsi_get_status:                  5
 ;     service_claim_and_return:         5
 ;     store_error_sector:               5
 ;     str_config_keywords:              5
-;     sub_cad9a:                        5
-;     sub_cb1f7:                        5
+;     swap_pointer_block:               5
 ;     sync_ext_to_ptr:                  5
 ;     tbl_commands:                     5
 ;     update_channel_flags_for_ptr:     5
@@ -11256,7 +11401,7 @@ save pydis_start, pydis_end
 ;     return_15:                        4
 ;     return_37:                        4
 ;     return_39:                        4
-;     return_46:                        4
+;     return_42:                        4
 ;     search_for_file:                  4
 ;     set_acccon_for_transfer:          4
 ;     setup_osgbpb_output_buffer:       4
@@ -11285,7 +11430,6 @@ save pydis_start, pydis_end
 ;     advance_byte_position:            3
 ;     advance_text_ptr:                 3
 ;     begin_star_match:                 3
-;     ca75e:                            3
 ;     cac6d:                            3
 ;     cacff:                            3
 ;     caee5:                            3
@@ -11298,6 +11442,7 @@ save pydis_start, pydis_end
 ;     cb77f:                            3
 ;     cb7b9:                            3
 ;     channel_error:                    3
+;     check_digit:                      3
 ;     check_full_sectors_remain:        3
 ;     check_hash_wildcard:              3
 ;     compare_ext_to_ptr:               3
@@ -11312,7 +11457,6 @@ save pydis_start, pydis_end
 ;     help_skip_word:                   3
 ;     hex_digit:                        3
 ;     l00ab:                            3
-;     l00ac:                            3
 ;     l090a:                            3
 ;     l0914:                            3
 ;     l0915:                            3
@@ -11323,6 +11467,8 @@ save pydis_start, pydis_end
 ;     match_config_from_x:              3
 ;     oscli:                            3
 ;     parse_path_and_load:              3
+;     pointer_enter:                    3
+;     pointer_find_address:             3
 ;     prev_buffer_slot:                 3
 ;     print_entry_info:                 3
 ;     read_config_nodir:                3
@@ -11336,8 +11482,6 @@ save pydis_start, pydis_end
 ;     scsi_start_command:               3
 ;     service_8_decline:                3
 ;     set_acccon_done:                  3
-;     sub_cadd4:                        3
-;     sub_cb228:                        3
 ;     sub_cb65b:                        3
 ;     switch_to_library:                3
 ;     transfer_sector_bytes:            3
@@ -11366,6 +11510,7 @@ save pydis_start, pydis_end
 ;     zp_name_ptr_hi:                   3
 ;     zp_name_ptr_lo:                   3
 ;     zp_scsi_status:                   3
+;     zp_swap_ptr:                      3
 ;     zp_temp_ptr_2:                    3
 ;     zp_temp_ptr_3:                    3
 ;     advance_past_command:             2
@@ -11380,12 +11525,6 @@ save pydis_start, pydis_end
 ;     bytev + 1:                        2
 ;     c877b:                            2
 ;     ca283:                            2
-;     ca724:                            2
-;     ca747:                            2
-;     caa20:                            2
-;     caa37:                            2
-;     cabf7:                            2
-;     cadce:                            2
 ;     cae09:                            2
 ;     caecf:                            2
 ;     caff2:                            2
@@ -11396,6 +11535,7 @@ save pydis_start, pydis_end
 ;     calc_partial_end_sector:          2
 ;     calc_partial_start_sector:        2
 ;     calc_wksp_checksum:               2
+;     call_pointer_command:             2
 ;     cb022:                            2
 ;     cb0a6:                            2
 ;     cb0c5:                            2
@@ -11450,12 +11590,14 @@ save pydis_start, pydis_end
 ;     get_path_char_nonterminator:      2
 ;     hd_init_detect:                   2
 ;     help_next_char:                   2
+;     help_other_done:                  2
 ;     help_pad_name_loop:               2
+;     help_print_pointer:               2
 ;     increment_tube_xfer_addr:         2
+;     interlace_error:                  2
 ;     irq1v:                            2
 ;     irq1v + 1:                        2
 ;     jmp_indirect_fscv:                2
-;     l00ae:                            2
 ;     l00f3:                            2
 ;     l00fc:                            2
 ;     l0291:                            2
@@ -11466,10 +11608,7 @@ save pydis_start, pydis_end
 ;     l0910:                            2
 ;     l0911:                            2
 ;     l0917:                            2
-;     l0924:                            2
 ;     l0925:                            2
-;     l0926:                            2
-;     l0933:                            2
 ;     l0937:                            2
 ;     l0938:                            2
 ;     l0d98:                            2
@@ -11489,6 +11628,7 @@ save pydis_start, pydis_end
 ;     multi_sector_disc_command:        2
 ;     next_channel:                     2
 ;     next_command_entry:               2
+;     next_inline_byte:                 2
 ;     not_found_error:                  2
 ;     not_found_error_raise:            2
 ;     osfind_handler:                   2
@@ -11496,10 +11636,13 @@ save pydis_start, pydis_end
 ;     output_printable_char:            2
 ;     pad_with_spaces:                  2
 ;     parse_and_setup_search:           2
+;     parse_decimal_done:               2
 ;     parse_dir_argument:               2
 ;     parse_drive_argument:             2
 ;     parse_drive_from_ascii:           2
 ;     parse_filename_from_cmdline:      2
+;     pointer_match_char:               2
+;     pointer_not_ours:                 2
 ;     print_cat_done:                   2
 ;     print_cat_entry_loop:             2
 ;     print_char_spool_off:             2
@@ -11516,6 +11659,8 @@ save pydis_start, pydis_end
 ;     print_space_value:                2
 ;     print_vfs_banner:                 2
 ;     print_vfs_version:                2
+;     ptr_saved_8e:                     2
+;     ptr_saved_user_zp:                2
 ;     raise_disc_changed_error:         2
 ;     read_clock_then_verify_disc_id:   2
 ;     read_last_break_type:             2
@@ -11529,11 +11674,10 @@ save pydis_start, pydis_end
 ;     return_27:                        2
 ;     return_30:                        2
 ;     return_4:                         2
-;     return_42:                        2
+;     return_41:                        2
 ;     return_45:                        2
-;     return_49:                        2
-;     return_50:                        2
-;     return_51:                        2
+;     return_46:                        2
+;     return_47:                        2
 ;     return_after_flag_update:         2
 ;     return_with_rom_number:           2
 ;     run_check_tube:                   2
@@ -11542,6 +11686,9 @@ save pydis_start, pydis_end
 ;     save_workspace_checksum:          2
 ;     saved_bytev:                      2
 ;     saved_irq1v:                      2
+;     scsi_command_block:               2
+;     scsi_command_return:              2
+;     scsi_command_xy_or_error:         2
 ;     scsi_irq_enable:                  2
 ;     scsi_status:                      2
 ;     search_dir_for_channel:           2
@@ -11561,10 +11708,6 @@ save pydis_start, pydis_end
 ;     status_show_dir:                  2
 ;     store_channel_flags:              2
 ;     store_wksp_checksum_ba_y:         2
-;     sub_ca799:                        2
-;     sub_cab56:                        2
-;     sub_cab93:                        2
-;     sub_cab9b:                        2
 ;     sub_cad43:                        2
 ;     sub_cae67:                        2
 ;     sub_cae8a:                        2
@@ -11585,6 +11728,7 @@ save pydis_start, pydis_end
 ;     validate_pathname:                2
 ;     verify_dir_and_list:              2
 ;     verify_dir_integrity:             2
+;     video_state:                      2
 ;     wait_req_and_transfer:            2
 ;     wait_tube_data_phase:             2
 ;     wild_cards_error:                 2
@@ -11609,6 +11753,7 @@ save pydis_start, pydis_end
 ;     wksp_workspace_checksum:          2
 ;     zp_buf_src_lo:                    2
 ;     zp_gspb_ptr_hi:                   2
+;     zp_number_terminator:             2
 ;     zp_osbyte_last_a:                 2
 ;     zp_wksp_ptr_hi:                   2
 ;     add_entry_size_loop:              1
@@ -11627,6 +11772,7 @@ save pydis_start, pydis_end
 ;     append_drive_sector_suffix:       1
 ;     append_sector_bytes_loop:         1
 ;     append_sector_hex:                1
+;     bad_number_no_swap:               1
 ;     bad_opt_error:                    1
 ;     boot_key_l:                       1
 ;     brk_error_block_2:                1
@@ -11653,25 +11799,6 @@ save pydis_start, pydis_end
 ;     c9660:                            1
 ;     ca170:                            1
 ;     ca1a5:                            1
-;     ca6f8:                            1
-;     ca720:                            1
-;     ca74c:                            1
-;     ca750:                            1
-;     ca753:                            1
-;     ca771:                            1
-;     ca7ef:                            1
-;     ca7fb:                            1
-;     ca9fc:                            1
-;     caa23:                            1
-;     caa2b:                            1
-;     caa31:                            1
-;     cab48:                            1
-;     cab53:                            1
-;     cab5e:                            1
-;     cab75:                            1
-;     cab81:                            1
-;     cab85:                            1
-;     cac41:                            1
 ;     cac7c:                            1
 ;     cac87:                            1
 ;     cac98:                            1
@@ -11682,12 +11809,9 @@ save pydis_start, pydis_end
 ;     cad75:                            1
 ;     cad81:                            1
 ;     cad90:                            1
-;     cada2:                            1
-;     cade0:                            1
 ;     cae22:                            1
 ;     cae24:                            1
 ;     cae54:                            1
-;     cae63:                            1
 ;     caec8:                            1
 ;     caecd:                            1
 ;     caef4:                            1
@@ -11884,6 +12008,7 @@ save pydis_start, pydis_end
 ;     dispatch_service_0_to_9:          1
 ;     dispatch_service_21_to_29:        1
 ;     drive_argument_bad:               1
+;     eject_disc:                       1
 ;     end_of_component:                 1
 ;     end_of_dir_entries:               1
 ;     end_of_table_name:                1
@@ -11894,6 +12019,9 @@ save pydis_start, pydis_end
 ;     expect_separator:                 1
 ;     ext_vector_table_ptr:             1
 ;     extract_entry_access_loop:        1
+;     fcode_read_loop:                  1
+;     fcode_return:                     1
+;     fcode_terminate:                  1
 ;     filev:                            1
 ;     find_default_library:             1
 ;     find_empty_channel_slot:          1
@@ -11919,12 +12047,23 @@ save pydis_start, pydis_end
 ;     hd_bget_read_sector:              1
 ;     hd_command_bget_bput_sector:      1
 ;     hd_data_transfer_256:             1
+;     help_check_other_topics:          1
 ;     help_check_word:                  1
+;     help_check_word_end:              1
 ;     help_command_loop:                1
 ;     help_list_vfs_commands:           1
+;     help_match_mouse_loop:            1
+;     help_match_pointer_topics:        1
+;     help_match_trackerball_loop:      1
 ;     help_match_vfs_loop:              1
+;     help_match_video_loop:            1
+;     help_mouse_next_char:             1
+;     help_not_video:                   1
 ;     help_print_name_loop:             1
+;     help_print_video:                 1
 ;     help_skip_spaces:                 1
+;     help_trackerball_next_char:       1
+;     help_video_next_char:             1
 ;     increment_ptr_after_write:        1
 ;     increment_ptr_mid_bytes:          1
 ;     init_private_workspace:           1
@@ -11943,10 +12082,6 @@ save pydis_start, pydis_end
 ;     l8f82:                            1
 ;     l96b5:                            1
 ;     l96b6:                            1
-;     la79d:                            1
-;     la7c6:                            1
-;     la7cb:                            1
-;     la7d0:                            1
 ;     last_char_reached:                1
 ;     lb6c8:                            1
 ;     lb6ca:                            1
@@ -11968,14 +12103,6 @@ save pydis_start, pydis_end
 ;     load_sector_into_buffer:          1
 ;     loop_c938a:                       1
 ;     loop_c9e07:                       1
-;     loop_ca73a:                       1
-;     loop_ca7df:                       1
-;     loop_ca7ec:                       1
-;     loop_caa01:                       1
-;     loop_caa13:                       1
-;     loop_cabb3:                       1
-;     loop_cabc4:                       1
-;     loop_cac36:                       1
 ;     loop_cac59:                       1
 ;     loop_cacef:                       1
 ;     loop_cad87:                       1
@@ -11986,8 +12113,6 @@ save pydis_start, pydis_end
 ;     loop_caf3d:                       1
 ;     loop_caf4e:                       1
 ;     loop_cb1ef:                       1
-;     loop_cb210:                       1
-;     loop_cb22d:                       1
 ;     loop_cb26d:                       1
 ;     loop_cb2dd:                       1
 ;     loop_cb322:                       1
@@ -12003,7 +12128,6 @@ save pydis_start, pydis_end
 ;     loop_cb4fb:                       1
 ;     loop_cb52b:                       1
 ;     loop_cb6d6:                       1
-;     loop_cb6f5:                       1
 ;     loop_cb706:                       1
 ;     loop_cb71a:                       1
 ;     loop_cb83c:                       1
@@ -12022,6 +12146,7 @@ save pydis_start, pydis_end
 ;     next_digit:                       1
 ;     next_entry_byte:                  1
 ;     next_entry_not_found:             1
+;     next_inline_byte_test:            1
 ;     next_partial_byte:                1
 ;     no_channels_on_drive:             1
 ;     no_match_cleanup_loop:            1
@@ -12059,12 +12184,22 @@ save pydis_start, pydis_end
 ;     output_title_chars_loop:          1
 ;     output_title_length:              1
 ;     outside_file_error:               1
+;     parse_decimal_loop:               1
+;     parse_decimal_until:              1
 ;     parse_pathname_entry:             1
 ;     partial_read_byte_loop:           1
 ;     partial_read_done:                1
 ;     partial_sector_complete:          1
 ;     path_not_found:                   1
 ;     point_to_first_dir_entry:         1
+;     pointer_abbreviated:              1
+;     pointer_call_handler:             1
+;     pointer_check_service_4:          1
+;     pointer_match_commands:           1
+;     pointer_match_next_char:          1
+;     pointer_name_ended:               1
+;     pointer_service_return:           1
+;     pointer_skip_entry_loop:          1
 ;     poll_req_loop:                    1
 ;     prepare_dir_read:                 1
 ;     prepare_osgbpb_return:            1
@@ -12082,6 +12217,8 @@ save pydis_start, pydis_end
 ;     print_digit_loop:                 1
 ;     print_entry_char_loop:            1
 ;     print_hex_nibble:                 1
+;     print_inline_done:                1
+;     print_inline_loop:                1
 ;     print_map_address_loop:           1
 ;     print_map_length_loop:            1
 ;     print_name_char_loop:             1
@@ -12135,11 +12272,8 @@ save pydis_start, pydis_end
 ;     return_36:                        1
 ;     return_38:                        1
 ;     return_40:                        1
-;     return_41:                        1
 ;     return_43:                        1
 ;     return_44:                        1
-;     return_47:                        1
-;     return_48:                        1
 ;     return_5:                         1
 ;     return_6:                         1
 ;     return_7:                         1
@@ -12163,6 +12297,7 @@ save pydis_start, pydis_end
 ;     save_component_length:            1
 ;     save_csd_sector_loop:             1
 ;     save_csd_state_loop:              1
+;     save_user_zp_loop:                1
 ;     save_wksp_jmp:                    1
 ;     save_wksp_page_loop:              1
 ;     save_wksp_preserving_a:           1
@@ -12177,6 +12312,9 @@ save pydis_start, pydis_end
 ;     scan_leaf_for_wildcards_loop:     1
 ;     scan_spaces_loop:                 1
 ;     scan_title_length_loop:           1
+;     scsi_clear_params_loop:           1
+;     scsi_command_ce00:                1
+;     scsi_command_or_error:            1
 ;     scsi_read_settle_loop:            1
 ;     scsi_request_sense:               1
 ;     scsi_select:                      1
@@ -12201,6 +12339,7 @@ save pydis_start, pydis_end
 ;     service_claimed:                  1
 ;     service_handler:                  1
 ;     service_passed_on:                1
+;     service_pointer_hooks:            1
 ;     service_select_fs:                1
 ;     set_buffer_dirty_and_flush:       1
 ;     set_buffer_flush_flag:            1
@@ -12222,6 +12361,8 @@ save pydis_start, pydis_end
 ;     shrink_list_after_exact:          1
 ;     skip_directory_entry:             1
 ;     skip_leading_zero:                1
+;     skip_separator:                   1
+;     skip_separators_done:             1
 ;     skip_spaces_before_args:          1
 ;     skip_special_dir_char:            1
 ;     skip_to_end_of_name:              1
@@ -12251,11 +12392,8 @@ save pydis_start, pydis_end
 ;     str_at:                           1
 ;     str_hugo:                         1
 ;     str_on_channel:                   1
-;     sub_ca6f1:                        1
-;     sub_ca7db:                        1
 ;     sub_cacbd:                        1
 ;     sub_cad48:                        1
-;     sub_cad9c:                        1
 ;     sub_cb045:                        1
 ;     sub_cb36b:                        1
 ;     sub_cb407:                        1
@@ -12270,6 +12408,8 @@ save pydis_start, pydis_end
 ;     svc5_command_complete:            1
 ;     svc5_not_ours:                    1
 ;     swap_dir_sectors_loop:            1
+;     swap_pointer_block_loop:          1
+;     swap_video_state_loop:            1
 ;     switch_to_library_loop:           1
 ;     tbl_access_chars:                 1
 ;     tbl_boot_option_name_lo:          1
@@ -12297,6 +12437,7 @@ save pydis_start, pydis_end
 ;     userv:                            1
 ;     validate_fsm_entries:             1
 ;     verify_disc_id_unchanged:         1
+;     vp_bad_number:                    1
 ;     wait_bus_free_loop:               1
 ;     wait_for_data_phase:              1
 ;     wait_status_phase:                1
@@ -12359,34 +12500,6 @@ save pydis_start, pydis_end
 ;     ca170
 ;     ca1a5
 ;     ca283
-;     ca6f8
-;     ca720
-;     ca724
-;     ca747
-;     ca74c
-;     ca750
-;     ca753
-;     ca75e
-;     ca771
-;     ca7ef
-;     ca7fb
-;     ca9fc
-;     caa20
-;     caa23
-;     caa2b
-;     caa31
-;     caa37
-;     cab48
-;     cab53
-;     cab5e
-;     cab75
-;     cab77
-;     cab7f
-;     cab81
-;     cab85
-;     cabdd
-;     cabf7
-;     cac41
 ;     cac6d
 ;     cac7c
 ;     cac87
@@ -12402,16 +12515,10 @@ save pydis_start, pydis_end
 ;     cad75
 ;     cad81
 ;     cad90
-;     cada2
-;     cadce
-;     caddd
-;     cade0
 ;     cae09
 ;     cae22
 ;     cae24
 ;     cae54
-;     cae59
-;     cae63
 ;     caec8
 ;     caecd
 ;     caecf
@@ -12527,12 +12634,8 @@ save pydis_start, pydis_end
 ;     l008e
 ;     l008f
 ;     l00a9
-;     l00aa
 ;     l00ab
-;     l00ac
 ;     l00ad
-;     l00ae
-;     l00af
 ;     l00f3
 ;     l00fc
 ;     l0291
@@ -12544,7 +12647,6 @@ save pydis_start, pydis_end
 ;     l0905
 ;     l0906
 ;     l0907
-;     l0908
 ;     l0909
 ;     l090a
 ;     l090b
@@ -12563,11 +12665,8 @@ save pydis_start, pydis_end
 ;     l091c
 ;     l091e
 ;     l091f
-;     l0924
 ;     l0925
-;     l0926
 ;     l0932
-;     l0933
 ;     l0937
 ;     l0938
 ;     l0939
@@ -12590,10 +12689,6 @@ save pydis_start, pydis_end
 ;     l8f82
 ;     l96b5
 ;     l96b6
-;     la79d
-;     la7c6
-;     la7cb
-;     la7d0
 ;     lb6c7
 ;     lb6c8
 ;     lb6ca
@@ -12618,14 +12713,6 @@ save pydis_start, pydis_end
 ;     lffb8
 ;     loop_c938a
 ;     loop_c9e07
-;     loop_ca73a
-;     loop_ca7df
-;     loop_ca7ec
-;     loop_caa01
-;     loop_caa13
-;     loop_cabb3
-;     loop_cabc4
-;     loop_cac36
 ;     loop_cac59
 ;     loop_cacef
 ;     loop_cad87
@@ -12636,8 +12723,6 @@ save pydis_start, pydis_end
 ;     loop_caf3d
 ;     loop_caf4e
 ;     loop_cb1ef
-;     loop_cb210
-;     loop_cb22d
 ;     loop_cb26d
 ;     loop_cb2dd
 ;     loop_cb322
@@ -12653,7 +12738,6 @@ save pydis_start, pydis_end
 ;     loop_cb4fb
 ;     loop_cb52b
 ;     loop_cb6d6
-;     loop_cb6f5
 ;     loop_cb706
 ;     loop_cb71a
 ;     loop_cb83c
@@ -12700,36 +12784,19 @@ save pydis_start, pydis_end
 ;     return_45
 ;     return_46
 ;     return_47
-;     return_48
-;     return_49
 ;     return_5
-;     return_50
-;     return_51
 ;     return_6
 ;     return_7
 ;     return_8
 ;     return_9
-;     sub_ca6f1
-;     sub_ca799
-;     sub_ca7db
-;     sub_cab56
-;     sub_cab93
-;     sub_cab9b
-;     sub_cacba
 ;     sub_cacbd
 ;     sub_cad43
 ;     sub_cad48
-;     sub_cad9a
-;     sub_cad9c
-;     sub_cadd4
 ;     sub_cae67
 ;     sub_cae8a
 ;     sub_caef7
 ;     sub_caf33
 ;     sub_cb045
-;     sub_cb1e3
-;     sub_cb1f7
-;     sub_cb228
 ;     sub_cb240
 ;     sub_cb2ed
 ;     sub_cb36b
@@ -12741,7 +12808,6 @@ save pydis_start, pydis_end
 ;     sub_cb65b
 ;     sub_cb67e
 ;     sub_cb6d4
-;     sub_cb6e5
 ;     sub_cb704
 ;     sub_cb80a
 
