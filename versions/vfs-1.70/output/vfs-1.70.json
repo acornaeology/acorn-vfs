@@ -735,13 +735,6 @@
       }
     },
     {
-      "addr": 34428,
-      "name": "disc_op_tpl_read_fsm",
-      "title": "Disc operation templates for FSM and directory reads",
-      "description": "Two overlapping disc operation control block templates that\nshare common fields. The templates are copied to workspace\n&C214-&C21F before issuing disc read commands.\n\ndisc_op_tpl_read_fsm (&867C, 10 bytes via l8816+offset):\n  Read 2 sectors from sector 0 into &C000 (FSM buffer).\n  Used to reload the free space map from disc.\n\ndisc_op_tpl_read_dir (&8687, 11 bytes):\n  Read 5 sectors from sector 2 into &C400 (directory buffer).\n  Used to load a directory from disc.\n\nThe templates overlap at &8687-&868B, sharing the result\nbyte (&01), host memory marker (&FFFF), and read command\n(&08). The zero byte at l8816 (&8686) provides padding\nwhen copying starts from &C214 instead of &C215.\n",
-      "fall_through": true
-    },
-    {
       "addr": 34450,
       "name": "parse_drive_from_ascii",
       "title": "Parse drive number from ASCII character",
@@ -987,12 +980,6 @@
       "description": "Print the 10-character padded filename from (&B6) via\nprint_padded_name, followed by the access attribute\nstring. Scans name bytes 4 down to 0, testing bit 7 of\neach to determine which attributes are set. Uses Y as the\nindex into both the entry and tbl_access_chars (\"RWLDE\"),\nso byte 0 maps to 'R', byte 1 to 'W', etc. X counts set\nattributes (starting at 3) to pad unset ones with spaces,\nproducing a fixed-width \"DLW \" or \"  WR\" style field.\nFollowed by the sequence number in parentheses.\n"
     },
     {
-      "addr": 36044,
-      "name": "tbl_access_chars",
-      "title": "Access attribute character table",
-      "description": "Five-character table 'RWLDE' used to look up and display\nfile access attributes. Indexed by attribute bit position.\n"
-    },
-    {
       "addr": 36049,
       "name": "print_hex_byte",
       "title": "Print a byte as two hex digits",
@@ -1039,12 +1026,6 @@
       "description": "Parse a full pathname and load the target directory\ninto the buffer. Handles drive specifiers, root,\nparent, and current directory references.\n"
     },
     {
-      "addr": 36482,
-      "name": "dummy_root_dir_entry",
-      "title": "Dummy directory entry for root directory '$'",
-      "description": "A synthetic 26-byte directory entry representing the root\ndirectory. Used when '$' is referenced directly to avoid\nloading the root directory just to read its metadata.\nThe entry has name '$' (padded with CR), access R/L/D\n(read, locked, directory), load/exec &00000000, length\n&00000500 (5 sectors), start sector 2.\n"
-    },
-    {
       "addr": 36509,
       "name": "star_info",
       "title": "*INFO command handler",
@@ -1073,13 +1054,6 @@
       "name": "jmp_indirect_fscv",
       "title": "Jump through FSCV indirect vector",
       "description": "Jump indirectly through the filing system control vector.\n"
-    },
-    {
-      "addr": 36649,
-      "name": "default_workspace_data",
-      "title": "Default workspace initialisation template",
-      "description": "29-byte template copied to workspace page &C300 during hard\nbreak initialisation (service call 2). Bytes beyond &1C are\nzeroed. Sets both CSD and library to the root directory '$'\non drive 0, sector 2.\n\n+00  wksp_csd_name (10 bytes): '$' + 9 spaces\n+0A  wksp_lib_name (10 bytes): '$' + 9 spaces\n+14  wksp_csd_sector (3 bytes): sector 2 (root directory)\n+17  wksp_current_drive: drive 0\n+18  wksp_lib_sector (3 bytes): sector 2 (root directory)\n+1B  wksp_lib_drive: drive 0\n+1C  wksp_prev_dir_sector low: sector 2\n",
-      "fall_through": true
     },
     {
       "addr": 36678,
@@ -1114,13 +1088,7 @@
       "addr": 38239,
       "name": "print_help_command_list",
       "title": "Print *HELP ADFS command list",
-      "description": "Print the ADFS command list for *HELP output, formatting\neach command name with padding.\n"
-    },
-    {
-      "addr": 38505,
-      "name": "help_param_list_spec",
-      "title": "*HELP parameter format strings",
-      "description": "Seven NUL-terminated strings displayed after command names in\nthe *HELP ADFS listing. Indexed via tbl_help_param_ptrs using\nnibble pairs from each command's parameter byte. Index 0 points\nto the NUL at &96B3 (end of the last string), producing no\noutput for commands with no parameters.\n\n  1: \"<List Spec>\"     Wildcard file specification\n  2: \"<Ob Spec>\"       Single object specification\n  3: \"<\\*Ob Spec\\*>\"     Optional wildcard specification\n  4: \"(<Drive>)\"       Optional drive number\n  5: \"<SP> <LP>\"       Start page and length page\n  6: \"(L)(W)(R)(E)\"    Access attribute flags\n  7: \"<Title>\"         Directory title string\n",
+      "description": "Print the ADFS command list for *HELP output, formatting\neach command name with padding.\n",
       "fall_through": true
     },
     {
@@ -1156,12 +1124,6 @@
       "on_entry": {
         "x": "workspace offset (0 for CSD, 10 for library)"
       }
-    },
-    {
-      "addr": 39095,
-      "name": "scsi_cmd_unpark",
-      "title": "SCSI unpark heads disc operation control block",
-      "description": "Disc operation control block used by *MOUNT to unpark (spin up)\nthe hard drive heads. Referenced indirectly as X=&9F, Y=&A1\nfrom star_mount. Issues SCSI command &1B (Start/Stop Unit)\nwith count=1 (start/unpark). The companion block at\nscsi_cmd_park (&A0EA) has count=0 (stop/park) and is used\nby *BYE.\n"
     },
     {
       "addr": 39106,
@@ -1579,10 +1541,52 @@
       "align": "before_label"
     },
     {
+      "addr": 34428,
+      "name": "disc_op_tpl_read_fsm",
+      "title": "Control blocks for reading the FSM and root directory",
+      "description": "Two OSWORD &62-style control blocks used when a drive is first\naccessed. Each is a controller byte, a four-byte transfer address in\nthe I/O processor, and a six-byte SCSI command block (opcode, three\naddress bytes with the LUN in the top bits, sector count, control).\nThe first reads sectors 0-1 (the free space map) to &C000; the second\nreads sectors 2-6 (the root directory, $) to &C400.",
+      "align": "before_label"
+    },
+    {
+      "addr": 36044,
+      "name": "l8ccc",
+      "title": "Access attribute character table",
+      "description": "Five-character table 'RWLDE' used to look up and display\nfile access attributes. Indexed by attribute bit position.\n",
+      "align": "before_label"
+    },
+    {
+      "addr": 36482,
+      "name": "dummy_root_dir_entry",
+      "title": "Dummy directory entry for root directory '$'",
+      "description": "A synthetic 26-byte directory entry representing the root\ndirectory. Used when '$' is referenced directly to avoid\nloading the root directory just to read its metadata.\nThe entry has name '$' (padded with CR), access R/L/D\n(read, locked, directory), load/exec &00000000, length\n&00000500 (5 sectors), start sector 2.\n",
+      "align": "before_label"
+    },
+    {
+      "addr": 36649,
+      "name": "default_workspace_data",
+      "title": "Default workspace initialisation template",
+      "description": "29-byte template copied to workspace page &1100 during hard\nbreak initialisation (service call 2). Bytes beyond &1C are\nzeroed. Sets both CSD and library to the root directory '$'\non drive 0, sector 2.\n\n+00  wksp_csd_name (10 bytes): '$' + 9 spaces\n+0A  wksp_lib_name (10 bytes): '$' + 9 spaces\n+14  wksp_csd_sector (3 bytes): sector 2 (root directory)\n+17  wksp_current_drive: drive 0\n+18  wksp_lib_sector (3 bytes): sector 2 (root directory)\n+1B  wksp_lib_drive: drive 0\n+1C  wksp_prev_dir_sector low: sector 2\n",
+      "align": "before_label"
+    },
+    {
+      "addr": 38505,
+      "name": "help_param_list_spec",
+      "title": "*HELP parameter format strings",
+      "description": "Seven NUL-terminated strings displayed after command names in\nthe *HELP ADFS listing. Indexed via tbl_help_param_ptrs using\nnibble pairs from each command's parameter byte. Index 0 points\nto the NUL at &9FD7 (end of the last string), producing no\noutput for commands with no parameters.\n\n  1: \"<List Spec>\"     Wildcard file specification\n  2: \"<Ob Spec>\"       Single object specification\n  3: \"<\\*Ob Spec\\*>\"     Optional wildcard specification\n  4: \"(<Drive>)\"       Optional drive number\n  5: \"<SP> <LP>\"       Start page and length page\n  6: \"(L)(W)(R)(E)\"    Access attribute flags\n  7: \"<Title>\"         Directory title string\n",
+      "align": "before_label"
+    },
+    {
       "addr": 38580,
       "name": "tbl_commands",
       "title": "Filing-system command table",
       "description": "Table of the *commands VFS recognises while it is the current\nfiling system. Each entry is the command name in ASCII, then the\nhandler address minus one stored high byte first, then a byte\ngiving the parameter syntax shown by *HELP VFS (high nibble and\nlow nibble each index tbl_help_param_ptrs).\n\nThe high byte of the handler address has bit 7 set, which is what\nends the name. The table ends with a bare address pair (no name)\nfor star_run, the handler used when no name matches: an unknown\ncommand is tried as a file to *RUN.\n\nOnly ten of ADFS's commands survive; those that would write to\nthe disc are absent.",
+      "align": "before_label"
+    },
+    {
+      "addr": 39095,
+      "name": "scsi_cmd_start_unit",
+      "title": "Start Unit control block",
+      "description": "OSWORD &62-style control block that *MOUNT passes to\nexec_disc_command (X=&B7, Y=&98) to send the player SCSI command &1B\n(Start/Stop Unit) with bit 0 of the count byte set: start. The AIV\nUser Guide describes this as the \"Start unit\" command that *MOUNT\nsends; no data is transferred.",
       "align": "before_label"
     },
     {
@@ -1605,9 +1609,6 @@
     "l0001": 1,
     "l0002": 2,
     "l0003": 3,
-    "l000d": 13,
-    "l0020": 32,
-    "l0057": 87,
     "l0084": 132,
     "l0085": 133,
     "l0086": 134,
@@ -1744,8 +1745,6 @@
     "l093c": 2364,
     "l093d": 2365,
     "l093e": 2366,
-    "l0d0d": 3341,
-    "l0d8d": 3469,
     "l0d92": 3474,
     "l0d93": 3475,
     "l0d94": 3476,
@@ -1760,10 +1759,6 @@
     "l0d9d": 3485,
     "l0d9e": 3486,
     "rom_wksp_table": 3568,
-    "l2020": 8224,
-    "l2420": 9248,
-    "l4544": 17732,
-    "l694c": 26956,
     "fsm_sector_0": 49152,
     "fsm_s0_pre_disc_size": 49403,
     "fsm_s0_disc_size_mid": 49405,
@@ -1864,7 +1859,7 @@
     "wksp_cur_channel": 49877,
     "wksp_cmd_tail": 49878,
     "wksp_saved_acccon": 49879,
-    "wksp_compaction_reported": 49880,
+    "wksp_config_flags": 49880,
     "lc2d9": 49881,
     "wksp_alt_csd_sector": 49918,
     "wksp_csd_name": 49920,
@@ -3539,14 +3534,14 @@
     },
     {
       "addr": 49880,
-      "name": "wksp_compaction_reported",
+      "name": "wksp_config_flags",
       "length": 1,
       "group": "ram_workspace",
       "access": [
         "r",
         "w"
       ],
-      "description": "Flag: a compaction-needed condition has already been reported."
+      "description": "Bit 6 of the VFS configuration byte in CMOS RAM (0 or &40), copied at reset; the drive-selection code consults it when the current drive is unset."
     },
     {
       "addr": 49918,
@@ -11531,7 +11526,7 @@
       "bytes": [
         74
       ],
-      "comment_inline": "High nibble down",
+      "comment_inline": "Shift the high nibble",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -11540,7 +11535,7 @@
       "bytes": [
         74
       ],
-      "comment_inline": "to the low",
+      "comment_inline": "down into",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -11549,7 +11544,7 @@
       "bytes": [
         74
       ],
-      "comment_inline": "four bits",
+      "comment_inline": "the low",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -11558,7 +11553,7 @@
       "bytes": [
         74
       ],
-      "comment_inline": "(continued)",
+      "comment_inline": "nibble",
       "type": "code",
       "mnemonic": "lsr"
     },
@@ -12597,8 +12592,9 @@
         0
       ],
       "labels": [
-        "l849b"
+        "str_hugo"
       ],
+      "comment_inline": "Zero byte before the identity string",
       "xref_summaries": [
         "&849b used as index base 1 time by &9b4b"
       ],
@@ -12621,6 +12617,7 @@
         103,
         111
       ],
+      "comment_inline": "\"Hugo\": directory identity string",
       "type": "string",
       "string": "Hugo"
     },
@@ -13152,7 +13149,7 @@
         176,
         1
       ],
-      "comment_inline": "Total >= requested: space exists",
+      "comment_inline": "Total >= requested: return",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "return_6",
@@ -13164,6 +13161,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Not enough space: return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -13175,6 +13173,7 @@
       "labels": [
         "return_6"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&84ef referenced 1 time by &84ec"
       ],
@@ -15546,6 +15545,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "Save name position",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -15554,6 +15554,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and pattern position",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -15587,6 +15588,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "No match from here: restore",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -15595,6 +15597,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "the saved positions",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -16174,36 +16177,31 @@
     {
       "addr": 34428,
       "bytes": [
-        1,
-        0
+        1
       ],
       "labels": [
         "disc_op_tpl_read_fsm"
       ],
-      "comment_inline": "Result: &01 (default)",
-      "type": "code",
-      "mnemonic": "ora",
-      "operand": "(l0000,x)",
-      "target": 0,
-      "target_label": "l0000"
-    },
-    {
-      "addr": 34430,
-      "bytes": [
-        192,
-        255
-      ],
-      "type": "code",
-      "mnemonic": "cpy",
-      "operand": "#&ff"
-    },
-    {
-      "addr": 34432,
-      "bytes": [
-        255
-      ],
+      "comment_inline": "Controller 1",
       "type": "byte",
       "values": [
+        1
+      ]
+    },
+    {
+      "addr": 34429,
+      "bytes": [
+        0,
+        192,
+        255,
+        255
+      ],
+      "comment_inline": "Transfer address &FFFFC000: fsm_sector_0",
+      "type": "byte",
+      "values": [
+        0,
+        192,
+        255,
         255
       ]
     },
@@ -16212,7 +16210,7 @@
       "bytes": [
         8
       ],
-      "comment_inline": "Command: &08 (read sectors)",
+      "comment_inline": "SCSI command &08: Read",
       "type": "byte",
       "values": [
         8
@@ -16221,33 +16219,15 @@
     {
       "addr": 34434,
       "bytes": [
+        0,
+        0,
         0
       ],
-      "comment_inline": "Sector high: &00",
+      "comment_inline": "Start sector 0",
       "type": "byte",
       "values": [
-        0
-      ]
-    },
-    {
-      "addr": 34435,
-      "bytes": [
-        0
-      ],
-      "comment_inline": "Sector mid: &00",
-      "type": "byte",
-      "values": [
-        0
-      ]
-    },
-    {
-      "addr": 34436,
-      "bytes": [
-        0
-      ],
-      "comment_inline": "Sector low: &00 (sector 0)",
-      "type": "byte",
-      "values": [
+        0,
+        0,
         0
       ]
     },
@@ -16256,7 +16236,7 @@
       "bytes": [
         2
       ],
-      "comment_inline": "Sector count: &02 (2 sectors for FSM)",
+      "comment_inline": "Two sectors",
       "type": "byte",
       "values": [
         2
@@ -16267,10 +16247,7 @@
       "bytes": [
         0
       ],
-      "labels": [
-        "disc_op_tpl_padding"
-      ],
-      "comment_inline": "Padding: &00 (for 12-byte copy from &C214)",
+      "comment_inline": "Control byte 0",
       "type": "byte",
       "values": [
         0
@@ -16279,13 +16256,12 @@
     {
       "addr": 34439,
       "bytes": [
-        1,
-        0
+        1
       ],
       "labels": [
         "disc_op_tpl_read_dir"
       ],
-      "comment_inline": "Result: &01 (default)",
+      "comment_inline": "Controller 1",
       "xref_summaries": [
         "&8687 used as index base 3 times by &87eb, &882d, &8e60"
       ],
@@ -16303,32 +16279,25 @@
           "kind": "indexed"
         }
       ],
-      "type": "code",
-      "mnemonic": "ora",
-      "operand": "(l0000,x)",
-      "target": 0,
-      "target_label": "l0000"
-    },
-    {
-      "addr": 34441,
-      "bytes": [
-        196,
-        255
-      ],
-      "type": "code",
-      "mnemonic": "cpy",
-      "operand": "zp_escape_flag",
-      "target": 255,
-      "target_label": "zp_escape_flag"
-    },
-    {
-      "addr": 34443,
-      "bytes": [
-        255
-      ],
-      "comment_inline": "Memory address byte 4: &FF (host memory)",
       "type": "byte",
       "values": [
+        1
+      ]
+    },
+    {
+      "addr": 34440,
+      "bytes": [
+        0,
+        196,
+        255,
+        255
+      ],
+      "comment_inline": "Transfer address &FFFFC400: dir_buffer",
+      "type": "byte",
+      "values": [
+        0,
+        196,
+        255,
         255
       ]
     },
@@ -16337,7 +16306,7 @@
       "bytes": [
         8
       ],
-      "comment_inline": "Command: &08 (read sectors)",
+      "comment_inline": "SCSI command &08: Read",
       "type": "byte",
       "values": [
         8
@@ -16346,46 +16315,37 @@
     {
       "addr": 34445,
       "bytes": [
-        0
-      ],
-      "comment_inline": "Sector high: &00",
-      "type": "byte",
-      "values": [
-        0
-      ]
-    },
-    {
-      "addr": 34446,
-      "bytes": [
-        0
-      ],
-      "comment_inline": "Sector mid: &00",
-      "type": "byte",
-      "values": [
-        0
-      ]
-    },
-    {
-      "addr": 34447,
-      "bytes": [
+        0,
+        0,
         2
       ],
-      "comment_inline": "Sector low: &02 (sector 2 = root dir)",
+      "comment_inline": "Start sector 2",
       "type": "byte",
       "values": [
+        0,
+        0,
         2
       ]
     },
     {
       "addr": 34448,
       "bytes": [
-        5,
-        0
+        5
       ],
-      "comment_inline": "Sector count: &05 (5 sectors per directory)",
+      "comment_inline": "Five sectors",
       "type": "byte",
       "values": [
-        5,
+        5
+      ]
+    },
+    {
+      "addr": 34449,
+      "bytes": [
+        0
+      ],
+      "comment_inline": "Control byte 0",
+      "type": "byte",
+      "values": [
         0
       ]
     },
@@ -16517,6 +16477,7 @@
       "bytes": [
         58
       ],
+      "comment_inline": "'a'-'h' to &60-&67 (drive in bits 0-2)",
       "type": "code",
       "mnemonic": "dec"
     },
@@ -17040,6 +17001,7 @@
         165,
         205
       ],
+      "comment_inline": "Drive unset: is a controller present (bit 5)?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "zp_vfs_flags",
@@ -17062,6 +17024,7 @@
         240,
         5
       ],
+      "comment_inline": "No: A=0, use drive 0",
       "type": "code",
       "mnemonic": "beq",
       "operand": "c86f5",
@@ -17075,11 +17038,12 @@
         216,
         194
       ],
+      "comment_inline": "Configuration flags (0 or &40)",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "wksp_compaction_reported",
+      "operand": "wksp_config_flags",
       "target": 49880,
-      "target_label": "wksp_compaction_reported"
+      "target_label": "wksp_config_flags"
     },
     {
       "addr": 34547,
@@ -17087,6 +17051,7 @@
         41,
         128
       ],
+      "comment_inline": "Bit 7 is never set: drive 0",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&80"
@@ -17101,6 +17066,7 @@
       "labels": [
         "c86f5"
       ],
+      "comment_inline": "Set the current drive",
       "xref_summaries": [
         "&86f5 referenced 1 time by &86ee"
       ],
@@ -17125,6 +17091,7 @@
       "labels": [
         "c86f8"
       ],
+      "comment_inline": "Bit 4: FSM inconsistent while loading",
       "xref_summaries": [
         "&86f8 referenced 1 time by &86e8"
       ],
@@ -17144,6 +17111,7 @@
         4,
         205
       ],
+      "comment_inline": "Mark the FSM as being loaded",
       "type": "code",
       "mnemonic": "tsb",
       "operand": "zp_vfs_flags",
@@ -17156,6 +17124,7 @@
         162,
         124
       ],
+      "comment_inline": "X=&7C: FSM read control block low",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&7c"
@@ -17166,6 +17135,7 @@
         160,
         134
       ],
+      "comment_inline": "Y=&86: control block high",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&86"
@@ -17177,6 +17147,7 @@
         97,
         130
       ],
+      "comment_inline": "Read sectors 0-1 into the FSM buffers",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "exec_disc_command",
@@ -17189,6 +17160,7 @@
         169,
         16
       ],
+      "comment_inline": "Bit 4: FSM inconsistent",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&10"
@@ -17199,6 +17171,7 @@
         20,
         205
       ],
+      "comment_inline": "FSM loaded: clear the flag",
       "type": "code",
       "mnemonic": "trb",
       "operand": "zp_vfs_flags",
@@ -27056,9 +27029,9 @@
       "comment_inline": "C=1: get letter from 'RWLDE'[Y]",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "tbl_access_chars,y",
+      "operand": "l8ccc,y",
       "target": 36044,
-      "target_label": "tbl_access_chars"
+      "target_label": "l8ccc"
     },
     {
       "addr": 36008,
@@ -27294,10 +27267,13 @@
       "addr": 36044,
       "bytes": [
         82,
-        87
+        87,
+        76,
+        68,
+        69
       ],
       "labels": [
-        "tbl_access_chars"
+        "l8ccc"
       ],
       "xref_summaries": [
         "&8ccc used as index base 1 time by &8ca5"
@@ -27308,24 +27284,8 @@
           "kind": "indexed"
         }
       ],
-      "type": "code",
-      "mnemonic": "eor",
-      "operand": "(l0057)",
-      "target": 87,
-      "target_label": "l0057"
-    },
-    {
-      "addr": 36046,
-      "bytes": [
-        76,
-        68,
-        69
-      ],
-      "type": "code",
-      "mnemonic": "jmp",
-      "operand": "l4544",
-      "target": 17732,
-      "target_label": "l4544"
+      "type": "string",
+      "string": "RWLDE"
     },
     {
       "addr": 36049,
@@ -29948,75 +29908,84 @@
     {
       "addr": 36482,
       "bytes": [
-        164,
-        13
+        164
       ],
       "labels": [
         "dummy_root_dir_entry"
       ],
       "comment_inline": "'$' + bit 7 (R access): filename char 0",
-      "type": "code",
-      "mnemonic": "ldy",
-      "operand": "l000d",
-      "target": 13,
-      "target_label": "l000d"
+      "type": "byte",
+      "values": [
+        164
+      ]
+    },
+    {
+      "addr": 36483,
+      "bytes": [
+        13
+      ],
+      "comment_inline": "CR: filename padding char 1",
+      "type": "byte",
+      "values": [
+        13
+      ]
     },
     {
       "addr": 36484,
       "bytes": [
-        141,
-        141,
-        13
+        141
       ],
       "comment_inline": "CR + bit 7 (L access): filename char 2",
-      "type": "code",
-      "mnemonic": "sta",
-      "operand": "l0d8d",
-      "target": 3469,
-      "target_label": "l0d8d"
+      "type": "byte",
+      "values": [
+        141
+      ]
     },
     {
-      "addr": 36487,
+      "addr": 36485,
       "bytes": [
+        141
+      ],
+      "comment_inline": "CR + bit 7 (D=directory): filename char 3",
+      "type": "byte",
+      "values": [
+        141
+      ]
+    },
+    {
+      "addr": 36486,
+      "bytes": [
+        13,
+        13,
+        13,
         13,
         13,
         13
       ],
-      "type": "code",
-      "mnemonic": "ora",
-      "operand": "l0d0d",
-      "target": 3341,
-      "target_label": "l0d0d"
-    },
-    {
-      "addr": 36490,
-      "bytes": [
+      "comment_inline": "CR padding: filename chars 4-9",
+      "type": "byte",
+      "values": [
         13,
         13,
-        0
-      ],
-      "type": "code",
-      "mnemonic": "ora",
-      "operand": "l000d",
-      "target": 13,
-      "target_label": "l000d"
+        13,
+        13,
+        13,
+        13
+      ]
     },
     {
-      "addr": 36493,
+      "addr": 36492,
       "bytes": [
-        0
-      ],
-      "type": "code",
-      "mnemonic": "brk"
-    },
-    {
-      "addr": 36494,
-      "bytes": [
+        0,
+        0,
         0,
         0
       ],
+      "comment_inline": "Load address: &00000000",
       "type": "byte",
       "values": [
+        0,
+        0,
         0,
         0
       ]
@@ -30052,14 +30021,23 @@
     {
       "addr": 36501,
       "bytes": [
-        5,
-        0,
-        0
+        5
       ],
       "comment_inline": "Length byte 1: &05 (5 sectors = &500 bytes)",
       "type": "byte",
       "values": [
-        5,
+        5
+      ]
+    },
+    {
+      "addr": 36502,
+      "bytes": [
+        0,
+        0
+      ],
+      "comment_inline": "Length bytes 2-3: &0000",
+      "type": "byte",
+      "values": [
         0,
         0
       ]
@@ -31074,6 +31052,14 @@
       "addr": 36649,
       "bytes": [
         36,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
         32
       ],
       "labels": [
@@ -31089,89 +31075,29 @@
           "kind": "indexed"
         }
       ],
-      "type": "code",
-      "mnemonic": "bit",
-      "operand": "l0020",
-      "target": 32,
-      "target_label": "l0020"
+      "type": "string",
+      "string": "$         "
     },
     {
-      "addr": 36651,
+      "addr": 36659,
       "bytes": [
+        36,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
         32,
         32,
         32
       ],
-      "type": "code",
-      "mnemonic": "jsr",
-      "operand": "l2020",
-      "target": 8224,
-      "target_label": "l2020"
-    },
-    {
-      "addr": 36654,
-      "bytes": [
-        32,
-        32,
-        32
+      "labels": [
+        "default_lib_name"
       ],
-      "type": "code",
-      "mnemonic": "jsr",
-      "operand": "l2020",
-      "target": 8224,
-      "target_label": "l2020"
-    },
-    {
-      "addr": 36657,
-      "bytes": [
-        32,
-        32,
-        36
-      ],
-      "type": "code",
-      "mnemonic": "jsr",
-      "operand": "l2420",
-      "target": 9248,
-      "target_label": "l2420"
-    },
-    {
-      "addr": 36660,
-      "bytes": [
-        32,
-        32,
-        32
-      ],
-      "type": "code",
-      "mnemonic": "jsr",
-      "operand": "l2020",
-      "target": 8224,
-      "target_label": "l2020"
-    },
-    {
-      "addr": 36663,
-      "bytes": [
-        32,
-        32,
-        32
-      ],
-      "type": "code",
-      "mnemonic": "jsr",
-      "operand": "l2020",
-      "target": 8224,
-      "target_label": "l2020"
-    },
-    {
-      "addr": 36666,
-      "bytes": [
-        32,
-        32,
-        32
-      ],
-      "type": "code",
-      "mnemonic": "jsr",
-      "operand": "l2020",
-      "target": 8224,
-      "target_label": "l2020"
+      "comment_inline": "'$' + 9 spaces: default library name",
+      "type": "string",
+      "string": "$         "
     },
     {
       "addr": 36669,
@@ -35996,9 +35922,9 @@
       ],
       "type": "code",
       "mnemonic": "sta",
-      "operand": "wksp_compaction_reported",
+      "operand": "wksp_config_flags",
       "target": 49880,
-      "target_label": "wksp_compaction_reported"
+      "target_label": "wksp_config_flags"
     },
     {
       "addr": 37252,
@@ -36335,9 +36261,9 @@
       "comment_inline": "Store in workspace base",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "wksp_compaction_reported",
+      "operand": "wksp_config_flags",
       "target": 49880,
-      "target_label": "wksp_compaction_reported"
+      "target_label": "wksp_config_flags"
     },
     {
       "addr": 37317,
@@ -44223,21 +44149,7 @@
       "bytes": [
         60,
         76,
-        105
-      ],
-      "labels": [
-        "help_param_list_spec"
-      ],
-      "comment_inline": "Index 1: file list specification",
-      "type": "code",
-      "mnemonic": "bit",
-      "operand": "l694c,x",
-      "target": 26956,
-      "target_label": "l694c"
-    },
-    {
-      "addr": 38508,
-      "bytes": [
+        105,
         115,
         116,
         32,
@@ -44245,20 +44157,15 @@
         112,
         101,
         99,
-        62
+        62,
+        0
       ],
+      "labels": [
+        "help_param_list_spec"
+      ],
+      "comment_inline": "Index 1: file list specification",
       "type": "string",
-      "string": "st Spec>"
-    },
-    {
-      "addr": 38516,
-      "bytes": [
-        0
-      ],
-      "type": "byte",
-      "values": [
-        0
-      ]
+      "string": "<List Spec>."
     },
     {
       "addr": 38517,
@@ -44271,20 +44178,15 @@
         112,
         101,
         99,
-        62
+        62,
+        0
       ],
+      "labels": [
+        "help_param_ob_spec"
+      ],
+      "comment_inline": "Index 2: object specification",
       "type": "string",
-      "string": "<Ob Spec>"
-    },
-    {
-      "addr": 38526,
-      "bytes": [
-        0
-      ],
-      "type": "byte",
-      "values": [
-        0
-      ]
+      "string": "<Ob Spec>."
     },
     {
       "addr": 38527,
@@ -44299,20 +44201,15 @@
         101,
         99,
         42,
-        62
+        62,
+        0
       ],
+      "labels": [
+        "help_param_wild_ob_spec"
+      ],
+      "comment_inline": "Index 3: wildcard object specification",
       "type": "string",
-      "string": "<*Ob Spec*>"
-    },
-    {
-      "addr": 38538,
-      "bytes": [
-        0
-      ],
-      "type": "byte",
-      "values": [
-        0
-      ]
+      "string": "<*Ob Spec*>."
     },
     {
       "addr": 38539,
@@ -44325,20 +44222,15 @@
         118,
         101,
         62,
-        41
+        41,
+        0
       ],
+      "labels": [
+        "help_param_drive"
+      ],
+      "comment_inline": "Index 4: optional drive number",
       "type": "string",
-      "string": "(<Drive>)"
-    },
-    {
-      "addr": 38548,
-      "bytes": [
-        0
-      ],
-      "type": "byte",
-      "values": [
-        0
-      ]
+      "string": "(<Drive>)."
     },
     {
       "addr": 38549,
@@ -44351,24 +44243,15 @@
         60,
         76,
         80,
-        62
+        62,
+        0
       ],
       "labels": [
         "help_param_sp_lp"
       ],
       "comment_inline": "Index 5: *COMPACT start/length pages",
       "type": "string",
-      "string": "<SP> <LP>"
-    },
-    {
-      "addr": 38558,
-      "bytes": [
-        0
-      ],
-      "type": "byte",
-      "values": [
-        0
-      ]
+      "string": "<SP> <LP>."
     },
     {
       "addr": 38559,
@@ -44384,24 +44267,15 @@
         41,
         40,
         69,
-        41
+        41,
+        0
       ],
       "labels": [
         "help_param_access"
       ],
       "comment_inline": "Index 6: access attribute flags",
       "type": "string",
-      "string": "(L)(W)(R)(E)"
-    },
-    {
-      "addr": 38571,
-      "bytes": [
-        0
-      ],
-      "type": "byte",
-      "values": [
-        0
-      ]
+      "string": "(L)(W)(R)(E)."
     },
     {
       "addr": 38572,
@@ -44412,27 +44286,20 @@
         116,
         108,
         101,
-        62
+        62,
+        0
       ],
       "labels": [
         "help_param_title"
       ],
+      "sub_labels": {
+        "38579": [
+          "help_param_none"
+        ]
+      },
       "comment_inline": "Index 7: directory title string",
       "type": "string",
-      "string": "<Title>"
-    },
-    {
-      "addr": 38579,
-      "bytes": [
-        0
-      ],
-      "labels": [
-        "help_param_none"
-      ],
-      "type": "byte",
-      "values": [
-        0
-      ]
+      "string": "<Title>."
     },
     {
       "addr": 38580,
@@ -48097,24 +47964,44 @@
         0
       ],
       "labels": [
-        "scsi_cmd_unpark"
+        "scsi_cmd_start_unit"
       ],
-      "comment_inline": "Result: &00",
-      "type": "code",
-      "mnemonic": "brk"
+      "comment_inline": "Controller 0 (defaults to 1)",
+      "type": "byte",
+      "values": [
+        0
+      ]
     },
     {
       "addr": 39096,
       "bytes": [
-        0,
-        201,
-        255
+        0
       ],
-      "comment_inline": "Memory address low: &00",
+      "comment_inline": "Transfer address low: &00",
       "type": "byte",
       "values": [
-        0,
-        201,
+        0
+      ]
+    },
+    {
+      "addr": 39097,
+      "bytes": [
+        201
+      ],
+      "comment_inline": "Transfer address high: &C9 (unused)",
+      "type": "byte",
+      "values": [
+        201
+      ]
+    },
+    {
+      "addr": 39098,
+      "bytes": [
+        255
+      ],
+      "comment_inline": "Memory address byte 3: &FF (host memory)",
+      "type": "byte",
+      "values": [
         255
       ]
     },
@@ -48176,13 +48063,22 @@
     {
       "addr": 39104,
       "bytes": [
-        1,
-        0
+        1
       ],
-      "comment_inline": "Sector count: &01 (start/unpark heads)",
+      "comment_inline": "Count bit 0 set: start the unit",
       "type": "byte",
       "values": [
-        1,
+        1
+      ]
+    },
+    {
+      "addr": 39105,
+      "bytes": [
+        0
+      ],
+      "comment_inline": "Control: &00",
+      "type": "byte",
+      "values": [
         0
       ]
     },
@@ -52351,9 +52247,9 @@
       "comment_inline": "Check against \"Hugo\" string",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l849b,x",
+      "operand": "str_hugo,x",
       "target": 33947,
-      "target_label": "l849b"
+      "target_label": "str_hugo"
     },
     {
       "addr": 39758,

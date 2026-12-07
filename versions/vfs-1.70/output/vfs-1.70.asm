@@ -65,19 +65,13 @@ osbyte_insert_input_buffer               = &99
 
 ; Memory locations
 l0000                     = &00
-; &00 used as index base 6 times by &867c, &8687, &9c4e, &9c79, &9c8c, &9cba
+; &00 used as index base 4 times by &9c4e, &9c79, &9c8c, &9cba
 l0001                     = &01
 ; &01 used as index base 4 times by &9c53, &9c7e, &9c91, &9cbf
 l0002                     = &02
 ; &02 used as index base 4 times by &9c58, &9c83, &9c96, &9cc4
 l0003                     = &03
 ; &03 used as index base 4 times by &9c5d, &9c88, &9c9b, &9cc9
-l000d                     = &0d
-; &0d referenced 2 times by &8e82, &8e8a
-l0020                     = &20
-; &20 referenced 1 time by &8f29
-l0057                     = &57
-; &57 referenced 1 time by &8ccc
 l0084                     = &84
 ; &84 referenced 24 times by &b11c, &b15f, &b169, &b1fa, &b20c, &b213, &b219, &b222, &b306, &b324, &b340, &b357, &b38c, &b3b5, &b3d0, &b3e7, &b416, &b428, &b442, &b56d, &b581, &b614, &b6d9, &b6df; also used as index base 2 times by &b1f2, &b22d
 l0085                     = &85
@@ -193,7 +187,7 @@ romsel_copy               = &f4  ; MOS RAM copy of the paged-ROM select latch. A
 l00fc                     = &fc
 ; &fc referenced 2 times by &b561, &b618
 zp_escape_flag            = &ff  ; MOS Escape flag (bit 7 set when an Escape is pending); ADFS polls it during long operations.
-; &ff referenced 2 times by &8689, &ad0e
+; &ff referenced 1 time by &ad0e
 brk_error_block           = &0100
 ; &0100 referenced 2 times by &83d8, &83fc; also used as index base 9 times by &833e, &8348, &8367, &8378, &837e, &8396, &83a5, &841d, &8454
 brk_error_block_1         = &0101
@@ -304,10 +298,6 @@ l093d                     = &093d
 ; &093d referenced 3 times by &b733, &b74b, &b791
 l093e                     = &093e
 ; &093e referenced 3 times by &b739, &b754, &b795
-l0d0d                     = &0d0d
-; &0d0d referenced 1 time by &8e87
-l0d8d                     = &0d8d
-; &0d8d referenced 1 time by &8e84
 l0d92                     = &0d92
 ; &0d92 referenced 7 times by &936b, &af3d, &af4a, &af84, &af95, &b006, &b637
 l0d93                     = &0d93
@@ -336,14 +326,6 @@ l0d9e                     = &0d9e
 ; &0d9e referenced 1 time by &93ed
 rom_wksp_table            = &0df0  ; Base of the sideways-ROM private workspace table (&0DF0-&0DFF, one byte per ROM bank holding the high byte of that ROM's private RAM). ADFS reads and updates its own bank's entry.
 ; &0df0 used as index base 16 times by &8faf, &9108, &910e, &9148, &9316, &9320, &9b6a, &b113, &b202, &b242, &b314, &b348, &b35f, &b4d4, &b577, &b6e7
-l2020                     = &2020
-; &2020 referenced 5 times by &8f2b, &8f2e, &8f34, &8f37, &8f3a
-l2420                     = &2420
-; &2420 referenced 1 time by &8f31
-l4544                     = &4544
-; &4544 referenced 1 time by &8cce
-l694c                     = &694c
-; &694c used as index base 1 time by &9669
 fsm_sector_0              = &c000  ; Free space map sector 0 (&C000-&C0FF), the RAM image of on-disc sector 0. Holds the START sector address of each free-space fragment, 3 bytes per fragment, lowest first.
 ; &c000 used as index base 6 times by &8472, &84f3, &8546, &8556, &8bc0, &97a2
 fsm_s0_pre_disc_size      = &c0fb  ; Byte just below the total-disc-size field in FSM sector 0; read by the Y-indexed loop that fetches the size.
@@ -540,7 +522,7 @@ wksp_cmd_tail             = &c2d6  ; Pointer to the *command tail, low byte (hig
 ; &c2d6 referenced 1 time by &999d
 wksp_saved_acccon         = &c2d7  ; ACCCON as it was before a transfer to screen memory (&FFFExxxx) changed its X bit; restored and cleared by release_tube. Zero when nothing needs restoring.
 ; &c2d7 referenced 4 times by &804c, &8054, &805c, &91bc
-wksp_compaction_reported  = &c2d8  ; Flag: a compaction-needed condition has already been reported.
+wksp_config_flags         = &c2d8  ; Bit 6 of the VFS configuration byte in CMOS RAM (0 or &40), copied at reset; the drive-selection code consults it when the current drive is unset.
 ; &c2d8 referenced 3 times by &86f0, &9181, &91c2
 lc2d9                     = &c2d9
 ; &c2d9 referenced 2 times by &83b4, &9c08
@@ -1606,10 +1588,10 @@ cpu 1
 ; &8410 referenced 2 times by &8356, &838d
 .error_append_hex
     pha                                                               ; 8410: 48          H        ; Save the byte
-    lsr a                                                             ; 8411: 4a          J        ; High nibble down
-    lsr a                                                             ; 8412: 4a          J        ; to the low
-    lsr a                                                             ; 8413: 4a          J        ; four bits
-    lsr a                                                             ; 8414: 4a          J        ; (continued)
+    lsr a                                                             ; 8411: 4a          J        ; Shift the high nibble
+    lsr a                                                             ; 8412: 4a          J        ; down into
+    lsr a                                                             ; 8413: 4a          J        ; the low
+    lsr a                                                             ; 8414: 4a          J        ; nibble
     jsr store_hex_nibble                                              ; 8415: 20 19 84     ..      ; Output high nibble as hex digit
     pla                                                               ; 8418: 68          h        ; Restore original byte
 ; &8419 referenced 1 time by &8415
@@ -1790,9 +1772,9 @@ cpu 1
     equb &0d                                                          ; 8497: 0d          .        ; Reversed "YES" + CR
     equs "SEY"                                                        ; 8498: 53 45 59    SEY   
 ; &849b used as index base 1 time by &9b4b
-.l849b
-    equb &00                                                          ; 849b: 00          .     
-    equs "Hugo"                                                       ; 849c: 48 75 67... Hug...
+.str_hugo
+    equb &00                                                          ; 849b: 00          .        ; Zero byte before the identity string
+    equs "Hugo"                                                       ; 849c: 48 75 67... Hug...   ; "Hugo": directory identity string
 ; &84a0 referenced 1 time by &84af
 .return_5
     rts                                                               ; 84a0: 60          `        ; Return
@@ -1854,11 +1836,11 @@ cpu 1
     iny                                                               ; 84e8: c8          .        ; Next byte
     dex                                                               ; 84e9: ca          .        ; Next requested byte
     bpl compare_total_vs_requested                                    ; 84ea: 10 f6       ..       ; All 3 bytes?
-    bcs return_6                                                      ; 84ec: b0 01       ..       ; Total >= requested: space exists
-    rts                                                               ; 84ee: 60          `     
+    bcs return_6                                                      ; 84ec: b0 01       ..       ; Total >= requested: return
+    rts                                                               ; 84ee: 60          `        ; Not enough space: return
 ; &84ef referenced 1 time by &84ec
 .return_6
-    rts                                                               ; 84ef: 60          `     
+    rts                                                               ; 84ef: 60          `        ; Return
 ; &84f0 referenced 1 time by &84d8
 .use_best_fit_entry
     ldy #2                                                            ; 84f0: a0 02       ..       ; Y=2: copy best-fit entry sector addr
@@ -2164,12 +2146,12 @@ cpu 1
     bcc check_name_ended                                              ; 8624: 90 19       ..       ; End of name: check pattern trail
     cpx #&0a                                                          ; 8626: e0 0a       ..       ; X >= 10: end of name
     bcs check_name_ended                                              ; 8628: b0 15       ..       ; End of name: check pattern trail
-    phx                                                               ; 862a: da          .     
-    phy                                                               ; 862b: 5a          Z     
+    phx                                                               ; 862a: da          .        ; Save name position
+    phy                                                               ; 862b: 5a          Z        ; and pattern position
     jsr compare_filename                                              ; 862c: 20 c7 85     ..   
     beq discard_saved_positions                                       ; 862f: f0 08       ..    
-    ply                                                               ; 8631: 7a          z     
-    plx                                                               ; 8632: fa          .     
+    ply                                                               ; 8631: 7a          z        ; No match from here: restore
+    plx                                                               ; 8632: fa          .        ; the saved positions
     inx                                                               ; 8633: e8          .        ; Advance name position, try again
     bne try_star_position_loop                                        ; 8634: d0 e7       ..       ; Loop trying next position
 ; &8636 referenced 1 time by &8655
@@ -2255,41 +2237,28 @@ cpu 1
 .return_10
     rts                                                               ; 867b: 60          `        ; Return (Z clear = not found)
 ; ***************************************************************************************
-; Disc operation templates for FSM and directory reads
+; Control blocks for reading the FSM and root directory
 ;
-; Two overlapping disc operation control block templates that share common fields. The
-; templates are copied to workspace &C214-&C21F before issuing disc read commands.
-;
-; disc_op_tpl_read_fsm (&867C, 10 bytes via l8816+offset): Read 2 sectors from sector 0
-; into &C000 (FSM buffer). Used to reload the free space map from disc.
-;
-; disc_op_tpl_read_dir (&8687, 11 bytes): Read 5 sectors from sector 2 into &C400
-; (directory buffer). Used to load a directory from disc.
-;
-; The templates overlap at &8687-&868B, sharing the result byte (&01), host memory marker
-; (&FFFF), and read command (&08). The zero byte at l8816 (&8686) provides padding when
-; copying starts from &C214 instead of &C215.
+; Two OSWORD &62-style control blocks used when a drive is first accessed. Each is a
+; controller byte, a four-byte transfer address in the I/O processor, and a six-byte SCSI
+; command block (opcode, three address bytes with the LUN in the top bits, sector count,
+; control). The first reads sectors 0-1 (the free space map) to &C000; the second reads
+; sectors 2-6 (the root directory, $) to &C400.
 .disc_op_tpl_read_fsm
-    ora (l0000,x)                                                     ; 867c: 01 00       ..       ; Result: &01 (default)
-    cpy #&ff                                                          ; 867e: c0 ff       ..    
-    equb &ff                                                          ; 8680: ff          .     
-    equb &08                                                          ; 8681: 08          .        ; Command: &08 (read sectors)
-    equb &00                                                          ; 8682: 00          .        ; Sector high: &00
-    equb &00                                                          ; 8683: 00          .        ; Sector mid: &00
-    equb &00                                                          ; 8684: 00          .        ; Sector low: &00 (sector 0)
-    equb &02                                                          ; 8685: 02          .        ; Sector count: &02 (2 sectors for FSM)
-.disc_op_tpl_padding
-    equb &00                                                          ; 8686: 00          .        ; Padding: &00 (for 12-byte copy from &C214)
+    equb &01                                                          ; 867c: 01          .        ; Controller 1
+    equb &00, &c0, &ff, &ff                                           ; 867d: 00 c0 ff... ......   ; Transfer address &FFFFC000: fsm_sector_0
+    equb &08                                                          ; 8681: 08          .        ; SCSI command &08: Read
+    equb &00, &00, &00                                                ; 8682: 00 00 00    ...      ; Start sector 0
+    equb &02                                                          ; 8685: 02          .        ; Two sectors
+    equb &00                                                          ; 8686: 00          .        ; Control byte 0
 ; &8687 used as index base 3 times by &87eb, &882d, &8e60
 .disc_op_tpl_read_dir
-    ora (l0000,x)                                                     ; 8687: 01 00       ..       ; Result: &01 (default)
-    cpy zp_escape_flag                                                ; 8689: c4 ff       ..    
-    equb &ff                                                          ; 868b: ff          .        ; Memory address byte 4: &FF (host memory)
-    equb &08                                                          ; 868c: 08          .        ; Command: &08 (read sectors)
-    equb &00                                                          ; 868d: 00          .        ; Sector high: &00
-    equb &00                                                          ; 868e: 00          .        ; Sector mid: &00
-    equb &02                                                          ; 868f: 02          .        ; Sector low: &02 (sector 2 = root dir)
-    equb &05, &00                                                     ; 8690: 05 00       ..       ; Sector count: &05 (5 sectors per directory)
+    equb &01                                                          ; 8687: 01          .        ; Controller 1
+    equb &00, &c4, &ff, &ff                                           ; 8688: 00 c4 ff... ......   ; Transfer address &FFFFC400: dir_buffer
+    equb &08                                                          ; 868c: 08          .        ; SCSI command &08: Read
+    equb &00, &00, &02                                                ; 868d: 00 00 02    ...      ; Start sector 2
+    equb &05                                                          ; 8690: 05          .        ; Five sectors
+    equb &00                                                          ; 8691: 00          .        ; Control byte 0
 ; ***************************************************************************************
 ; Parse drive number from ASCII character
 ;
@@ -2314,7 +2283,7 @@ cpu 1
     bcc bad_drive_name                                                ; 869e: 90 18       ..       ; Below 'a': bad name
     cmp #&69 ; 'i'                                                    ; 86a0: c9 69       .i       ; Character >= 'i'?
     bcs bad_drive_name                                                ; 86a2: b0 14       ..       ; Above 'h': bad name
-    dec a                                                             ; 86a4: 3a          :     
+    dec a                                                             ; 86a4: 3a          :        ; 'a'-'h' to &60-&67 (drive in bits 0-2)
 ; &86a5 referenced 1 time by &8698
 .push_valid_drive
     pha                                                               ; 86a5: 48          H        ; Save drive digit on stack
@@ -2379,23 +2348,23 @@ cpu 1
     ldx wksp_current_drive                                            ; 86e4: ae 17 c3    ...      ; Check drive is initialised
     inx                                                               ; 86e7: e8          .        ; Drive = &FF (uninitialised)?
     bne c86f8                                                         ; 86e8: d0 0e       ..       ; Not &FF: drive is valid
-    lda zp_vfs_flags                                                  ; 86ea: a5 cd       ..    
+    lda zp_vfs_flags                                                  ; 86ea: a5 cd       ..       ; Drive unset: is a controller present (bit 5)?
     and #&20 ; ' '                                                    ; 86ec: 29 20       )     
-    beq c86f5                                                         ; 86ee: f0 05       ..    
-    lda wksp_compaction_reported                                      ; 86f0: ad d8 c2    ...   
-    and #&80                                                          ; 86f3: 29 80       ).    
+    beq c86f5                                                         ; 86ee: f0 05       ..       ; No: A=0, use drive 0
+    lda wksp_config_flags                                             ; 86f0: ad d8 c2    ...      ; Configuration flags (0 or &40)
+    and #&80                                                          ; 86f3: 29 80       ).       ; Bit 7 is never set: drive 0
 ; &86f5 referenced 1 time by &86ee
 .c86f5
-    sta wksp_current_drive                                            ; 86f5: 8d 17 c3    ...   
+    sta wksp_current_drive                                            ; 86f5: 8d 17 c3    ...      ; Set the current drive
 ; &86f8 referenced 1 time by &86e8
 .c86f8
-    lda #&10                                                          ; 86f8: a9 10       ..    
-    tsb zp_vfs_flags                                                  ; 86fa: 04 cd       ..    
-    ldx #&7c ; '|'                                                    ; 86fc: a2 7c       .|    
-    ldy #&86                                                          ; 86fe: a0 86       ..    
-    jsr exec_disc_command                                             ; 8700: 20 61 82     a.   
-    lda #&10                                                          ; 8703: a9 10       ..    
-    trb zp_vfs_flags                                                  ; 8705: 14 cd       ..    
+    lda #&10                                                          ; 86f8: a9 10       ..       ; Bit 4: FSM inconsistent while loading
+    tsb zp_vfs_flags                                                  ; 86fa: 04 cd       ..       ; Mark the FSM as being loaded
+    ldx #&7c ; '|'                                                    ; 86fc: a2 7c       .|       ; X=&7C: FSM read control block low
+    ldy #&86                                                          ; 86fe: a0 86       ..       ; Y=&86: control block high
+    jsr exec_disc_command                                             ; 8700: 20 61 82     a.      ; Read sectors 0-1 into the FSM buffers
+    lda #&10                                                          ; 8703: a9 10       ..       ; Bit 4: FSM inconsistent
+    trb zp_vfs_flags                                                  ; 8705: 14 cd       ..       ; FSM loaded: clear the flag
     lda wksp_alt_sector_hi                                            ; 8707: ad 2e c2    ...      ; Check if alt workspace is set
     bpl load_root_directory                                           ; 870a: 10 0b       ..       ; Set: skip CSD copy
     ldy #2                                                            ; 870c: a0 02       ..       ; Y=2: copy CSD sector to workspace
@@ -3506,7 +3475,7 @@ cpu 1
     lda (zp_entry_ptr_lo),y                                           ; 8ca0: b1 b6       ..       ; Get name byte Y from entry
     rol a                                                             ; 8ca2: 2a          *        ; Bit 7 (attribute flag) into carry
     bcc print_access_space                                            ; 8ca3: 90 07       ..       ; C=0: attribute not set, skip
-    lda tbl_access_chars,y                                            ; 8ca5: b9 cc 8c    ...      ; C=1: get letter from 'RWLDE'[Y]
+    lda l8ccc,y                                                       ; 8ca5: b9 cc 8c    ...      ; C=1: get letter from 'RWLDE'[Y]
     jsr c9728                                                         ; 8ca8: 20 28 97     (.   
     dex                                                               ; 8cab: ca          .        ; X-- (tracks set attribute count)
 ; &8cac referenced 1 time by &8ca3
@@ -3535,9 +3504,8 @@ cpu 1
 ; Five-character table 'RWLDE' used to look up and display file access attributes.
 ; Indexed by attribute bit position.
 ; &8ccc used as index base 1 time by &8ca5
-.tbl_access_chars
-    eor (l0057)                                                       ; 8ccc: 52 57       RW    
-    jmp l4544                                                         ; 8cce: 4c 44 45    LDE   
+.l8ccc
+    equs "RWLDE"                                                      ; 8ccc: 52 57 4c... RWL...
 ; ***************************************************************************************
 ; Print a byte as two hex digits
 ;
@@ -3823,15 +3791,16 @@ cpu 1
 ; entry has name '$' (padded with CR), access R/L/D (read, locked, directory), load/exec
 ; &00000000, length &00000500 (5 sectors), start sector 2.
 .dummy_root_dir_entry
-    ldy l000d                                                         ; 8e82: a4 0d       ..       ; '$' + bit 7 (R access): filename char 0
-    sta l0d8d                                                         ; 8e84: 8d 8d 0d    ...      ; CR + bit 7 (L access): filename char 2
-    ora l0d0d                                                         ; 8e87: 0d 0d 0d    ...   
-    equb &0d : equw l000d ; ora l000d (absolute)                      ; 8e8a: 0d 0d 00    ...   
-    brk                                                               ; 8e8d: 00          .     
-    equb &00, &00                                                     ; 8e8e: 00 00       ..    
+    equb &a4                                                          ; 8e82: a4          .        ; '$' + bit 7 (R access): filename char 0
+    equb &0d                                                          ; 8e83: 0d          .        ; CR: filename padding char 1
+    equb &8d                                                          ; 8e84: 8d          .        ; CR + bit 7 (L access): filename char 2
+    equb &8d                                                          ; 8e85: 8d          .        ; CR + bit 7 (D=directory): filename char 3
+    equb &0d, &0d, &0d, &0d, &0d, &0d                                 ; 8e86: 0d 0d 0d... ......   ; CR padding: filename chars 4-9
+    equb &00, &00, &00, &00                                           ; 8e8c: 00 00 00... ......   ; Load address: &00000000
     equb &00, &00, &00, &00                                           ; 8e90: 00 00 00... ......   ; Exec address: &00000000
     equb &00                                                          ; 8e94: 00          .        ; Length low: &00
-    equb &05, &00, &00                                                ; 8e95: 05 00 00    ...      ; Length byte 1: &05 (5 sectors = &500 bytes)
+    equb &05                                                          ; 8e95: 05          .        ; Length byte 1: &05 (5 sectors = &500 bytes)
+    equb &00, &00                                                     ; 8e96: 00 00       ..       ; Length bytes 2-3: &0000
     equb &02                                                          ; 8e98: 02          .        ; Start sector low: &02 (root directory)
     equb &00, &00                                                     ; 8e99: 00 00       ..       ; Start sector mid/high: &0000
     equb &00                                                          ; 8e9b: 00          .        ; Sequence number: &00
@@ -3957,7 +3926,7 @@ cpu 1
 ; ***************************************************************************************
 ; Default workspace initialisation template
 ;
-; 29-byte template copied to workspace page &C300 during hard break initialisation
+; 29-byte template copied to workspace page &1100 during hard break initialisation
 ; (service call 2). Bytes beyond &1C are zeroed. Sets both CSD and library to the root
 ; directory '$' on drive 0, sector 2.
 ;
@@ -3967,13 +3936,9 @@ cpu 1
 ; +1B  wksp_lib_drive: drive 0 +1C  wksp_prev_dir_sector low: sector 2
 ; &8f29 used as index base 1 time by &911b
 .default_workspace_data
-    bit l0020                                                         ; 8f29: 24 20       $        ; '$' + 9 spaces: default CSD name
-    jsr l2020                                                         ; 8f2b: 20 20 20          
-    jsr l2020                                                         ; 8f2e: 20 20 20          
-    jsr l2420                                                         ; 8f31: 20 20 24      $   
-    jsr l2020                                                         ; 8f34: 20 20 20          
-    jsr l2020                                                         ; 8f37: 20 20 20          
-    jsr l2020                                                         ; 8f3a: 20 20 20          
+    equs "$         "                                                 ; 8f29: 24 20 20... $  ...   ; '$' + 9 spaces: default CSD name
+.default_lib_name
+    equs "$         "                                                 ; 8f33: 24 20 20... $  ...   ; '$' + 9 spaces: default library name
 .default_csd_sector
     equb &02                                                          ; 8f3d: 02          .        ; CSD sector low: 2 (root directory)
     equb &00                                                          ; 8f3e: 00          .        ; CSD sector mid: 0
@@ -4400,7 +4365,7 @@ l8f82 = l8f77+11
     cli                                                               ; 917c: 58          X     
     phx                                                               ; 917d: da          .     
     jsr sub_c8f5d                                                     ; 917e: 20 5d 8f     ].   
-    sta wksp_compaction_reported                                      ; 9181: 8d d8 c2    ...   
+    sta wksp_config_flags                                             ; 9181: 8d d8 c2    ...   
     asl a                                                             ; 9184: 0a          .     
     bpl c9190                                                         ; 9185: 10 09       ..    
     jsr sub_c8f63                                                     ; 9187: 20 63 8f     c.   
@@ -4432,7 +4397,7 @@ l8f82 = l8f77+11
     stz wksp_saved_drive                                              ; 91b9: 9c 2f c2    ./.   
     stz wksp_saved_acccon                                             ; 91bc: 9c d7 c2    ...   
     jsr sub_c8f5d                                                     ; 91bf: 20 5d 8f     ].   
-    sta wksp_compaction_reported                                      ; 91c2: 8d d8 c2    ...      ; Store in workspace base
+    sta wksp_config_flags                                             ; 91c2: 8d d8 c2    ...      ; Store in workspace base
     ldy #&0d                                                          ; 91c5: a0 0d       ..       ; Y=&0D: copy 14 bytes of vectors
 ; &91c7 referenced 1 time by &91ce
 .copy_boot_command_loop
@@ -5177,7 +5142,7 @@ l9342 = l933b+7
 ;
 ; Seven NUL-terminated strings displayed after command names in the *HELP ADFS listing.
 ; Indexed via tbl_help_param_ptrs using nibble pairs from each command's parameter byte.
-; Index 0 points to the NUL at &96B3 (end of the last string), producing no output for
+; Index 0 points to the NUL at &9FD7 (end of the last string), producing no output for
 ; commands with no parameters.
 ;
 ; 1: "<List Spec>"     Wildcard file specification 2: "<Ob Spec>"       Single object
@@ -5185,25 +5150,20 @@ l9342 = l933b+7
 ; Optional drive number 5: "<SP> <LP>"       Start page and length page 6: "(L)(W)(R)(E)"
 ; Access attribute flags 7: "<Title>"         Directory title string
 .help_param_list_spec
-    bit l694c,x                                                       ; 9669: 3c 4c 69    <Li      ; Index 1: file list specification
-    equs "st Spec>"                                                   ; 966c: 73 74 20... st ...
-    equb &00                                                          ; 9674: 00          .     
-    equs "<Ob Spec>"                                                  ; 9675: 3c 4f 62... <Ob...
-    equb &00                                                          ; 967e: 00          .     
-    equs "<*Ob Spec*>"                                                ; 967f: 3c 2a 4f... <*O...
-    equb &00                                                          ; 968a: 00          .     
-    equs "(<Drive>)"                                                  ; 968b: 28 3c 44... (<D...
-    equb &00                                                          ; 9694: 00          .     
+    equs "<List Spec>", &00                                           ; 9669: 3c 4c 69... <Li...   ; Index 1: file list specification
+.help_param_ob_spec
+    equs "<Ob Spec>", &00                                             ; 9675: 3c 4f 62... <Ob...   ; Index 2: object specification
+.help_param_wild_ob_spec
+    equs "<*Ob Spec*>", &00                                           ; 967f: 3c 2a 4f... <*O...   ; Index 3: wildcard object specification
+.help_param_drive
+    equs "(<Drive>)", &00                                             ; 968b: 28 3c 44... (<D...   ; Index 4: optional drive number
 .help_param_sp_lp
-    equs "<SP> <LP>"                                                  ; 9695: 3c 53 50... <SP...   ; Index 5: *COMPACT start/length pages
-    equb &00                                                          ; 969e: 00          .     
+    equs "<SP> <LP>", &00                                             ; 9695: 3c 53 50... <SP...   ; Index 5: *COMPACT start/length pages
 .help_param_access
-    equs "(L)(W)(R)(E)"                                               ; 969f: 28 4c 29... (L)...   ; Index 6: access attribute flags
-    equb &00                                                          ; 96ab: 00          .     
+    equs "(L)(W)(R)(E)", &00                                          ; 969f: 28 4c 29... (L)...   ; Index 6: access attribute flags
 .help_param_title
-    equs "<Title>"                                                    ; 96ac: 3c 54 69... <Ti...   ; Index 7: directory title string
-.help_param_none
-    equb &00                                                          ; 96b3: 00          .     
+help_param_none = help_param_title+7
+    equs "<Title>", &00                                               ; 96ac: 3c 54 69... <Ti...   ; Index 7: directory title string
 ; ***************************************************************************************
 ; Filing-system command table
 ;
@@ -5547,21 +5507,24 @@ l9847 = c9846+1
 .return_30
     rts                                                               ; 98b6: 60          `        ; Return
 ; ***************************************************************************************
-; SCSI unpark heads disc operation control block
+; Start Unit control block
 ;
-; Disc operation control block used by *MOUNT to unpark (spin up) the hard drive heads.
-; Referenced indirectly as X=&9F, Y=&A1 from star_mount. Issues SCSI command &1B
-; (Start/Stop Unit) with count=1 (start/unpark). The companion block at scsi_cmd_park
-; (&A0EA) has count=0 (stop/park) and is used by *BYE.
-.scsi_cmd_unpark
-    brk                                                               ; 98b7: 00          .        ; Result: &00
-    equb &00, &c9, &ff                                                ; 98b8: 00 c9 ff    ...      ; Memory address low: &00
+; OSWORD &62-style control block that *MOUNT passes to exec_disc_command (X=&B7, Y=&98)
+; to send the player SCSI command &1B (Start/Stop Unit) with bit 0 of the count byte set:
+; start. The AIV User Guide describes this as the "Start unit" command that *MOUNT sends;
+; no data is transferred.
+.scsi_cmd_start_unit
+    equb &00                                                          ; 98b7: 00          .        ; Controller 0 (defaults to 1)
+    equb &00                                                          ; 98b8: 00          .        ; Transfer address low: &00
+    equb &c9                                                          ; 98b9: c9          .        ; Transfer address high: &C9 (unused)
+    equb &ff                                                          ; 98ba: ff          .        ; Memory address byte 3: &FF (host memory)
     equb &ff                                                          ; 98bb: ff          .        ; Memory address byte 4: &FF (host memory)
     equb &1b                                                          ; 98bc: 1b          .        ; Command: &1B (SCSI Start/Stop Unit)
     equb &00                                                          ; 98bd: 00          .        ; Sector high: &00
     equb &00                                                          ; 98be: 00          .        ; Sector mid: &00
     equb &00                                                          ; 98bf: 00          .        ; Sector low: &00
-    equb &01, &00                                                     ; 98c0: 01 00       ..       ; Sector count: &01 (start/unpark heads)
+    equb &01                                                          ; 98c0: 01          .        ; Count bit 0 set: start the unit
+    equb &00                                                          ; 98c1: 00          .        ; Control: &00
 ; ***************************************************************************************
 ; Calculate total free space on disc
 ;
@@ -6047,7 +6010,7 @@ l9847 = c9846+1
     cmp dir_master_sequence,x                                         ; 9b45: dd fa c8    ...      ; Compare footer sequence+ID
     bne broken_directory_error                                        ; 9b48: d0 09       ..       ; Mismatch: broken directory
     inx                                                               ; 9b4a: e8          .        ; Next byte
-    lda l849b,x                                                       ; 9b4b: bd 9b 84    ...      ; Check against "Hugo" string
+    lda str_hugo,x                                                    ; 9b4b: bd 9b 84    ...      ; Check against "Hugo" string
     cpx #5                                                            ; 9b4e: e0 05       ..       ; Checked all 5 bytes (seq+Hugo)?
     bne compare_hugo_loop                                             ; 9b50: d0 ee       ..       ; No, continue checking
 ; &9b52 referenced 1 time by &9b25
@@ -10629,7 +10592,6 @@ save pydis_start, pydis_end
 ;     cb60a:                            6
 ;     command_done:                     6
 ;     fsm_sector_0:                     6
-;     l0000:                            6
 ;     l00a9:                            6
 ;     l0908:                            6
 ;     l0909:                            6
@@ -10663,7 +10625,6 @@ save pydis_start, pydis_end
 ;     fsm_sector_1:                     5
 ;     invalidate_fsm_and_dir:           5
 ;     l090b:                            5
-;     l2020:                            5
 ;     l908f:                            5
 ;     lce02:                            5
 ;     osbyte_y_ff_x_00:                 5
@@ -10712,6 +10673,7 @@ save pydis_start, pydis_end
 ;     fsm_sector_0 - 3:                 4
 ;     get_wksp_addr_ba:                 4
 ;     init_channel_complete:            4
+;     l0000:                            4
 ;     l0001:                            4
 ;     l0002:                            4
 ;     l0003:                            4
@@ -10826,7 +10788,7 @@ save pydis_start, pydis_end
 ;     wksp_ch_dir_sec_mh:               3
 ;     wksp_ch_dir_sec_ml:               3
 ;     wksp_ch_seq_num:                  3
-;     wksp_compaction_reported:         3
+;     wksp_config_flags:                3
 ;     wksp_csd_drive_sector_mid:        3
 ;     wksp_disc_op_control:             3
 ;     wksp_disc_op_xfer_len_3:          3
@@ -10934,7 +10896,6 @@ save pydis_start, pydis_end
 ;     irq1v:                            2
 ;     irq1v + 1:                        2
 ;     jmp_indirect_fscv:                2
-;     l000d:                            2
 ;     l00ae:                            2
 ;     l00f3:                            2
 ;     l00fc:                            2
@@ -11079,7 +11040,6 @@ save pydis_start, pydis_end
 ;     wksp_saved_count:                 2
 ;     wksp_workspace_checksum:          2
 ;     zp_buf_src_lo:                    2
-;     zp_escape_flag:                   2
 ;     zp_gspb_ptr_hi:                   2
 ;     zp_osbyte_last_a:                 2
 ;     zp_wksp_ptr_hi:                   2
@@ -11433,28 +11393,21 @@ save pydis_start, pydis_end
 ;     init_channel_flags_loop:          1
 ;     init_per_channel_loop:            1
 ;     invalidate_sectors_loop:          1
-;     l0020:                            1
-;     l0057:                            1
 ;     l00ad:                            1
 ;     l091b:                            1
 ;     l091c:                            1
 ;     l091d:                            1
 ;     l091e:                            1
 ;     l091f:                            1
-;     l0d0d:                            1
-;     l0d8d:                            1
 ;     l0d96:                            1
 ;     l0d99:                            1
 ;     l0d9a:                            1
 ;     l0d9b:                            1
 ;     l0d9c:                            1
 ;     l0d9e:                            1
-;     l2420:                            1
-;     l4544:                            1
-;     l694c:                            1
-;     l849b:                            1
 ;     l8c20:                            1
 ;     l8c21:                            1
+;     l8ccc:                            1
 ;     l8dd5:                            1
 ;     l8f79:                            1
 ;     l8f82:                            1
@@ -11734,6 +11687,7 @@ save pydis_start, pydis_end
 ;     store_read_result:                1
 ;     store_remaining_count:            1
 ;     str_at:                           1
+;     str_hugo:                         1
 ;     str_on_channel:                   1
 ;     sub_c8938:                        1
 ;     sub_c8d7b:                        1
@@ -11757,7 +11711,6 @@ save pydis_start, pydis_end
 ;     sum_workspace_loop:               1
 ;     swap_csd_to_lib_loop:             1
 ;     swap_dir_sectors_loop:            1
-;     tbl_access_chars:                 1
 ;     tbl_forbidden_chars:              1
 ;     tbl_help_param_ptrs:              1
 ;     tbl_step_fcodes:                  1
@@ -11813,6 +11766,7 @@ save pydis_start, pydis_end
 ;     write_tube_to_scsi:               1
 ;     zero_buffers_loop:                1
 ;     zp_buf_dest_hi:                   1
+;     zp_escape_flag:                   1
 ;     zp_osword_pb_ptr_hi:              1
 
 ; Automatically generated labels:
@@ -12064,9 +12018,6 @@ save pydis_start, pydis_end
 ;     l0001
 ;     l0002
 ;     l0003
-;     l000d
-;     l0020
-;     l0057
 ;     l0084
 ;     l0085
 ;     l0086
@@ -12132,8 +12083,6 @@ save pydis_start, pydis_end
 ;     l093c
 ;     l093d
 ;     l093e
-;     l0d0d
-;     l0d8d
 ;     l0d92
 ;     l0d93
 ;     l0d94
@@ -12147,13 +12096,9 @@ save pydis_start, pydis_end
 ;     l0d9c
 ;     l0d9d
 ;     l0d9e
-;     l2020
-;     l2420
-;     l4544
-;     l694c
-;     l849b
 ;     l8c20
 ;     l8c21
+;     l8ccc
 ;     l8dd5
 ;     l8f77
 ;     l8f79
@@ -12358,11 +12303,11 @@ save pydis_start, pydis_end
 
 ; Stats:
 ;     Total size (Code + Data) = 16384 bytes
-;     Code                     = 12579 bytes (77%)
-;     Data                     = 3805 bytes (23%)
+;     Code                     = 12530 bytes (76%)
+;     Data                     = 3854 bytes (24%)
 ;
-;     Number of instructions   = 6006
-;     Number of data bytes     = 1997 bytes
+;     Number of instructions   = 5986
+;     Number of data bytes     = 2011 bytes
 ;     Number of data words     = 0 bytes
-;     Number of string bytes   = 1808 bytes
-;     Number of strings        = 118
+;     Number of string bytes   = 1843 bytes
+;     Number of strings        = 121
