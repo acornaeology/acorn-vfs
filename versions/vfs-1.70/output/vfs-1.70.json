@@ -2322,7 +2322,7 @@
       "addr": 37217,
       "name": "service_3",
       "title": "Service 3: auto-boot",
-      "description": "Take over as the filing system on a reset unless a key other than\nQ or L is held. Holding L, or having *CONFIGURE NoDir after a hard\nbreak, starts VFS without reading the directory. Print \"Acorn VFS\",\nthen fall into the common selection code at select_fs_common.",
+      "description": "Take over as the filing system on a reset unless a key other than\nQ or L is held. Holding L, or having *CONFIGURE NoDir after a hard\nbreak, starts VFS without reading the directory. Print \"Acorn VFS\",\nthen fall into the common selection code at select_fs_common.\n\nHolding Q has exactly the same effect as holding no key: both\nbranches reach boot_vfs, and the NoDir hard-break check comes after\nthat point, so it applies to both.\n\nTesting an extra key first, before the selection key, is a pattern\nshared by other Acorn filing systems: ADFS 1.30 tests cursor RIGHT\nbefore A, and ANFS from 4.08 tests cursor LEFT before N. In both, the\nextra key behaves like the selection key and not like holding no key.\nThis handler follows ADFS 1.30's service 3 code closely, but it puts\nthe hard-break check after the point where the paths join, so here\nthe test for Q changes nothing. Why Q, which is not a cursor key, was\nchosen is not known.",
       "align": "before_label"
     },
     {

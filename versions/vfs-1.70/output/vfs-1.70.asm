@@ -4510,6 +4510,16 @@ cpu 1
 ; Holding L, or having *CONFIGURE NoDir after a hard break, starts VFS without reading
 ; the directory. Print "Acorn VFS", then fall into the common selection code at
 ; select_fs_common.
+;
+; Holding Q has exactly the same effect as holding no key: both branches reach boot_vfs,
+; and the NoDir hard-break check comes after that point, so it applies to both.
+;
+; Testing an extra key first, before the selection key, is a pattern shared by other
+; Acorn filing systems: ADFS 1.30 tests cursor RIGHT before A, and ANFS from 4.08 tests
+; cursor LEFT before N. In both, the extra key behaves like the selection key and not
+; like holding no key. This handler follows ADFS 1.30's service 3 code closely, but it
+; puts the hard-break check after the point where the paths join, so here the test for Q
+; changes nothing. Why Q, which is not a cursor key, was chosen is not known.
 .service_3
     phy                                                               ; 9161: 5a          Z        ; Save the boot flag
     lda #osbyte_scan_keyboard_from_16                                 ; 9162: a9 7a       .z       ; OSBYTE &7A: scan the keyboard

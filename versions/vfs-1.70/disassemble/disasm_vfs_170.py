@@ -3606,7 +3606,20 @@ d.label(0x9161, 'service_3')
 d.banner(0x9161, title='Service 3: auto-boot', description="""Take over as the filing system on a reset unless a key other than
 Q or L is held. Holding L, or having *CONFIGURE NoDir after a hard
 break, starts VFS without reading the directory. Print "Acorn VFS",
-then fall into the common selection code at select_fs_common.""")
+then fall into the common selection code at select_fs_common.
+
+Holding Q has exactly the same effect as holding no key: both
+branches reach boot_vfs, and the NoDir hard-break check comes after
+that point, so it applies to both.
+
+Testing an extra key first, before the selection key, is a pattern
+shared by other Acorn filing systems: ADFS 1.30 tests cursor RIGHT
+before A, and ANFS from 4.08 tests cursor LEFT before N. In both, the
+extra key behaves like the selection key and not like holding no key.
+This handler follows ADFS 1.30's service 3 code closely, but it puts
+the hard-break check after the point where the paths join, so here
+the test for Q changes nothing. Why Q, which is not a cursor key, was
+chosen is not known.""")
 d.comment(0x9161, 'Save the boot flag', align=Align.INLINE)
 d.comment(0x9162, 'OSBYTE &7A: scan the keyboard', align=Align.INLINE)
 d.comment(0x9164, 'X=key, or &FF', align=Align.INLINE)
