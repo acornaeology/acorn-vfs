@@ -1388,15 +1388,13 @@
     {
       "addr": 39275,
       "name": "combine_hex_digit_pair",
-      "title": "Combine two hex nibbles into a byte",
-      "description": "Take high nibble from workspace, shift left 4, and\nOR with low nibble to produce a combined byte.\n",
+      "title": "Combine two hex digits into a byte",
+      "description": "Shift the digit at wksp_disc_op_result+X up four bits and add the\none after it, making a byte.\n\nNothing in VFS calls this; it is left from ADFS, where it parses\nhexadecimal arguments.",
       "on_entry": {
-        "x": "offset into wksp_disc_op_result (0 or 2)"
+        "x": "offset of the high digit in wksp_disc_op_result"
       },
       "on_exit": {
-        "a": "combined byte value",
-        "x": "preserved",
-        "y": "preserved"
+        "a": "the byte"
       }
     },
     {
@@ -1468,8 +1466,12 @@
     {
       "addr": 39702,
       "name": "check_drive_colon",
-      "title": "Check for drive specifier colon",
-      "description": "Check if the next character at (&B4) is a colon,\nindicating a drive number follows.\n\nOn exit:\n  Z set if no colon found\n  If colon found, jumps to parse drive number\n"
+      "title": "Test for ':' at the start of the argument",
+      "description": "Return Z set if the argument at (zp_text_ptr) starts with ':'.\n\nNothing in VFS calls this; it is left from ADFS.",
+      "on_exit": {
+        "z": "set if the first character is ':'",
+        "y": "0"
+      }
     },
     {
       "addr": 39713,
@@ -53001,7 +53003,7 @@
         136
       ],
       "labels": [
-        "save_workspace_and_return"
+        "save_wksp_jmp"
       ],
       "comment_inline": "Save workspace and return",
       "xref_summaries": [
@@ -53058,7 +53060,7 @@
         195
       ],
       "labels": [
-        "swap_csd_to_lib_loop"
+        "switch_to_library_loop"
       ],
       "comment_inline": "Save current CSD sector",
       "xref_summaries": [
@@ -53133,12 +53135,12 @@
         16,
         241
       ],
-      "comment_inline": "Always branch (loop back)",
+      "comment_inline": "Loop for four bytes",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "swap_csd_to_lib_loop",
+      "operand": "switch_to_library_loop",
       "target": 39554,
-      "target_label": "swap_csd_to_lib_loop"
+      "target_label": "switch_to_library_loop"
     },
     {
       "addr": 39569,
@@ -53146,12 +53148,12 @@
         48,
         234
       ],
-      "comment_inline": "Load the library directory",
+      "comment_inline": "Always taken: load the library as the CSD",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "save_workspace_and_return",
+      "operand": "save_wksp_jmp",
       "target": 39549,
-      "target_label": "save_workspace_and_return"
+      "target_label": "save_wksp_jmp"
     },
     {
       "addr": 39571,
@@ -54220,6 +54222,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -54290,7 +54293,7 @@
       "bytes": [
         169
       ],
-      "comment_inline": "Error &A9: Bad FS map",
+      "comment_inline": "Error &A9 (the same number as \"Bad FS map\")",
       "type": "byte",
       "values": [
         169

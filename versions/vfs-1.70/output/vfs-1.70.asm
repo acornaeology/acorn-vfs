@@ -6121,18 +6121,18 @@ tbl_unset_name = c9846+1
 .str_empty_path
     equb &00                                                          ; 996a: 00          .        ; Empty path: *DIR selects $
 ; ***************************************************************************************
-; Combine two hex nibbles into a byte
+; Combine two hex digits into a byte
 ;
-; Take high nibble from workspace, shift left 4, and OR with low nibble to produce a
-; combined byte.
+; Shift the digit at wksp_disc_op_result+X up four bits and add the one after it, making
+; a byte.
+;
+; Nothing in VFS calls this; it is left from ADFS, where it parses hexadecimal arguments.
 ;
 ; On Entry:
-;     X: offset into wksp_disc_op_result (0 or 2)
+;     X: offset of the high digit in wksp_disc_op_result
 ;
 ; On Exit:
-;     A: combined byte value
-;     X: preserved
-;     Y: preserved
+;     A: the byte
 .combine_hex_digit_pair
     lda wksp_disc_op_result,x                                         ; 996b: bd 15 c2    ...      ; Get hex digit pair high nibble
     asl a                                                             ; 996e: 0a          .        ; Shift left 4 positions
@@ -6311,7 +6311,7 @@ tbl_unset_name = c9846+1
     dey                                                               ; 9a7a: 88          .        ; Next byte in sector copy
     bpl copy_lib_sector_loop                                          ; 9a7b: 10 f7       ..       ; Loop for 4 bytes
 ; &9a7d referenced 1 time by &9a91
-.save_workspace_and_return
+.save_wksp_jmp
     jmp save_wksp_and_return                                          ; 9a7d: 4c 0d 88    L..      ; Save workspace and return
 ; ***************************************************************************************
 ; Switch CSD to library directory
@@ -6322,14 +6322,14 @@ tbl_unset_name = c9846+1
 .switch_to_library
     ldy #3                                                            ; 9a80: a0 03       ..       ; Y=3: copy 4 bytes
 ; &9a82 referenced 1 time by &9a8f
-.swap_csd_to_lib_loop
+.switch_to_library_loop
     lda wksp_csd_sector_lo,y                                          ; 9a82: b9 14 c3    ...      ; Save current CSD sector
     sta wksp_temp_sector,y                                            ; 9a85: 99 30 c2    .0.      ; To temporary workspace
     lda wksp_lib_sector,y                                             ; 9a88: b9 18 c3    ...      ; Get library sector
     sta wksp_csd_drive_sector,y                                       ; 9a8b: 99 2c c2    .,.      ; Set as CSD sector
     dey                                                               ; 9a8e: 88          .        ; Next byte
-    bpl swap_csd_to_lib_loop                                          ; 9a8f: 10 f1       ..       ; Always branch (loop back)
-    bmi save_workspace_and_return                                     ; 9a91: 30 ea       0.       ; Load the library directory
+    bpl switch_to_library_loop                                        ; 9a8f: 10 f1       ..       ; Loop for four bytes
+    bmi save_wksp_jmp                                                 ; 9a91: 30 ea       0.       ; Always taken: load the library as the CSD
 ; ***************************************************************************************
 ; Restore CSD sector from saved copy
 ;
@@ -6456,18 +6456,22 @@ tbl_unset_name = c9846+1
 .return_30
     rts                                                               ; 9b15: 60          `        ; Return
 ; ***************************************************************************************
-; Check for drive specifier colon
+; Test for ':' at the start of the argument
 ;
-; Check if the next character at (&B4) is a colon, indicating a drive number follows.
+; Return Z set if the argument at (zp_text_ptr) starts with ':'.
 ;
-; On exit: Z set if no colon found If colon found, jumps to parse drive number
+; Nothing in VFS calls this; it is left from ADFS.
+;
+; On Exit:
+;     Z: set if the first character is ':'
+;     Y: 0
 .check_drive_colon
     ldy #0                                                            ; 9b16: a0 00       ..       ; Y=0
     lda (zp_text_ptr_lo),y                                            ; 9b18: b1 b4       ..       ; Get next character
     and #&7f                                                          ; 9b1a: 29 7f       ).       ; Strip bit 7
     cmp #&3a ; ':'                                                    ; 9b1c: c9 3a       .:       ; Is it ':'?
     bne return_30                                                     ; 9b1e: d0 f5       ..       ; No, return
-    rts                                                               ; 9b20: 60          `     
+    rts                                                               ; 9b20: 60          `        ; Return
 ; ***************************************************************************************
 ; Ensure current directory is loaded
 ;
@@ -6479,7 +6483,7 @@ tbl_unset_name = c9846+1
     inx                                                               ; 9b24: e8          .        ; Increment: &FF becomes 0
     bne return_31                                                     ; 9b25: d0 2b       .+       ; Non-zero = drive is set, OK
     jsr generate_error_no_suffix                                      ; 9b27: 20 2d 83     -.      ; Drive is &FF: no directory loaded
-    equb &a9                                                          ; 9b2a: a9          .        ; Error &A9: Bad FS map
+    equb &a9                                                          ; 9b2a: a9          .        ; Error &A9 (the same number as "Bad FS map")
     equs "No directory", &00                                          ; 9b2b: 4e 6f 20... No ...
 ; ***************************************************************************************
 ; Verify directory buffer integrity
@@ -12095,8 +12099,8 @@ save pydis_start, pydis_end
 ;     save_csd_state_loop:              1
 ;     save_wksp_and_checksum:           1
 ;     save_wksp_byte_loop:              1
+;     save_wksp_jmp:                    1
 ;     save_wksp_page_loop:              1
-;     save_workspace_and_return:        1
 ;     saved_bytev_ext:                  1
 ;     scan_channel_buffers:             1
 ;     scan_channels_loop:               1
@@ -12198,8 +12202,8 @@ save pydis_start, pydis_end
 ;     sum_entry_bytes_loop:             1
 ;     sum_fsm_entries_loop:             1
 ;     sum_workspace_loop:               1
-;     swap_csd_to_lib_loop:             1
 ;     swap_dir_sectors_loop:            1
+;     switch_to_library_loop:           1
 ;     tbl_access_chars:                 1
 ;     tbl_boot_option_name_lo:          1
 ;     tbl_forbidden_chars:              1

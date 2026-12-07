@@ -4531,9 +4531,11 @@ d.label(0x996A, 'str_empty_path')
 d.comment(0x996A, 'Empty path: *DIR selects $', align=Align.INLINE)
 d.label(0x996B, 'combine_hex_digit_pair')
 d.entry(0x996B)
-d.subroutine(0x996B, 'combine_hex_digit_pair', title='Combine two hex nibbles into a byte', description="""Take high nibble from workspace, shift left 4, and
-OR with low nibble to produce a combined byte.
-""", on_entry={'x': 'offset into wksp_disc_op_result (0 or 2)'}, on_exit={'a': 'combined byte value', 'x': 'preserved', 'y': 'preserved'})
+d.subroutine(0x996B, 'combine_hex_digit_pair', title='Combine two hex digits into a byte', description="""Shift the digit at wksp_disc_op_result+X up four bits and add the
+one after it, making a byte.
+
+Nothing in VFS calls this; it is left from ADFS, where it parses
+hexadecimal arguments.""", on_entry={'x': 'offset of the high digit in wksp_disc_op_result'}, on_exit={'a': 'the byte'})
 d.comment(0x996B, 'Get hex digit pair high nibble', align=Align.INLINE)
 d.comment(0x996E, 'Shift left 4 positions', align=Align.INLINE)
 d.comment(0x996F, 'Second shift', align=Align.INLINE)
@@ -4691,7 +4693,7 @@ d.comment(0x9A74, 'Get sector address byte', align=Align.INLINE)
 d.comment(0x9A77, 'Store as library sector', align=Align.INLINE)
 d.comment(0x9A7A, 'Next byte in sector copy', align=Align.INLINE)
 d.comment(0x9A7B, 'Loop for 4 bytes', align=Align.INLINE)
-d.label(0x9A7D, 'save_workspace_and_return')
+d.label(0x9A7D, 'save_wksp_jmp')
 d.comment(0x9A7D, 'Save workspace and return', align=Align.INLINE)
 d.label(0x9A80, 'switch_to_library')
 d.entry(0x9A80)
@@ -4700,14 +4702,14 @@ the library directory sector address. Used before *LCAT
 and *LEX to temporarily operate on the library.
 """)
 d.comment(0x9A80, 'Y=3: copy 4 bytes', align=Align.INLINE)
-d.label(0x9A82, 'swap_csd_to_lib_loop')
+d.label(0x9A82, 'switch_to_library_loop')
 d.comment(0x9A82, 'Save current CSD sector', align=Align.INLINE)
 d.comment(0x9A85, 'To temporary workspace', align=Align.INLINE)
 d.comment(0x9A88, 'Get library sector', align=Align.INLINE)
 d.comment(0x9A8B, 'Set as CSD sector', align=Align.INLINE)
 d.comment(0x9A8E, 'Next byte', align=Align.INLINE)
-d.comment(0x9A8F, 'Always branch (loop back)', align=Align.INLINE)
-d.comment(0x9A91, 'Load the library directory', align=Align.INLINE)
+d.comment(0x9A8F, 'Loop for four bytes', align=Align.INLINE)
+d.comment(0x9A91, 'Always taken: load the library as the CSD', align=Align.INLINE)
 d.label(0x9A93, 'restore_csd')
 d.entry(0x9A93)
 d.subroutine(0x9A93, 'restore_csd', title='Restore CSD sector from saved copy', description="""Restore the CSD sector address from the temporary save
@@ -4816,18 +4818,15 @@ d.comment(0x9B13, 'Increment pointer high on overflow', align=Align.INLINE)
 d.comment(0x9B15, 'Return', align=Align.INLINE)
 d.label(0x9B16, 'check_drive_colon')
 d.entry(0x9B16)
-d.subroutine(0x9B16, 'check_drive_colon', title='Check for drive specifier colon', description="""Check if the next character at (&B4) is a colon,
-indicating a drive number follows.
+d.subroutine(0x9B16, 'check_drive_colon', title="Test for ':' at the start of the argument", description="""Return Z set if the argument at (zp_text_ptr) starts with ':'.
 
-On exit:
-  Z set if no colon found
-  If colon found, jumps to parse drive number
-""")
+Nothing in VFS calls this; it is left from ADFS.""", on_exit={'z': "set if the first character is ':'", 'y': '0'})
 d.comment(0x9B16, 'Y=0', align=Align.INLINE)
 d.comment(0x9B18, 'Get next character', align=Align.INLINE)
 d.comment(0x9B1A, 'Strip bit 7', align=Align.INLINE)
 d.comment(0x9B1C, "Is it ':'?", align=Align.INLINE)
 d.comment(0x9B1E, 'No, return', align=Align.INLINE)
+d.comment(0x9B20, 'Return', align=Align.INLINE)
 d.label(0x9B21, 'check_dir_loaded')
 d.entry(0x9B21)
 d.subroutine(0x9B21, 'check_dir_loaded', title='Ensure current directory is loaded', description="""Check that the current directory buffer contains valid data.
@@ -4837,7 +4836,7 @@ d.comment(0x9B21, 'Get current drive number', align=Align.INLINE)
 d.comment(0x9B24, 'Increment: &FF becomes 0', align=Align.INLINE)
 d.comment(0x9B25, 'Non-zero = drive is set, OK', align=Align.INLINE)
 d.comment(0x9B27, 'Drive is &FF: no directory loaded', align=Align.INLINE)
-d.comment(0x9B2A, 'Error &A9: Bad FS map', align=Align.INLINE)
+d.comment(0x9B2A, 'Error &A9 (the same number as "Bad FS map")', align=Align.INLINE)
 d.label(0x9B38, 'verify_dir_integrity')
 d.entry(0x9B38)
 d.subroutine(0x9B38, 'verify_dir_integrity', title='Verify directory buffer integrity', description="""Check that the directory buffer contains a valid directory
