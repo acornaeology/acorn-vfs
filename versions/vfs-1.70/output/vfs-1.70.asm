@@ -6730,17 +6730,33 @@ tbl_unset_name = c9846+1
 ; &9c37 referenced 1 time by &9c1f
 .osargs_file_specific
     jsr fs_call_enter                                                 ; 9c37: 20 a3 9b     ..      ; Save regs for file-specific OSARGS
+; ***************************************************************************************
+; OSARGS for an open file
+;
+; With Y a VFS file handle: A=0 reads PTR into the four bytes at X in zero page, A=1 sets
+; PTR from them (raising "Outside file" if it would pass EXT), and any other A reads EXT.
+; A is returned 0.
+;
+; On Entry:
+;     A: function
+;     X: zero page address of a four-byte value
+;     Y: file handle
+;
+; On Exit:
+;     A: 0
+;     X: preserved
+;     Y: preserved
 ; &9c3a referenced 1 time by &a2ee
-.set_channel_and_dispatch
+.osargs_for_handle
     stx zp_save_x                                                     ; 9c3a: 86 c3       ..       ; Save X (ZP pointer)
     pha                                                               ; 9c3c: 48          H        ; Save function code on stack
     jsr check_set_channel_y                                           ; 9c3d: 20 4a 9e     J.   
     jsr sync_ext_to_ptr                                               ; 9c40: 20 12 a0     ..      ; Flush channel buffer
     pla                                                               ; 9c43: 68          h        ; Restore function code
     ldy zp_channel_offset                                             ; 9c44: a4 cf       ..       ; Get channel index
-    tax                                                               ; 9c46: aa          .        ; A still non-zero?
-    bne check_write_ptr                                               ; 9c47: d0 20       .        ; A=2: skip (A-1!=0 means not A=2)
-    ldx zp_save_x                                                     ; 9c49: a6 c3       ..       ; A=2: read PTR to user zero page
+    tax                                                               ; 9c46: aa          .        ; Function to X
+    bne osargs_check_write_ptr                                        ; 9c47: d0 20       .        ; Not 0: check for 1
+    ldx zp_save_x                                                     ; 9c49: a6 c3       ..       ; A=0: read PTR into zero page at X
     lda wksp_ch_ptr_l,y                                               ; 9c4b: b9 7a c3    .z.      ; Get PTR low byte from channel table
     sta l0000,x                                                       ; 9c4e: 95 00       ..       ; Store at user's X+0
     lda wksp_ch_ptr_ml,y                                              ; 9c50: b9 70 c3    .p.      ; Get PTR mid-low byte
@@ -6757,14 +6773,14 @@ tbl_unset_name = c9846+1
     ldy zp_save_y                                                     ; 9c66: a4 c2       ..       ; Restore Y
     rts                                                               ; 9c68: 60          `        ; Return
 ; &9c69 referenced 1 time by &9c47
-.check_write_ptr
-    dex                                                               ; 9c69: ca          .        ; Decrement: A=3 (write PTR)?
-    bne check_write_ext                                               ; 9c6a: d0 48       .H       ; No, check A=4
-    lda wksp_ch_flags,y                                               ; 9c6c: b9 ac c3    ...      ; A=3: check file is open for write
-    bpl not_open_for_update                                           ; 9c6f: 10 00       ..       ; Bit 7 clear: read-only, error
+.osargs_check_write_ptr
+    dex                                                               ; 9c69: ca          .        ; A=1?
+    bne osargs_read_ext                                               ; 9c6a: d0 48       .H       ; No: read EXT
+    lda wksp_ch_flags,y                                               ; 9c6c: b9 ac c3    ...      ; Channel flags
+    bpl osargs_write_ptr                                              ; 9c6f: 10 00       ..       ; Branches to the next instruction either way
 ; &9c71 referenced 1 time by &9c6f
-.not_open_for_update
-    ldx zp_save_x                                                     ; 9c71: a6 c3       ..       ; A=3: check new PTR <= EXT
+.osargs_write_ptr
+    ldx zp_save_x                                                     ; 9c71: a6 c3       ..       ; A=1: write PTR, if not beyond EXT
     ldy zp_channel_offset                                             ; 9c73: a4 cf       ..       ; Get channel index for EXT compare
     sec                                                               ; 9c75: 38          8        ; Subtract new PTR from EXT
     lda wksp_ch_ext_l,y                                               ; 9c76: b9 52 c3    .R.      ; Get EXT low byte
@@ -6775,7 +6791,7 @@ tbl_unset_name = c9846+1
     sbc l0002,x                                                       ; 9c83: f5 02       ..       ; Subtract new PTR mid-high
     lda wksp_ch_ext_h,y                                               ; 9c85: b9 34 c3    .4.      ; Get EXT high
     sbc l0003,x                                                       ; 9c88: f5 03       ..       ; Subtract new PTR high
-    bcc check_read_allocation                                         ; 9c8a: 90 17       ..       ; New PTR > EXT: error
+    bcc outside_file_error                                            ; 9c8a: 90 17       ..       ; New PTR > EXT: error
     lda l0000,x                                                       ; 9c8c: b5 00       ..       ; New PTR <= EXT: set PTR
     sta wksp_ch_ptr_l,y                                               ; 9c8e: 99 7a c3    .z.      ; Set new PTR low byte
     lda l0001,x                                                       ; 9c91: b5 01       ..       ; Get mid-low from user ZP
@@ -6786,14 +6802,14 @@ tbl_unset_name = c9846+1
     sta wksp_ch_ptr_h,y                                               ; 9c9d: 99 5c c3    .\.      ; Set PTR high
     jmp return_after_flag_update                                      ; 9ca0: 4c 5f 9c    L_.      ; Jump to success return
 ; &9ca3 referenced 1 time by &9c8a
-.check_read_allocation
+.outside_file_error
     jsr reload_fsm_and_dir_then_brk                                   ; 9ca3: 20 26 83     &.   
     equb &b7                                                          ; 9ca6: b7          .        ; Error &B7: Outside file
     equs "Outside file", &00                                          ; 9ca7: 4f 75 74... Out...
 ; &9cb4 referenced 1 time by &9c6a
-.check_write_ext
-    dex                                                               ; 9cb4: ca          .        ; Decrement: A=4 (read EXT)?
-    ldx zp_save_x                                                     ; 9cb5: a6 c3       ..       ; A=4: read EXT to user zero page
+.osargs_read_ext
+    dex                                                               ; 9cb4: ca          .        ; (result ignored)
+    ldx zp_save_x                                                     ; 9cb5: a6 c3       ..       ; Any other A: read EXT into zero page
     lda wksp_ch_ext_l,y                                               ; 9cb7: b9 52 c3    .R.      ; Get EXT low byte
     sta l0000,x                                                       ; 9cba: 95 00       ..       ; Store EXT low at user X+0
     lda wksp_ch_ext_ml,y                                              ; 9cbc: b9 48 c3    .H.      ; Get EXT mid-low
@@ -6802,8 +6818,13 @@ tbl_unset_name = c9846+1
     sta l0002,x                                                       ; 9cc4: 95 02       ..       ; Store at user X+2
     lda wksp_ch_ext_h,y                                               ; 9cc6: b9 34 c3    .4.      ; Get EXT high
     sta l0003,x                                                       ; 9cc9: 95 03       ..       ; Store at user X+3
-.read_allocation_size
-    jmp return_after_flag_update                                      ; 9ccb: 4c 5f 9c    L_.      ; Jump to success return
+.osargs_read_ext_done
+    jmp return_after_flag_update                                      ; 9ccb: 4c 5f 9c    L_.      ; Return
+; ***************************************************************************************
+; Unreachable OSARGS return
+;
+; LDA #0 : JMP osargs_y0_return_0. Nothing branches or jumps here.
+.osargs_unreachable_return
     equb &a9, &00                                                     ; 9cce: a9 00       ..    
     equb &4c, &2f, &9c                                                ; 9cd0: 4c 2f 9c    L/.      ; Return success
 ; ***************************************************************************************
@@ -7838,7 +7859,7 @@ tbl_unset_name = c9846+1
 .set_ptr_from_temp
     ldy zp_save_y                                                     ; a2ea: a4 c2       ..       ; Restore Y from saved value
     ldx #&c8                                                          ; a2ec: a2 c8       ..       ; X=&C8: point to temp PTR in ZP
-    jsr set_channel_and_dispatch                                      ; a2ee: 20 3a 9c     :.      ; Set PTR from temp PTR
+    jsr osargs_for_handle                                             ; a2ee: 20 3a 9c     :.      ; Set PTR from temp PTR
     clc                                                               ; a2f1: 18          .        ; Clear carry for addition
     ldx #3                                                            ; a2f2: a2 03       ..       ; X=3: add byte count to end PTR
     ldy #5                                                            ; a2f4: a0 05       ..       ; Y=5: byte count in control block
@@ -11757,7 +11778,6 @@ save pydis_start, pydis_end
 ;     check_open_files_loop:            1
 ;     check_pattern_exhausted:          1
 ;     check_random_access_mode:         1
-;     check_read_allocation:            1
 ;     check_read_conflicts:             1
 ;     check_remaining_buffered:         1
 ;     check_root_prefix:                1
@@ -11767,8 +11787,6 @@ save pydis_start, pydis_end
 ;     check_special_dir:                1
 ;     check_special_dir_in_path:        1
 ;     check_wksp_bits_clear:            1
-;     check_write_ext:                  1
-;     check_write_ptr:                  1
 ;     checksum_s0_loop:                 1
 ;     checksum_s1_loop:                 1
 ;     claim_tube_for_transfer:          1
@@ -11992,13 +12010,16 @@ save pydis_start, pydis_end
 ;     next_partial_byte:                1
 ;     no_channels_on_drive:             1
 ;     no_match_cleanup_loop:            1
-;     not_open_for_update:              1
 ;     open_for_read_channel:            1
 ;     opt_done:                         1
 ;     opt_messages_off:                 1
 ;     osargs:                           1
+;     osargs_check_write_ptr:           1
 ;     osargs_file_specific:             1
+;     osargs_for_handle:                1
 ;     osargs_general_query:             1
+;     osargs_read_ext:                  1
+;     osargs_write_ptr:                 1
 ;     osargs_y0_other:                  1
 ;     osargs_y0_return_0:               1
 ;     osasci:                           1
@@ -12020,6 +12041,7 @@ save pydis_start, pydis_end
 ;     output_name_char_loop:            1
 ;     output_title_chars_loop:          1
 ;     output_title_length:              1
+;     outside_file_error:               1
 ;     parse_pathname_entry:             1
 ;     partial_read_byte_loop:           1
 ;     partial_read_done:                1
@@ -12165,7 +12187,6 @@ save pydis_start, pydis_end
 ;     service_select_fs:                1
 ;     set_buffer_dirty_and_flush:       1
 ;     set_buffer_flush_flag:            1
-;     set_channel_and_dispatch:         1
 ;     set_entry_pointer:                1
 ;     set_lib_name_loop:                1
 ;     set_lib_sector_loop:              1

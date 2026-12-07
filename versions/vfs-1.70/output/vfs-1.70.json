@@ -1550,7 +1550,24 @@
       "addr": 39965,
       "name": "osargs_handler",
       "title": "OSARGS handler",
-      "description": "Handle OSARGS calls for reading and writing file arguments\n(PTR, EXT, allocation) and filing system information.\n"
+      "description": "Handle OSARGS calls for reading and writing file arguments\n(PTR, EXT, allocation) and filing system information.\n",
+      "fall_through": true
+    },
+    {
+      "addr": 39994,
+      "name": "osargs_for_handle",
+      "title": "OSARGS for an open file",
+      "description": "With Y a VFS file handle: A=0 reads PTR into the four bytes at X in\nzero page, A=1 sets PTR from them (raising \"Outside file\" if it would\npass EXT), and any other A reads EXT. A is returned 0.",
+      "on_entry": {
+        "a": "function",
+        "x": "zero page address of a four-byte value",
+        "y": "file handle"
+      },
+      "on_exit": {
+        "a": "0",
+        "x": "preserved",
+        "y": "preserved"
+      }
     },
     {
       "addr": 40147,
@@ -2052,6 +2069,13 @@
       "name": "fscv_new_fs",
       "title": "FSC 6: new filing system",
       "description": "Another filing system is being selected: if a drive is current,\nsave the workspace.",
+      "align": "before_label"
+    },
+    {
+      "addr": 40142,
+      "name": "osargs_unreachable_return",
+      "title": "Unreachable OSARGS return",
+      "description": "LDA #0 : JMP osargs_y0_return_0. Nothing branches or jumps here.",
       "align": "before_label"
     },
     {
@@ -56235,7 +56259,7 @@
         195
       ],
       "labels": [
-        "set_channel_and_dispatch"
+        "osargs_for_handle"
       ],
       "comment_inline": "Save X (ZP pointer)",
       "xref_summaries": [
@@ -56316,7 +56340,7 @@
       "bytes": [
         170
       ],
-      "comment_inline": "A still non-zero?",
+      "comment_inline": "Function to X",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -56326,12 +56350,12 @@
         208,
         32
       ],
-      "comment_inline": "A=2: skip (A-1!=0 means not A=2)",
+      "comment_inline": "Not 0: check for 1",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "check_write_ptr",
+      "operand": "osargs_check_write_ptr",
       "target": 40041,
-      "target_label": "check_write_ptr"
+      "target_label": "osargs_check_write_ptr"
     },
     {
       "addr": 40009,
@@ -56339,7 +56363,7 @@
         166,
         195
       ],
-      "comment_inline": "A=2: read PTR to user zero page",
+      "comment_inline": "A=0: read PTR into zero page at X",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "zp_save_x",
@@ -56536,9 +56560,9 @@
         202
       ],
       "labels": [
-        "check_write_ptr"
+        "osargs_check_write_ptr"
       ],
-      "comment_inline": "Decrement: A=3 (write PTR)?",
+      "comment_inline": "A=1?",
       "xref_summaries": [
         "&9c69 referenced 1 time by &9c47"
       ],
@@ -56557,12 +56581,12 @@
         208,
         72
       ],
-      "comment_inline": "No, check A=4",
+      "comment_inline": "No: read EXT",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "check_write_ext",
+      "operand": "osargs_read_ext",
       "target": 40116,
-      "target_label": "check_write_ext"
+      "target_label": "osargs_read_ext"
     },
     {
       "addr": 40044,
@@ -56571,7 +56595,7 @@
         172,
         195
       ],
-      "comment_inline": "A=3: check file is open for write",
+      "comment_inline": "Channel flags",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_ch_flags,y",
@@ -56584,12 +56608,12 @@
         16,
         0
       ],
-      "comment_inline": "Bit 7 clear: read-only, error",
+      "comment_inline": "Branches to the next instruction either way",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "not_open_for_update",
+      "operand": "osargs_write_ptr",
       "target": 40049,
-      "target_label": "not_open_for_update"
+      "target_label": "osargs_write_ptr"
     },
     {
       "addr": 40049,
@@ -56598,9 +56622,9 @@
         195
       ],
       "labels": [
-        "not_open_for_update"
+        "osargs_write_ptr"
       ],
-      "comment_inline": "A=3: check new PTR <= EXT",
+      "comment_inline": "A=1: write PTR, if not beyond EXT",
       "xref_summaries": [
         "&9c71 referenced 1 time by &9c6f"
       ],
@@ -56755,9 +56779,9 @@
       "comment_inline": "New PTR > EXT: error",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "check_read_allocation",
+      "operand": "outside_file_error",
       "target": 40099,
-      "target_label": "check_read_allocation"
+      "target_label": "outside_file_error"
     },
     {
       "addr": 40076,
@@ -56889,7 +56913,7 @@
         131
       ],
       "labels": [
-        "check_read_allocation"
+        "outside_file_error"
       ],
       "xref_summaries": [
         "&9ca3 referenced 1 time by &9c8a"
@@ -56943,9 +56967,9 @@
         202
       ],
       "labels": [
-        "check_write_ext"
+        "osargs_read_ext"
       ],
-      "comment_inline": "Decrement: A=4 (read EXT)?",
+      "comment_inline": "(result ignored)",
       "xref_summaries": [
         "&9cb4 referenced 1 time by &9c6a"
       ],
@@ -56964,7 +56988,7 @@
         166,
         195
       ],
-      "comment_inline": "A=4: read EXT to user zero page",
+      "comment_inline": "Any other A: read EXT into zero page",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "zp_save_x",
@@ -57087,9 +57111,9 @@
         156
       ],
       "labels": [
-        "read_allocation_size"
+        "osargs_read_ext_done"
       ],
-      "comment_inline": "Jump to success return",
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "return_after_flag_update",
@@ -57101,6 +57125,9 @@
       "bytes": [
         169,
         0
+      ],
+      "labels": [
+        "osargs_unreachable_return"
       ],
       "type": "byte",
       "values": [
@@ -66964,9 +66991,9 @@
       "comment_inline": "Set PTR from temp PTR",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "set_channel_and_dispatch",
+      "operand": "osargs_for_handle",
       "target": 39994,
-      "target_label": "set_channel_and_dispatch"
+      "target_label": "osargs_for_handle"
     },
     {
       "addr": 41713,
