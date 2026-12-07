@@ -2215,7 +2215,7 @@ cpu 1
 ; &8657 referenced 1 time by &8775
 .parse_pathname_entry
     jsr skip_spaces                                                   ; 8657: 20 ef 9a     ..      ; Skip leading spaces
-    jsr sub_c8d7b                                                     ; 865a: 20 7b 8d     {.      ; Set (&B6) to first dir entry
+    jsr point_to_first_dir_entry                                      ; 865a: 20 7b 8d     {.      ; Set (&B6) to first dir entry
     jsr verify_dir_integrity                                          ; 865d: 20 38 9b     8.      ; Verify directory integrity
 ; Linear scan through sorted directory entries. Entries are in ascending alphabetical order. Each 26-byte entry is checked in turn. The scan terminates on: match (Z=1), sorted early exit when pattern < entry name (C=0), or end of directory (first byte = 0). On exit, (&B6) points to the matched or insertion-point entry.
 ; &8660 referenced 2 times by &8673, &8677
@@ -3439,14 +3439,25 @@ cpu 1
     equb >(osfile_read_cat_info - 1)                                  ; 8c2d: 8a          .     
     equb &00, &00                                                     ; 8c2e: 00 00       ..       ; A=6: delete (not supported)
     equb &00, &00                                                     ; 8c30: 00 00       ..       ; A=7: create (not supported)
+; ***************************************************************************************
+; Print a *HELP parameter description
+;
+; Print the parameter-format string for a command (such as "<Ob Spec>"), padded with
+; spaces to 12 columns.
+;
+; On Entry:
+;     A: index into tbl_help_param_ptrs
+;
+; On Exit:
+;     X: 0
 ; &8c32 referenced 2 times by &95bc, &95c2
-.sub_c8c32
-    tax                                                               ; 8c32: aa          .     
-    lda #&96                                                          ; 8c33: a9 96       ..       ; Set up (&B6) to point to pathname
+.print_help_param
+    tax                                                               ; 8c32: aa          .        ; X=parameter index
+    lda #>(help_param_list_spec)                                      ; 8c33: a9 96       ..       ; Strings are in page &96
     sta zp_entry_ptr_hi                                               ; 8c35: 85 b7       ..       ; Set pointer high byte
-    lda tbl_help_param_ptrs,x                                         ; 8c37: bd ce 95    ...      ; Get pathname format byte
+    lda tbl_help_param_ptrs,x                                         ; 8c37: bd ce 95    ...      ; Low byte of the string
     sta zp_entry_ptr_lo                                               ; 8c3a: 85 b6       ..       ; Store as pointer low byte
-    ldx #&0c                                                          ; 8c3c: a2 0c       ..       ; X=&0C: max 12 characters
+    ldx #&0c                                                          ; 8c3c: a2 0c       ..       ; X=12: column width
 ; ***************************************************************************************
 ; Print padded entry name from (&B6)
 ;
@@ -3519,20 +3530,19 @@ cpu 1
     lda #0                                                            ; 8c73: a9 00       ..       ; A=0: add carry only
     adc zp_entry_ptr_hi                                               ; 8c75: 65 b7       e.       ; Add carry to high byte
     pha                                                               ; 8c77: 48          H        ; Push updated return addr high
-    phy                                                               ; 8c78: 5a          Z     
+    phy                                                               ; 8c78: 5a          Z        ; Push return address low
     rts                                                               ; 8c79: 60          `        ; Return (past inline string)
 ; ***************************************************************************************
-; Print character preserving registers
+; Print a character, preserving registers
 ;
-; Write A via OSASCI while preserving A, X, and (&B6). Used during catalogue printing.
+; Print A through print_char, preserving A, X and (zp_entry_ptr).
 ;
 ; On Entry:
-;     A: character to print via OSASCI
+;     A: character
 ;
 ; On Exit:
 ;     A: preserved
 ;     X: preserved
-;     Y: corrupted
 ; &8c7a referenced 4 times by &8c48, &8c63, &8c6b, &ab4d
 .print_via_osasci
     pha                                                               ; 8c7a: 48          H        ; Save character to print
@@ -3544,7 +3554,7 @@ cpu 1
     pha                                                               ; 8c82: 48          H        ; Push on stack
     tsx                                                               ; 8c83: ba          .        ; Get stack pointer
     lda brk_error_block_4,x                                           ; 8c84: bd 04 01    ...      ; Get character from stack+4
-    jsr c9728                                                         ; 8c87: 20 28 97     (.   
+    jsr print_char                                                    ; 8c87: 20 28 97     (.      ; Print it
     pla                                                               ; 8c8a: 68          h        ; Restore (&B6) high
     sta zp_entry_ptr_hi                                               ; 8c8b: 85 b7       ..       ; Store back
     pla                                                               ; 8c8d: 68          h        ; Restore (&B6) low
@@ -3575,7 +3585,7 @@ cpu 1
     rol a                                                             ; 8ca2: 2a          *        ; Bit 7 (attribute flag) into carry
     bcc print_access_space                                            ; 8ca3: 90 07       ..       ; C=0: attribute not set, skip
     lda tbl_access_chars,y                                            ; 8ca5: b9 cc 8c    ...      ; C=1: get letter from 'RWLDE'[Y]
-    jsr c9728                                                         ; 8ca8: 20 28 97     (.   
+    jsr print_char                                                    ; 8ca8: 20 28 97     (.      ; Print the attribute letter
     dex                                                               ; 8cab: ca          .        ; X-- (tracks set attribute count)
 ; &8cac referenced 1 time by &8ca3
 .print_access_space
@@ -3590,12 +3600,12 @@ cpu 1
 ; &8cb8 referenced 1 time by &8cb0
 .print_access_done
     lda #&28 ; '('                                                    ; 8cb8: a9 28       .(       ; Print '(' before sequence number
-    jsr c9728                                                         ; 8cba: 20 28 97     (.   
+    jsr print_char                                                    ; 8cba: 20 28 97     (.      ; Print it
     ldy #&19                                                          ; 8cbd: a0 19       ..       ; Y=&19: offset to sequence number
     lda (zp_entry_ptr_lo),y                                           ; 8cbf: b1 b6       ..       ; Get sequence number byte
     jsr print_hex_byte                                                ; 8cc1: 20 d1 8c     ..      ; Print as 2 hex digits
     lda #&29 ; ')'                                                    ; 8cc4: a9 29       .)       ; Print ')' after sequence number
-    jsr c9728                                                         ; 8cc6: 20 28 97     (.   
+    jsr print_char                                                    ; 8cc6: 20 28 97     (.      ; Print it
     jmp print_space                                                   ; 8cc9: 4c 22 97    L".      ; Print space and return
 ; ***************************************************************************************
 ; Access attribute character table
@@ -3608,10 +3618,10 @@ cpu 1
 ; ***************************************************************************************
 ; Print a byte as two hex digits
 ;
-; Print the value in A as two hexadecimal ASCII digits via OSWRCH, high nibble first.
+; Print A as two hexadecimal digits, high nibble first, through print_char.
 ;
 ; On Entry:
-;     A: byte value to print as hex
+;     A: byte
 ; &8cd1 referenced 9 times by &8cc1, &8cf8, &8d2c, &8ed7, &97a5, &97bb, &98e1, &98e7, &98ed
 .print_hex_byte
     pha                                                               ; 8cd1: 48          H        ; Save value
@@ -3623,8 +3633,8 @@ cpu 1
     pla                                                               ; 8cd9: 68          h        ; Restore value for low nibble
 ; &8cda referenced 1 time by &8cd6
 .print_hex_nibble
-    jsr hex_digit                                                     ; 8cda: 20 21 84     !.   
-    jmp c9728                                                         ; 8cdd: 4c 28 97    L(.   
+    jsr hex_digit                                                     ; 8cda: 20 21 84     !.      ; Convert to an ASCII hex digit
+    jmp print_char                                                    ; 8cdd: 4c 28 97    L(.      ; Print it and return
 ; ***************************************************************************************
 ; Verify directory and print catalogue header
 ;
@@ -3632,18 +3642,18 @@ cpu 1
 ; and name as the header for a catalogue listing.
 ; &8ce0 referenced 2 times by &8d8a, &8dec
 .verify_dir_and_list
-    jsr verify_dir_integrity                                          ; 8ce0: 20 38 9b     8.   
-    lda #&d9                                                          ; 8ce3: a9 d9       ..       ; Point to dir title at &C8D9
+    jsr verify_dir_integrity                                          ; 8ce0: 20 38 9b     8.      ; Check the directory is valid
+    lda #<(dir_title)                                                 ; 8ce3: a9 d9       ..       ; Point at the directory title
     sta zp_entry_ptr_lo                                               ; 8ce5: 85 b6       ..       ; Store low byte
-    lda #&c8                                                          ; 8ce7: a9 c8       ..       ; Page &16
+    lda #>(dir_title)                                                 ; 8ce7: a9 c8       ..       ; (&C8D9, 19 characters)
     sta zp_entry_ptr_hi                                               ; 8ce9: 85 b7       ..       ; Store high byte
     ldx #&13                                                          ; 8ceb: a2 13       ..       ; X=&13: print 19 chars of title
     jsr print_padded_name                                             ; 8ced: 20 3e 8c     >.      ; Print title characters
-    jsr print_inline_string                                           ; 8cf0: 20 57 8c     W.   
+    jsr print_inline_string                                           ; 8cf0: 20 57 8c     W.      ; Print " ("
     equs " ", &a8                                                     ; 8cf3: 20 a8        .    
-    lda dir_master_sequence                                           ; 8cf5: ad fa c8    ...   
-    jsr print_hex_byte                                                ; 8cf8: 20 d1 8c     ..   
-    jsr print_inline_string                                           ; 8cfb: 20 57 8c     W.   
+    lda dir_master_sequence                                           ; 8cf5: ad fa c8    ...      ; Directory master sequence number
+    jsr print_hex_byte                                                ; 8cf8: 20 d1 8c     ..      ; Print it in hex
+    jsr print_inline_string                                           ; 8cfb: 20 57 8c     W.      ; Print ")", newline, "Drive:"
     equs ")", &0d, "Drive", &ba                                       ; 8cfe: 29 0d 44... ).D...   ; ':' + bit 7: end of inline string
     lda wksp_current_drive                                            ; 8d06: ad 17 c3    ...      ; Get current drive number
     asl a                                                             ; 8d09: 0a          .        ; Shift drive bits into position
@@ -3651,54 +3661,61 @@ cpu 1
     rol a                                                             ; 8d0b: 2a          *        ; Third shift
     rol a                                                             ; 8d0c: 2a          *        ; Fourth shift
     adc #&30 ; '0'                                                    ; 8d0d: 69 30       i0       ; Convert to ASCII digit
-    jsr c9728                                                         ; 8d0f: 20 28 97     (.   
-    lda #&42 ; 'B'                                                    ; 8d12: a9 42       .B       ; Point to CSD path string in ROM
+    jsr print_char                                                    ; 8d0f: 20 28 97     (.      ; Print the drive digit
+    lda #<(default_lib_sector + 1)                                    ; 8d12: a9 42       .B       ; Point at a zero byte, so that
     sta zp_entry_ptr_lo                                               ; 8d14: 85 b6       ..       ; Store pointer low
-    lda #&8f                                                          ; 8d16: a9 8f       ..       ; Page &9A
+    lda #>(default_lib_sector + 1)                                    ; 8d16: a9 8f       ..       ; print_padded_name just prints
     sta zp_entry_ptr_hi                                               ; 8d18: 85 b7       ..       ; Store pointer high
-    ldx #&0d                                                          ; 8d1a: a2 0d       ..       ; X=&0D: print CSD path
+    ldx #&0d                                                          ; 8d1a: a2 0d       ..       ; 13 spaces of padding
     jsr print_padded_name                                             ; 8d1c: 20 3e 8c     >.      ; Print path characters
-    jsr print_inline_string                                           ; 8d1f: 20 57 8c     W.   
+    jsr print_inline_string                                           ; 8d1f: 20 57 8c     W.      ; Print "Option "
     equs "Option", &a0                                                ; 8d22: 4f 70 74... Opt...
-    lda fsm_s1_boot_option                                            ; 8d29: ad fd c1    ...   
-    jsr print_hex_byte                                                ; 8d2c: 20 d1 8c     ..   
-    jsr print_inline_string                                           ; 8d2f: 20 57 8c     W.   
+    lda fsm_s1_boot_option                                            ; 8d29: ad fd c1    ...      ; Boot option from the FSM
+    jsr print_hex_byte                                                ; 8d2c: 20 d1 8c     ..      ; Print it in hex
+    jsr print_inline_string                                           ; 8d2f: 20 57 8c     W.      ; Print " ("
     equs " ", &a8                                                     ; 8d32: 20 a8        .    
-    ldx fsm_s1_boot_option                                            ; 8d34: ae fd c1    ...   
-    lda l8dd5,x                                                       ; 8d37: bd d5 8d    ...   
+    ldx fsm_s1_boot_option                                            ; 8d34: ae fd c1    ...      ; Boot option again
+    lda tbl_boot_option_name_lo,x                                     ; 8d37: bd d5 8d    ...      ; Low byte of its name
     sta zp_entry_ptr_lo                                               ; 8d3a: 85 b6       ..    
-    lda #&8d                                                          ; 8d3c: a9 8d       ..    
+    lda #>(str_boot_option_names)                                     ; 8d3c: a9 8d       ..       ; Names are in this page
     sta zp_entry_ptr_hi                                               ; 8d3e: 85 b7       ..    
     ldx #4                                                            ; 8d40: a2 04       ..       ; X=4: print 4-char option name
     jsr print_padded_name                                             ; 8d42: 20 3e 8c     >.      ; Print boot option name (Off/Load/Run/Exec)
-    jsr print_inline_string                                           ; 8d45: 20 57 8c     W.   
+    jsr print_inline_string                                           ; 8d45: 20 57 8c     W.      ; Print ")", newline, "Dir. "
     equs ")", &0d, "Dir.", &a0                                        ; 8d48: 29 0d 44... ).D...   ; ")" + CR + "Dir." + space: option close + dir label
-    lda #0                                                            ; 8d4f: a9 00       ..    
+    lda #0                                                            ; 8d4f: a9 00       ..       ; Point at the CSD name (&C300)
     sta zp_entry_ptr_lo                                               ; 8d51: 85 b6       ..       ; Store pointer low byte
-    lda #&c3                                                          ; 8d53: a9 c3       ..       ; A=&11: CSD name high (&C300)
+    lda #&c3                                                          ; 8d53: a9 c3       ..       ; Page &C3
     sta zp_entry_ptr_hi                                               ; 8d55: 85 b7       ..       ; Store pointer high byte
     ldx #&0a                                                          ; 8d57: a2 0a       ..       ; X=&0A: print 10-char directory name
     jsr print_padded_name                                             ; 8d59: 20 3e 8c     >.      ; Print CSD directory name
-    jsr print_inline_string                                           ; 8d5c: 20 57 8c     W.   
+    jsr print_inline_string                                           ; 8d5c: 20 57 8c     W.      ; Print five spaces and "Lib. "
     equs "     Lib.", &a0                                             ; 8d5f: 20 20 20...    ...
-    lda #&0a                                                          ; 8d69: a9 0a       ..    
+    lda #&0a                                                          ; 8d69: a9 0a       ..       ; Point at the library name (&C30A)
     sta zp_entry_ptr_lo                                               ; 8d6b: 85 b6       ..       ; Store pointer low byte
-    lda #&c3                                                          ; 8d6d: a9 c3       ..       ; A=&11: library name high (&C30A)
+    lda #&c3                                                          ; 8d6d: a9 c3       ..       ; Page &C3
     sta zp_entry_ptr_hi                                               ; 8d6f: 85 b7       ..       ; Store pointer high byte
     ldx #&0a                                                          ; 8d71: a2 0a       ..       ; X=&0A: print 10-char library name
     jsr print_padded_name                                             ; 8d73: 20 3e 8c     >.      ; Print library directory name
-    jsr print_inline_string                                           ; 8d76: 20 57 8c     W.   
+    jsr print_inline_string                                           ; 8d76: 20 57 8c     W.      ; Print two newlines
     equb &0d, &8d                                                     ; 8d79: 0d 8d       ..       ; CR: end of library name line
+; ***************************************************************************************
+; Point at the first directory entry
+;
+; Set (zp_entry_ptr) to &C405, the first entry in the directory buffer.
+;
+; On Exit:
+;     A: &C4
 ; &8d7b referenced 1 time by &865a
-.sub_c8d7b
-    lda #5                                                            ; 8d7b: a9 05       ..    
+.point_to_first_dir_entry
+    lda #<(dir_first_entry)                                           ; 8d7b: a9 05       ..       ; (zp_entry_ptr) = &C405
     sta zp_entry_ptr_lo                                               ; 8d7d: 85 b6       ..    
-    lda #&c4                                                          ; 8d7f: a9 c4       ..    
+    lda #>(dir_first_entry)                                           ; 8d7f: a9 c4       ..    
     sta zp_entry_ptr_hi                                               ; 8d81: 85 b7       ..    
     rts                                                               ; 8d83: 60          `        ; Return
 .print_catalogue_entries
-    jsr skip_spaces                                                   ; 8d84: 20 ef 9a     ..   
-    jsr parse_dir_argument                                            ; 8d87: 20 27 8e     '.   
+    jsr skip_spaces                                                   ; 8d84: 20 ef 9a     ..      ; Skip spaces before the argument
+    jsr parse_dir_argument                                            ; 8d87: 20 27 8e     '.      ; Select the directory named, if any
 ; &8d8a referenced 1 time by &9aa5
 .print_cat_header_and_entries
     jsr verify_dir_and_list                                           ; 8d8a: 20 e0 8c     ..      ; Load and validate directory
@@ -3714,7 +3731,7 @@ cpu 1
     bne advance_cat_entry                                             ; 8d9e: d0 0b       ..       ; Not zero: same line
     lda #4                                                            ; 8da0: a9 04       ..       ; Reset column counter to 4
     sta wksp_csd_sector_temp                                          ; 8da2: 8d 2b c2    .+.      ; Store column counter
-    jsr c9726                                                         ; 8da5: 20 26 97     &.   
+    jsr print_newline                                                 ; 8da5: 20 26 97     &.      ; End the line
     jmp print_cat_pair                                                ; 8da8: 4c ae 8d    L..      ; Jump to newline print
 ; &8dab referenced 1 time by &8d9e
 .advance_cat_entry
@@ -3727,7 +3744,7 @@ cpu 1
     sta zp_entry_ptr_lo                                               ; 8db3: 85 b6       ..       ; Store updated pointer
     bcc print_cat_entry_loop                                          ; 8db5: 90 db       ..       ; No page crossing: continue
     inc zp_entry_ptr_hi                                               ; 8db7: e6 b7       ..       ; Increment page
-    bcs print_cat_entry_loop                                          ; 8db9: b0 d7       ..    
+    bcs print_cat_entry_loop                                          ; 8db9: b0 d7       ..       ; Always taken: carry set
 ; &8dbb referenced 1 time by &8d96
 .print_cat_pair_second
     lda wksp_csd_sector_temp                                          ; 8dbb: ad 2b c2    .+.      ; Get column counter
@@ -3738,17 +3755,32 @@ cpu 1
     txa                                                               ; 8dc7: 8a          .        ; X is the horizontal text position ('POS') / Y is the vertical text position ('VPOS')
     bne print_cat_newline                                             ; 8dc8: d0 05       ..       ; X non-zero: cursor not at col 0
     lda #&0b                                                          ; 8dca: a9 0b       ..       ; At col 0: VDU 11 (cursor up)
-    jsr c9728                                                         ; 8dcc: 20 28 97     (.   
+    jsr print_char                                                    ; 8dcc: 20 28 97     (.      ; Move up a line
 ; &8dcf referenced 1 time by &8dc8
 .print_cat_newline
-    jsr c9726                                                         ; 8dcf: 20 26 97     &.   
+    jsr print_newline                                                 ; 8dcf: 20 26 97     &.      ; End the line
 ; &8dd2 referenced 2 times by &8dc0, &8df3
 .print_cat_done
     jmp save_wksp_and_return                                          ; 8dd2: 4c 0d 88    L..      ; Save workspace and return
+; ***************************************************************************************
+; Boot option names
+;
+; Low bytes of the four four-character names that follow, indexed by the boot option
+; (0-3) to print "Off", "Load", "Run" or "Exec" in the catalogue header.
 ; &8dd5 used as index base 1 time by &8d37
-.l8dd5
-    equb &d9, &dd, &e1, &e5                                           ; 8dd5: d9 dd e1... ......
-    equs "Off LoadRun Exec"                                           ; 8dd9: 4f 66 66... Off...
+.tbl_boot_option_name_lo
+    equb <(str_boot_option_names)                                     ; 8dd5: d9          .        ; Option 0
+    equb <(str_boot_option_load)                                      ; 8dd6: dd          .        ; Option 1
+    equb <(str_boot_option_run)                                       ; 8dd7: e1          .        ; Option 2
+    equb <(str_boot_option_exec)                                      ; 8dd8: e5          .        ; Option 3
+.str_boot_option_names
+    equs "Off "                                                       ; 8dd9: 4f 66 66... Off...   ; "Off "
+.str_boot_option_load
+    equs "Load"                                                       ; 8ddd: 4c 6f 61... Loa...   ; "Load"
+.str_boot_option_run
+    equs "Run "                                                       ; 8de1: 52 75 6e... Run...   ; "Run "
+.str_boot_option_exec
+    equs "Exec"                                                       ; 8de5: 45 78 65... Exe...   ; "Exec"
 ; ***************************************************************************************
 ; *EX command handler
 ;
@@ -3771,7 +3803,7 @@ cpu 1
     sta zp_entry_ptr_lo                                               ; 8dfd: 85 b6       ..       ; Store low byte
     bcc print_next_entry_loop                                         ; 8dff: 90 ee       ..       ; No page crossing, continue loop
     inc zp_entry_ptr_hi                                               ; 8e01: e6 b7       ..       ; Page crossed: increment high byte
-    bra print_next_entry_loop                                         ; 8e03: 80 ea       ..    
+    bra print_next_entry_loop                                         ; 8e03: 80 ea       ..       ; Next entry
 ; ***************************************************************************************
 ; Check for ^ (parent) or @ (current) directory
 ;
@@ -3791,7 +3823,7 @@ cpu 1
     bne check_at_sign                                                 ; 8e0d: d0 0a       ..       ; No, check for '@'
     lda #&c0                                                          ; 8e0f: a9 c0       ..       ; '^': point to dir parent sector
     sta zp_entry_ptr_lo                                               ; 8e11: 85 b6       ..       ; Set (&B6) low to &C0
-    lda #&c8                                                          ; 8e13: a9 c8       ..       ; Set (&B6) high to &16 (dir footer)
+    lda #&c8                                                          ; 8e13: a9 c8       ..       ; Page &C8: parent sector in the directory footer
     sta zp_entry_ptr_hi                                               ; 8e15: 85 b7       ..       ; Store high byte
     bne set_matched_flag                                              ; 8e17: d0 0c       ..       ; Set Z flag (matched)
 ; &8e19 referenced 1 time by &8e0d
@@ -3943,7 +3975,7 @@ cpu 1
 ; &8eb7 referenced 3 times by &8df5, &8ea5, &8eb4
 .print_entry_info
     jsr print_entry_name_and_access                                   ; 8eb7: 20 94 8c     ..      ; Print filename and access string
-    jsr c9728                                                         ; 8eba: 20 28 97     (.      ; Print space after access string
+    jsr print_char                                                    ; 8eba: 20 28 97     (.      ; Print space after access string
     ldy #4                                                            ; 8ebd: a0 04       ..       ; Y=4: check first access nibble byte
     lda (zp_entry_ptr_lo),y                                           ; 8ebf: b1 b6       ..       ; Get access/attribute byte
     bmi print_newline_return                                          ; 8ec1: 30 2f       0/       ; Bit 7 (E attribute): suppress info
@@ -3981,7 +4013,7 @@ cpu 1
     bne print_entry_field_loop                                        ; 8ef0: d0 df       ..       ; No, continue printing
 ; &8ef2 referenced 1 time by &8ec1
 .print_newline_return
-    jmp c9726                                                         ; 8ef2: 4c 26 97    L&.      ; Print newline at end of entry
+    jmp print_newline                                                 ; 8ef2: 4c 26 97    L&.      ; Print newline at end of entry
 ; ***************************************************************************************
 ; *DIR command handler
 ;
@@ -4192,7 +4224,7 @@ l8f82 = l8f77+11
 ; &8fef referenced 1 time by &8ff8
 .loop_c8fef
     lda l908f,y                                                       ; 8fef: b9 8f 90    ...   
-    jsr c9728                                                         ; 8ff2: 20 28 97     (.   
+    jsr print_char                                                    ; 8ff2: 20 28 97     (.   
     iny                                                               ; 8ff5: c8          .     
     cpy #&1e                                                          ; 8ff6: c0 1e       ..    
     bne loop_c8fef                                                    ; 8ff8: d0 f5       ..    
@@ -4356,7 +4388,7 @@ l8f82 = l8f77+11
 ; &90e8 referenced 4 times by &90e4, &90f1, &9101, &9105
 .c90e8
     lda l908f,x                                                       ; 90e8: bd 8f 90    ...   
-    jsr c9728                                                         ; 90eb: 20 28 97     (.   
+    jsr print_char                                                    ; 90eb: 20 28 97     (.   
     inx                                                               ; 90ee: e8          .     
     cmp #&0d                                                          ; 90ef: c9 0d       ..    
     bne c90e8                                                         ; 90f1: d0 f5       ..    
@@ -5102,7 +5134,7 @@ l9342 = l933b+7
 .loop_c95a1
     lda tbl_commands,x                                                ; 95a1: bd b4 96    ...   
     bmi end_of_data_command                                           ; 95a4: 30 07       0.    
-    jsr c9728                                                         ; 95a6: 20 28 97     (.      ; Print command name character
+    jsr print_char                                                    ; 95a6: 20 28 97     (.      ; Print command name character
     inx                                                               ; 95a9: e8          .        ; Next table byte
     dey                                                               ; 95aa: 88          .        ; Decrement char counter
     bpl loop_c95a1                                                    ; 95ab: 10 f4       ..       ; Loop for up to 10 chars
@@ -5118,11 +5150,11 @@ l9342 = l933b+7
     lsr a                                                             ; 95b9: 4a          J        ; Shift high nibble to low
     lsr a                                                             ; 95ba: 4a          J        ; 4 right shifts total
     lsr a                                                             ; 95bb: 4a          J        ; 4th shift
-    jsr sub_c8c32                                                     ; 95bc: 20 32 8c     2.      ; Print as hex digit
+    jsr print_help_param                                              ; 95bc: 20 32 8c     2.      ; Print as hex digit
     pla                                                               ; 95bf: 68          h        ; Restore address byte
     and #&0f                                                          ; 95c0: 29 0f       ).       ; Isolate low nibble
-    jsr sub_c8c32                                                     ; 95c2: 20 32 8c     2.      ; Print as hex digit
-    jsr c9726                                                         ; 95c5: 20 26 97     &.      ; Print newline
+    jsr print_help_param                                              ; 95c2: 20 32 8c     2.      ; Print as hex digit
+    jsr print_newline                                                 ; 95c5: 20 26 97     &.      ; Print newline
     plx                                                               ; 95c8: fa          .     
     inx                                                               ; 95c9: e8          .     
     inx                                                               ; 95ca: e8          .     
@@ -5348,42 +5380,70 @@ l96b6 = tbl_commands+2
     equb &cb                                                          ; 9719: cb          .        ; Error &CB: Bad opt
     equs "Bad opt", &00                                               ; 971a: 42 61 64... Bad...
 ; ***************************************************************************************
-; Print a space character
+; Print a space
 ;
-; Print a single space (&20) via OSWRCH.
+; Print a space through print_char.
+;
+; On Exit:
+;     A: &20
 ; &9722 referenced 8 times by &8c50, &8c99, &8cb2, &8cc9, &8dab, &8ee1, &8ee4, &95ad
 .print_space
     lda #&20 ; ' '                                                    ; 9722: a9 20       .        ; A=&20: space character
-    bra c9728                                                         ; 9724: 80 02       ..    
+    bra print_char                                                    ; 9724: 80 02       ..       ; Print it
+; ***************************************************************************************
+; Print a newline
+;
+; Print CR through print_char, which OSASCI turns into a newline.
+;
+; On Exit:
+;     A: &0D
 ; &9726 referenced 5 times by &8da5, &8dcf, &8ef2, &95c5, &97c1
-.c9726
-    lda #&0d                                                          ; 9726: a9 0d       ..    
+.print_newline
+    lda #&0d                                                          ; 9726: a9 0d       ..       ; CR
+; ***************************************************************************************
+; Print a character with *SPOOL suspended
+;
+; Print A through OSASCI with *SPOOL output turned off for the one character, unless the
+; *SPOOL file is a VFS file (handle &50-&59), in which case spooling is left on. All of
+; VFS's catalogue and message output goes through here.
+;
+; OSBYTE &C7 with X=0, Y=0 reads the *SPOOL handle and sets it to 0. For a VFS handle the
+; second OSBYTE &C7 writes it straight back. After printing, OSBYTE &C7 with Y=&FF EORs
+; the saved handle back in: either the original handle, or 0 if it was never removed.
+;
+; On Entry:
+;     A: character
+;
+; On Exit:
+;     A: preserved
+;     X: preserved
+;     Y: preserved
 ; &9728 referenced 14 times by &8c87, &8ca8, &8cba, &8cc6, &8cdd, &8d0f, &8dcc, &8eba, &8ff2, &90eb, &95a6, &9724, &994d, &9959
-.c9728
-    phx                                                               ; 9728: da          .     
-    phy                                                               ; 9729: 5a          Z     
-    pha                                                               ; 972a: 48          H     
-    lda #osbyte_spool_file_handle                                     ; 972b: a9 c7       ..    
-    ldy #0                                                            ; 972d: a0 00       ..    
+.print_char
+    phx                                                               ; 9728: da          .        ; Save X
+    phy                                                               ; 9729: 5a          Z        ; and Y
+    pha                                                               ; 972a: 48          H        ; and the character
+    lda #osbyte_spool_file_handle                                     ; 972b: a9 c7       ..       ; OSBYTE &C7: *SPOOL handle
+    ldy #0                                                            ; 972d: a0 00       ..       ; Y=0, X=0: read it and set it to 0
     jsr osbyte_x_00                                                   ; 972f: 20 85 84     ..   
-    cpx #&50 ; 'P'                                                    ; 9732: e0 50       .P    
-    bcc c973f                                                         ; 9734: 90 09       ..    
-    cpx #&5a ; 'Z'                                                    ; 9736: e0 5a       .Z    
-    bcs c973f                                                         ; 9738: b0 05       ..    
-    jsr osbyte                                                        ; 973a: 20 f4 ff     ..      ; osbyte: spool file handle
-    ldx #0                                                            ; 973d: a2 00       ..    
+    cpx #&50 ; 'P'                                                    ; 9732: e0 50       .P       ; Below &50?
+    bcc print_char_spool_off                                          ; 9734: 90 09       ..       ; Yes: not a VFS handle, leave spool off
+    cpx #&5a ; 'Z'                                                    ; 9736: e0 5a       .Z       ; &5A or above?
+    bcs print_char_spool_off                                          ; 9738: b0 05       ..       ; Yes: leave spool off
+    jsr osbyte                                                        ; 973a: 20 f4 ff     ..      ; VFS handle: write it back (spool on)  osbyte: spool file handle
+    ldx #0                                                            ; 973d: a2 00       ..       ; Nothing to restore afterwards
 ; &973f referenced 2 times by &9734, &9738
-.c973f
-    pla                                                               ; 973f: 68          h     
-    pha                                                               ; 9740: 48          H     
-    jsr osasci                                                        ; 9741: 20 e3 ff     ..   
-    lda #osbyte_spool_file_handle                                     ; 9744: a9 c7       ..    
-    ldy #&ff                                                          ; 9746: a0 ff       ..    
-    jsr osbyte                                                        ; 9748: 20 f4 ff     ..      ; osbyte: spool file handle
-    pla                                                               ; 974b: 68          h     
-    ply                                                               ; 974c: 7a          z     
-    plx                                                               ; 974d: fa          .     
-    rts                                                               ; 974e: 60          `     
+.print_char_spool_off
+    pla                                                               ; 973f: 68          h        ; Get the character
+    pha                                                               ; 9740: 48          H        ; Keep it on the stack
+    jsr osasci                                                        ; 9741: 20 e3 ff     ..      ; Print it
+    lda #osbyte_spool_file_handle                                     ; 9744: a9 c7       ..       ; OSBYTE &C7: *SPOOL handle
+    ldy #&ff                                                          ; 9746: a0 ff       ..       ; Y=&FF: EOR X into the handle
+    jsr osbyte                                                        ; 9748: 20 f4 ff     ..      ; Restore it  osbyte: spool file handle
+    pla                                                               ; 974b: 68          h        ; Restore the character
+    ply                                                               ; 974c: 7a          z        ; Restore Y
+    plx                                                               ; 974d: fa          .        ; Restore X
+    rts                                                               ; 974e: 60          `        ; Return
 ; ***************************************************************************************
 ; *FREE command handler
 ;
@@ -5443,7 +5503,7 @@ l96b6 = tbl_commands+2
     jsr print_hex_byte                                                ; 97bb: 20 d1 8c     ..      ; Print as 2 hex digits
     dey                                                               ; 97be: 88          .        ; Next byte
     bpl print_entry_hex_loop                                          ; 97bf: 10 f6       ..       ; Loop for 3 bytes (high to low)
-    jsr c9726                                                         ; 97c1: 20 26 97     &.      ; Print newline after each entry
+    jsr print_newline                                                 ; 97c1: 20 26 97     &.      ; Print newline after each entry
     ldx zp_gspb_ptr_lo                                                ; 97c4: a6 c6       ..       ; Restore FSM index for next entry
     bne print_map_header                                              ; 97c6: d0 cd       ..       ; Loop if more entries
     rts                                                               ; 97c8: 60          `     
@@ -5727,7 +5787,7 @@ l9847 = c9846+1
     adc #&30 ; '0'                                                    ; 994b: 69 30       i0       ; Convert BCD digit to ASCII ('0'-'9')
 ; &994d referenced 1 time by &9946
 .output_digit_char
-    jsr c9728                                                         ; 994d: 20 28 97     (.      ; Print digit or space
+    jsr print_char                                                    ; 994d: 20 28 97     (.      ; Print digit or space
     cpx #6                                                            ; 9950: e0 06       ..       ; At position 6 (millions boundary)?
     beq print_comma_separator                                         ; 9952: f0 04       ..       ; Yes: print comma separator
     cpx #3                                                            ; 9954: e0 03       ..       ; At position 3 (thousands boundary)?
@@ -5735,7 +5795,7 @@ l9847 = c9846+1
 ; &9958 referenced 1 time by &9952
 .print_comma_separator
     tya                                                               ; 9958: 98          .        ; Print separator (space or comma)
-    jsr c9728                                                         ; 9959: 20 28 97     (.      ; Output separator character
+    jsr print_char                                                    ; 9959: 20 28 97     (.      ; Output separator character
 ; &995c referenced 1 time by &9956
 .next_digit
     dex                                                               ; 995c: ca          .        ; Next digit (toward least significant)
@@ -10613,11 +10673,11 @@ save pydis_start, pydis_end
 ;     l0089:                           15
 ;     lce00:                           15
 ;     sub_cacba:                       15
-;     c9728:                           14
 ;     l0085:                           14
 ;     l0086:                           14
 ;     l0904:                           14
 ;     osbyte:                          14
+;     print_char:                      14
 ;     wksp_csd_drive_sector:           13
 ;     wksp_csd_sector_lo:              13
 ;     wksp_csd_sector_temp:            13
@@ -10717,7 +10777,6 @@ save pydis_start, pydis_end
 ;     wksp_osgbpb_sector_hi:            6
 ;     zp_osfile_ptr_hi:                 6
 ;     zp_osword_pb_ptr:                 6
-;     c9726:                            5
 ;     check_set_channel_y:              5
 ;     dir_master_sequence:              5
 ;     exec_disc_command:                5
@@ -10728,6 +10787,7 @@ save pydis_start, pydis_end
 ;     l908f:                            5
 ;     lce02:                            5
 ;     osbyte_y_ff_x_00:                 5
+;     print_newline:                    5
 ;     release_tube_and_return:          5
 ;     scsi_get_status:                  5
 ;     service_claim_and_return:         5
@@ -10922,7 +10982,6 @@ save pydis_start, pydis_end
 ;     c9337:                            2
 ;     c945a:                            2
 ;     c9558:                            2
-;     c973f:                            2
 ;     ca283:                            2
 ;     ca53c:                            2
 ;     ca6a9:                            2
@@ -11042,10 +11101,12 @@ save pydis_start, pydis_end
 ;     parse_filename_from_cmdline:      2
 ;     print_cat_done:                   2
 ;     print_cat_entry_loop:             2
+;     print_char_spool_off:             2
 ;     print_decimal_digit:              2
 ;     print_entry_field_loop:           2
 ;     print_entry_name_and_access:      2
 ;     print_help_command_list:          2
+;     print_help_param:                 2
 ;     print_info_loop:                  2
 ;     print_inline_osasci:              2
 ;     print_next_entry_loop:            2
@@ -11084,7 +11145,6 @@ save pydis_start, pydis_end
 ;     star_frame:                       2
 ;     store_channel_flags:              2
 ;     store_wksp_checksum_ba_y:         2
-;     sub_c8c32:                        2
 ;     sub_c8f63:                        2
 ;     sub_c9038:                        2
 ;     sub_c906a:                        2
@@ -11500,7 +11560,6 @@ save pydis_start, pydis_end
 ;     l0d9b:                            1
 ;     l0d9c:                            1
 ;     l0d9e:                            1
-;     l8dd5:                            1
 ;     l8f79:                            1
 ;     l8f82:                            1
 ;     l8f86:                            1
@@ -11617,6 +11676,7 @@ save pydis_start, pydis_end
 ;     partial_read_done:                1
 ;     partial_sector_complete:          1
 ;     path_not_found:                   1
+;     point_to_first_dir_entry:         1
 ;     poll_req_loop:                    1
 ;     prepare_dir_read:                 1
 ;     prepare_osgbpb_return:            1
@@ -11788,7 +11848,6 @@ save pydis_start, pydis_end
 ;     str_at:                           1
 ;     str_hugo:                         1
 ;     str_on_channel:                   1
-;     sub_c8d7b:                        1
 ;     sub_c8f4f:                        1
 ;     sub_c9083:                        1
 ;     sub_c9867:                        1
@@ -11810,6 +11869,7 @@ save pydis_start, pydis_end
 ;     swap_csd_to_lib_loop:             1
 ;     swap_dir_sectors_loop:            1
 ;     tbl_access_chars:                 1
+;     tbl_boot_option_name_lo:          1
 ;     tbl_forbidden_chars:              1
 ;     tbl_help_param_ptrs:              1
 ;     tbl_osfile_dispatch_hi:           1
@@ -11936,9 +11996,6 @@ save pydis_start, pydis_end
 ;     c9660
 ;     c970f
 ;     c9713
-;     c9726
-;     c9728
-;     c973f
 ;     c9801
 ;     c9846
 ;     c9886
@@ -12191,7 +12248,6 @@ save pydis_start, pydis_end
 ;     l0d9c
 ;     l0d9d
 ;     l0d9e
-;     l8dd5
 ;     l8f77
 ;     l8f79
 ;     l8f82
@@ -12336,8 +12392,6 @@ save pydis_start, pydis_end
 ;     return_7
 ;     return_8
 ;     return_9
-;     sub_c8c32
-;     sub_c8d7b
 ;     sub_c8f4f
 ;     sub_c8f5d
 ;     sub_c8f63
@@ -12399,4 +12453,4 @@ save pydis_start, pydis_end
 ;     Number of data bytes     = 1973 bytes
 ;     Number of data words     = 0 bytes
 ;     Number of string bytes   = 1843 bytes
-;     Number of strings        = 121
+;     Number of strings        = 124

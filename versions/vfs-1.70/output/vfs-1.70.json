@@ -999,7 +999,19 @@
       "addr": 35825,
       "name": "osfile_handler",
       "title": "OSFILE handler",
-      "description": "Handle OSFILE calls for whole-file operations: load, save,\nread/write catalogue info, delete, create.\n",
+      "description": "Handle OSFILE calls for whole-file operations: load, save,\nread/write catalogue info, delete, create.\n"
+    },
+    {
+      "addr": 35890,
+      "name": "print_help_param",
+      "title": "Print a *HELP parameter description",
+      "description": "Print the parameter-format string for a command (such as\n\"<Ob Spec>\"), padded with spaces to 12 columns.",
+      "on_entry": {
+        "a": "index into tbl_help_param_ptrs"
+      },
+      "on_exit": {
+        "x": "0"
+      },
       "fall_through": true
     },
     {
@@ -1030,15 +1042,14 @@
     {
       "addr": 35962,
       "name": "print_via_osasci",
-      "title": "Print character preserving registers",
-      "description": "Write A via OSASCI while preserving A, X, and (&B6).\nUsed during catalogue printing.\n",
+      "title": "Print a character, preserving registers",
+      "description": "Print A through print_char, preserving A, X and (zp_entry_ptr).",
       "on_entry": {
-        "a": "character to print via OSASCI"
+        "a": "character"
       },
       "on_exit": {
         "a": "preserved",
-        "x": "preserved",
-        "y": "corrupted"
+        "x": "preserved"
       }
     },
     {
@@ -1051,16 +1062,26 @@
       "addr": 36049,
       "name": "print_hex_byte",
       "title": "Print a byte as two hex digits",
-      "description": "Print the value in A as two hexadecimal ASCII digits\nvia OSWRCH, high nibble first.\n",
+      "description": "Print A as two hexadecimal digits, high nibble first, through\nprint_char.",
       "on_entry": {
-        "a": "byte value to print as hex"
+        "a": "byte"
       }
     },
     {
       "addr": 36064,
       "name": "verify_dir_and_list",
       "title": "Verify directory and print catalogue header",
-      "description": "Verify directory integrity then print directory title,\nsequence number, drive number, and name as the header\nfor a catalogue listing.\n"
+      "description": "Verify directory integrity then print directory title,\nsequence number, drive number, and name as the header\nfor a catalogue listing.\n",
+      "fall_through": true
+    },
+    {
+      "addr": 36219,
+      "name": "point_to_first_dir_entry",
+      "title": "Point at the first directory entry",
+      "description": "Set (zp_entry_ptr) to &C405, the first entry in the directory\nbuffer.",
+      "on_exit": {
+        "a": "&C4"
+      }
     },
     {
       "addr": 36329,
@@ -1162,8 +1183,36 @@
     {
       "addr": 38690,
       "name": "print_space",
-      "title": "Print a space character",
-      "description": "Print a single space (&20) via OSWRCH.\n"
+      "title": "Print a space",
+      "description": "Print a space through print_char.",
+      "on_exit": {
+        "a": "&20"
+      },
+      "fall_through": true
+    },
+    {
+      "addr": 38694,
+      "name": "print_newline",
+      "title": "Print a newline",
+      "description": "Print CR through print_char, which OSASCI turns into a newline.",
+      "on_exit": {
+        "a": "&0D"
+      },
+      "fall_through": true
+    },
+    {
+      "addr": 38696,
+      "name": "print_char",
+      "title": "Print a character with *SPOOL suspended",
+      "description": "Print A through OSASCI with *SPOOL output turned off for the one\ncharacter, unless the *SPOOL file is a VFS file (handle &50-&59), in\nwhich case spooling is left on. All of VFS's catalogue and message\noutput goes through here.\n\nOSBYTE &C7 with X=0, Y=0 reads the *SPOOL handle and sets it to 0.\nFor a VFS handle the second OSBYTE &C7 writes it straight back. After\nprinting, OSBYTE &C7 with Y=&FF EORs the saved handle back in: either\nthe original handle, or 0 if it was never removed.",
+      "on_entry": {
+        "a": "character"
+      },
+      "on_exit": {
+        "a": "preserved",
+        "x": "preserved",
+        "y": "preserved"
+      }
     },
     {
       "addr": 38735,
@@ -1634,6 +1683,13 @@
       "name": "tbl_access_chars",
       "title": "Access attribute character table",
       "description": "Five-character table 'RWLDE' used to look up and display\nfile access attributes. Indexed by attribute bit position.\n",
+      "align": "before_label"
+    },
+    {
+      "addr": 36309,
+      "name": "tbl_boot_option_name_lo",
+      "title": "Boot option names",
+      "description": "Low bytes of the four four-character names that follow, indexed by\nthe boot option (0-3) to print \"Off\", \"Load\", \"Run\" or \"Exec\" in the\ncatalogue header.",
       "align": "before_label"
     },
     {
@@ -16068,9 +16124,9 @@
       "comment_inline": "Set (&B6) to first dir entry",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8d7b",
+      "operand": "point_to_first_dir_entry",
       "target": 36219,
-      "target_label": "sub_c8d7b"
+      "target_label": "point_to_first_dir_entry"
     },
     {
       "addr": 34397,
@@ -26525,8 +26581,9 @@
         170
       ],
       "labels": [
-        "sub_c8c32"
+        "print_help_param"
       ],
+      "comment_inline": "X=parameter index",
       "xref_summaries": [
         "&8c32 referenced 2 times by &95bc, &95c2"
       ],
@@ -26549,10 +26606,20 @@
         169,
         150
       ],
-      "comment_inline": "Set up (&B6) to point to pathname",
+      "comment_inline": "Strings are in page &96",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&96"
+      "operand": "#>(help_param_list_spec)",
+      "expr": {
+        "text": ">(help_param_list_spec)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 38505,
+            "name": "help_param_list_spec"
+          }
+        }
+      }
     },
     {
       "addr": 35893,
@@ -26574,7 +26641,7 @@
         206,
         149
       ],
-      "comment_inline": "Get pathname format byte",
+      "comment_inline": "Low byte of the string",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_help_param_ptrs,x",
@@ -26600,7 +26667,7 @@
         162,
         12
       ],
-      "comment_inline": "X=&0C: max 12 characters",
+      "comment_inline": "X=12: column width",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&0c"
@@ -27143,6 +27210,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "Push return address low",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -27280,11 +27348,12 @@
         40,
         151
       ],
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 35978,
@@ -27511,11 +27580,12 @@
         40,
         151
       ],
+      "comment_inline": "Print the attribute letter",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 36011,
@@ -27652,11 +27722,12 @@
         40,
         151
       ],
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 36029,
@@ -27714,11 +27785,12 @@
         40,
         151
       ],
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 36041,
@@ -27880,6 +27952,7 @@
       "labels": [
         "print_hex_nibble"
       ],
+      "comment_inline": "Convert to an ASCII hex digit",
       "xref_summaries": [
         "&8cda referenced 1 time by &8cd6"
       ],
@@ -27902,11 +27975,12 @@
         40,
         151
       ],
+      "comment_inline": "Print it and return",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 36064,
@@ -27918,6 +27992,7 @@
       "labels": [
         "verify_dir_and_list"
       ],
+      "comment_inline": "Check the directory is valid",
       "xref_summaries": [
         "&8ce0 referenced 2 times by &8d8a, &8dec"
       ],
@@ -27943,10 +28018,20 @@
         169,
         217
       ],
-      "comment_inline": "Point to dir title at &C8D9",
+      "comment_inline": "Point at the directory title",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&d9"
+      "operand": "#<(dir_title)",
+      "expr": {
+        "text": "<(dir_title)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 51417,
+            "name": "dir_title"
+          }
+        }
+      }
     },
     {
       "addr": 36069,
@@ -27967,10 +28052,20 @@
         169,
         200
       ],
-      "comment_inline": "Page &16",
+      "comment_inline": "(&C8D9, 19 characters)",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&c8"
+      "operand": "#>(dir_title)",
+      "expr": {
+        "text": ">(dir_title)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 51417,
+            "name": "dir_title"
+          }
+        }
+      }
     },
     {
       "addr": 36073,
@@ -28017,6 +28112,7 @@
         87,
         140
       ],
+      "comment_inline": "Print \" (\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -28039,6 +28135,7 @@
         250,
         200
       ],
+      "comment_inline": "Directory master sequence number",
       "type": "code",
       "mnemonic": "lda",
       "operand": "dir_master_sequence",
@@ -28052,6 +28149,7 @@
         209,
         140
       ],
+      "comment_inline": "Print it in hex",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_hex_byte",
@@ -28065,6 +28163,7 @@
         87,
         140
       ],
+      "comment_inline": "Print \")\", newline, \"Drive:\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -28155,11 +28254,12 @@
         40,
         151
       ],
+      "comment_inline": "Print the drive digit",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 36114,
@@ -28167,10 +28267,27 @@
         169,
         66
       ],
-      "comment_inline": "Point to CSD path string in ROM",
+      "comment_inline": "Point at a zero byte, so that",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&42"
+      "operand": "#<(default_lib_sector + 1)",
+      "expr": {
+        "text": "<(default_lib_sector + 1)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "op": "add",
+            "left": {
+              "ref": 36673,
+              "name": "default_lib_sector"
+            },
+            "right": {
+              "int": 1,
+              "radix": "auto"
+            }
+          }
+        }
+      }
     },
     {
       "addr": 36116,
@@ -28191,10 +28308,27 @@
         169,
         143
       ],
-      "comment_inline": "Page &9A",
+      "comment_inline": "print_padded_name just prints",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&8f"
+      "operand": "#>(default_lib_sector + 1)",
+      "expr": {
+        "text": ">(default_lib_sector + 1)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "op": "add",
+            "left": {
+              "ref": 36673,
+              "name": "default_lib_sector"
+            },
+            "right": {
+              "int": 1,
+              "radix": "auto"
+            }
+          }
+        }
+      }
     },
     {
       "addr": 36120,
@@ -28215,7 +28349,7 @@
         162,
         13
       ],
-      "comment_inline": "X=&0D: print CSD path",
+      "comment_inline": "13 spaces of padding",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&0d"
@@ -28241,6 +28375,7 @@
         87,
         140
       ],
+      "comment_inline": "Print \"Option \"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -28268,6 +28403,7 @@
         253,
         193
       ],
+      "comment_inline": "Boot option from the FSM",
       "type": "code",
       "mnemonic": "lda",
       "operand": "fsm_s1_boot_option",
@@ -28281,6 +28417,7 @@
         209,
         140
       ],
+      "comment_inline": "Print it in hex",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_hex_byte",
@@ -28294,6 +28431,7 @@
         87,
         140
       ],
+      "comment_inline": "Print \" (\"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -28316,6 +28454,7 @@
         253,
         193
       ],
+      "comment_inline": "Boot option again",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "fsm_s1_boot_option",
@@ -28329,11 +28468,12 @@
         213,
         141
       ],
+      "comment_inline": "Low byte of its name",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8dd5,x",
+      "operand": "tbl_boot_option_name_lo,x",
       "target": 36309,
-      "target_label": "l8dd5"
+      "target_label": "tbl_boot_option_name_lo"
     },
     {
       "addr": 36154,
@@ -28353,9 +28493,20 @@
         169,
         141
       ],
+      "comment_inline": "Names are in this page",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&8d"
+      "operand": "#>(str_boot_option_names)",
+      "expr": {
+        "text": ">(str_boot_option_names)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 36313,
+            "name": "str_boot_option_names"
+          }
+        }
+      }
     },
     {
       "addr": 36158,
@@ -28401,6 +28552,7 @@
         87,
         140
       ],
+      "comment_inline": "Print \")\", newline, \"Dir. \"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -28428,6 +28580,7 @@
         169,
         0
       ],
+      "comment_inline": "Point at the CSD name (&C300)",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -28451,7 +28604,7 @@
         169,
         195
       ],
-      "comment_inline": "A=&11: CSD name high (&C300)",
+      "comment_inline": "Page &C3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&c3"
@@ -28501,6 +28654,7 @@
         87,
         140
       ],
+      "comment_inline": "Print five spaces and \"Lib. \"",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -28530,6 +28684,7 @@
         169,
         10
       ],
+      "comment_inline": "Point at the library name (&C30A)",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&0a"
@@ -28553,7 +28708,7 @@
         169,
         195
       ],
-      "comment_inline": "A=&11: library name high (&C30A)",
+      "comment_inline": "Page &C3",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&c3"
@@ -28603,6 +28758,7 @@
         87,
         140
       ],
+      "comment_inline": "Print two newlines",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_inline_string",
@@ -28626,8 +28782,9 @@
         5
       ],
       "labels": [
-        "sub_c8d7b"
+        "point_to_first_dir_entry"
       ],
+      "comment_inline": "(zp_entry_ptr) = &C405",
       "xref_summaries": [
         "&8d7b referenced 1 time by &865a"
       ],
@@ -28639,7 +28796,17 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#5"
+      "operand": "#<(dir_first_entry)",
+      "expr": {
+        "text": "<(dir_first_entry)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 50181,
+            "name": "dir_first_entry"
+          }
+        }
+      }
     },
     {
       "addr": 36221,
@@ -28661,7 +28828,17 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&c4"
+      "operand": "#>(dir_first_entry)",
+      "expr": {
+        "text": ">(dir_first_entry)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 50181,
+            "name": "dir_first_entry"
+          }
+        }
+      }
     },
     {
       "addr": 36225,
@@ -28694,6 +28871,7 @@
       "labels": [
         "print_catalogue_entries"
       ],
+      "comment_inline": "Skip spaces before the argument",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "skip_spaces",
@@ -28707,6 +28885,7 @@
         39,
         142
       ],
+      "comment_inline": "Select the directory named, if any",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "parse_dir_argument",
@@ -28890,11 +29069,12 @@
         38,
         151
       ],
+      "comment_inline": "End the line",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9726",
+      "operand": "print_newline",
       "target": 38694,
-      "target_label": "c9726"
+      "target_label": "print_newline"
     },
     {
       "addr": 36264,
@@ -29026,6 +29206,7 @@
         176,
         215
       ],
+      "comment_inline": "Always taken: carry set",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "print_cat_entry_loop",
@@ -29153,11 +29334,12 @@
         40,
         151
       ],
+      "comment_inline": "Move up a line",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 36303,
@@ -29169,6 +29351,7 @@
       "labels": [
         "print_cat_newline"
       ],
+      "comment_inline": "End the line",
       "xref_summaries": [
         "&8dcf referenced 1 time by &8dc8"
       ],
@@ -29180,9 +29363,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9726",
+      "operand": "print_newline",
       "target": 38694,
-      "target_label": "c9726"
+      "target_label": "print_newline"
     },
     {
       "addr": 36306,
@@ -29217,14 +29400,12 @@
     {
       "addr": 36309,
       "bytes": [
-        217,
-        221,
-        225,
-        229
+        217
       ],
       "labels": [
-        "l8dd5"
+        "tbl_boot_option_name_lo"
       ],
+      "comment_inline": "Option 0",
       "xref_summaries": [
         "&8dd5 used as index base 1 time by &8d37"
       ],
@@ -29236,10 +29417,88 @@
       ],
       "type": "byte",
       "values": [
-        217,
-        221,
-        225,
+        217
+      ],
+      "expressions": [
+        {
+          "text": "<(str_boot_option_names)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 36313,
+              "name": "str_boot_option_names"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 36310,
+      "bytes": [
+        221
+      ],
+      "comment_inline": "Option 1",
+      "type": "byte",
+      "values": [
+        221
+      ],
+      "expressions": [
+        {
+          "text": "<(str_boot_option_load)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 36317,
+              "name": "str_boot_option_load"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 36311,
+      "bytes": [
+        225
+      ],
+      "comment_inline": "Option 2",
+      "type": "byte",
+      "values": [
+        225
+      ],
+      "expressions": [
+        {
+          "text": "<(str_boot_option_run)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 36321,
+              "name": "str_boot_option_run"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 36312,
+      "bytes": [
         229
+      ],
+      "comment_inline": "Option 3",
+      "type": "byte",
+      "values": [
+        229
+      ],
+      "expressions": [
+        {
+          "text": "<(str_boot_option_exec)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 36325,
+              "name": "str_boot_option_exec"
+            }
+          }
+        }
       ]
     },
     {
@@ -29248,22 +29507,59 @@
         79,
         102,
         102,
-        32,
+        32
+      ],
+      "labels": [
+        "str_boot_option_names"
+      ],
+      "comment_inline": "\"Off \"",
+      "type": "string",
+      "string": "Off "
+    },
+    {
+      "addr": 36317,
+      "bytes": [
         76,
         111,
         97,
-        100,
+        100
+      ],
+      "labels": [
+        "str_boot_option_load"
+      ],
+      "comment_inline": "\"Load\"",
+      "type": "string",
+      "string": "Load"
+    },
+    {
+      "addr": 36321,
+      "bytes": [
         82,
         117,
         110,
-        32,
+        32
+      ],
+      "labels": [
+        "str_boot_option_run"
+      ],
+      "comment_inline": "\"Run \"",
+      "type": "string",
+      "string": "Run "
+    },
+    {
+      "addr": 36325,
+      "bytes": [
         69,
         120,
         101,
         99
       ],
+      "labels": [
+        "str_boot_option_exec"
+      ],
+      "comment_inline": "\"Exec\"",
       "type": "string",
-      "string": "Off LoadRun Exec"
+      "string": "Exec"
     },
     {
       "addr": 36329,
@@ -29453,6 +29749,7 @@
         128,
         234
       ],
+      "comment_inline": "Next entry",
       "type": "code",
       "mnemonic": "bra",
       "operand": "print_next_entry_loop",
@@ -29564,7 +29861,7 @@
         169,
         200
       ],
-      "comment_inline": "Set (&B6) high to &16 (dir footer)",
+      "comment_inline": "Page &C8: parent sector in the directory footer",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&c8"
@@ -30788,9 +31085,9 @@
       "comment_inline": "Print space after access string",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 36541,
@@ -31182,9 +31479,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c9726",
+      "operand": "print_newline",
       "target": 38694,
-      "target_label": "c9726"
+      "target_label": "print_newline"
     },
     {
       "addr": 36597,
@@ -33664,9 +33961,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 36853,
@@ -35351,9 +35648,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 37102,
@@ -42766,9 +43063,9 @@
       "comment_inline": "Print command name character",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 38313,
@@ -42930,9 +43227,9 @@
       "comment_inline": "Print as hex digit",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8c32",
+      "operand": "print_help_param",
       "target": 35890,
-      "target_label": "sub_c8c32"
+      "target_label": "print_help_param"
     },
     {
       "addr": 38335,
@@ -42964,9 +43261,9 @@
       "comment_inline": "Print as hex digit",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8c32",
+      "operand": "print_help_param",
       "target": 35890,
-      "target_label": "sub_c8c32"
+      "target_label": "print_help_param"
     },
     {
       "addr": 38341,
@@ -42978,9 +43275,9 @@
       "comment_inline": "Print newline",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9726",
+      "operand": "print_newline",
       "target": 38694,
-      "target_label": "c9726"
+      "target_label": "print_newline"
     },
     {
       "addr": 38344,
@@ -45960,11 +46257,12 @@
         128,
         2
       ],
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 38694,
@@ -45973,8 +46271,9 @@
         13
       ],
       "labels": [
-        "c9726"
+        "print_newline"
       ],
+      "comment_inline": "CR",
       "xref_summaries": [
         "&9726 referenced 5 times by &8da5, &8dcf, &8ef2, &95c5, &97c1"
       ],
@@ -46010,8 +46309,9 @@
         218
       ],
       "labels": [
-        "c9728"
+        "print_char"
       ],
+      "comment_inline": "Save X",
       "xref_summaries": [
         "&9728 referenced 14 times by &8c87, &8ca8, &8cba, &8cc6, &8cdd, &8d0f, &8dcc, &8eba, &8ff2, &90eb, &95a6, &9724, &994d, &9959"
       ],
@@ -46081,6 +46381,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -46089,6 +46390,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "and the character",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -46098,6 +46400,7 @@
         169,
         199
       ],
+      "comment_inline": "OSBYTE &C7: *SPOOL handle",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#osbyte_spool_file_handle",
@@ -46114,6 +46417,7 @@
         160,
         0
       ],
+      "comment_inline": "Y=0, X=0: read it and set it to 0",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -46137,6 +46441,7 @@
         224,
         80
       ],
+      "comment_inline": "Below &50?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&50"
@@ -46147,11 +46452,12 @@
         144,
         9
       ],
+      "comment_inline": "Yes: not a VFS handle, leave spool off",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "c973f",
+      "operand": "print_char_spool_off",
       "target": 38719,
-      "target_label": "c973f"
+      "target_label": "print_char_spool_off"
     },
     {
       "addr": 38710,
@@ -46159,6 +46465,7 @@
         224,
         90
       ],
+      "comment_inline": "&5A or above?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&5a"
@@ -46169,11 +46476,12 @@
         176,
         5
       ],
+      "comment_inline": "Yes: leave spool off",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c973f",
+      "operand": "print_char_spool_off",
       "target": 38719,
-      "target_label": "c973f"
+      "target_label": "print_char_spool_off"
     },
     {
       "addr": 38714,
@@ -46182,7 +46490,7 @@
         244,
         255
       ],
-      "comment_inline": "osbyte: spool file handle",
+      "comment_inline": "VFS handle: write it back (spool on) osbyte: spool file handle",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte",
@@ -46195,6 +46503,7 @@
         162,
         0
       ],
+      "comment_inline": "Nothing to restore afterwards",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -46205,8 +46514,9 @@
         104
       ],
       "labels": [
-        "c973f"
+        "print_char_spool_off"
       ],
+      "comment_inline": "Get the character",
       "xref_summaries": [
         "&973f referenced 2 times by &9734, &9738"
       ],
@@ -46228,6 +46538,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Keep it on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -46238,6 +46549,7 @@
         227,
         255
       ],
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osasci",
@@ -46250,6 +46562,7 @@
         169,
         199
       ],
+      "comment_inline": "OSBYTE &C7: *SPOOL handle",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#osbyte_spool_file_handle",
@@ -46266,6 +46579,7 @@
         160,
         255
       ],
+      "comment_inline": "Y=&FF: EOR X into the handle",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&ff"
@@ -46277,7 +46591,7 @@
         244,
         255
       ],
-      "comment_inline": "osbyte: spool file handle",
+      "comment_inline": "Restore it osbyte: spool file handle",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte",
@@ -46289,6 +46603,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Restore the character",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -46297,6 +46612,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -46305,6 +46621,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "Restore X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -46313,6 +46630,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -46904,9 +47222,9 @@
       "comment_inline": "Print newline after each entry",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9726",
+      "operand": "print_newline",
       "target": 38694,
-      "target_label": "c9726"
+      "target_label": "print_newline"
     },
     {
       "addr": 38852,
@@ -49448,9 +49766,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 39248,
@@ -49531,9 +49849,9 @@
       "comment_inline": "Output separator character",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c9728",
+      "operand": "print_char",
       "target": 38696,
-      "target_label": "c9728"
+      "target_label": "print_char"
     },
     {
       "addr": 39260,
