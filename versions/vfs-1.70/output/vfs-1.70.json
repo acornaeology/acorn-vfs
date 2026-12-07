@@ -1146,14 +1146,96 @@
     },
     {
       "addr": 36678,
-      "name": "hd_init_detect",
-      "title": "Detect hard drive hardware",
-      "description": "Check whether a SCSI hard drive is present by attempting\nto read the SCSI status register.\n",
+      "name": "detect_scsi_adapter",
+      "title": "Detect the AIV SCSI adapter",
+      "description": "Write &5A and then &A5 to the adapter's data register and read each\nback; the adapter is present only if both survive. Each write also\nclears the interrupt-enable register.",
       "on_exit": {
-        "a": "corrupted (Z set if hard drive present)",
-        "x": "zero",
-        "y": "preserved"
+        "z": "set if the adapter is present",
+        "a": "corrupted"
+      }
+    },
+    {
+      "addr": 36701,
+      "name": "read_config_nodir",
+      "title": "Read the NoDir configuration bit",
+      "description": "Read VFS's CMOS configuration byte and isolate bit 6, which\n*CONFIGURE NoDir sets and *CONFIGURE VFSDir clears.",
+      "on_exit": {
+        "a": "&40 for NoDir, 0 for VFSDir"
+      }
+    },
+    {
+      "addr": 36707,
+      "name": "read_last_break_type",
+      "title": "Read the type of the last reset",
+      "description": "Read OSBYTE &FD: 0 after a soft break, 1 after power-on, 2 after a\nhard break.",
+      "on_exit": {
+        "a": "last break type",
+        "z": "set after a soft break"
+      }
+    },
+    {
+      "addr": 36780,
+      "name": "service_handler",
+      "title": "Service call handler",
+      "description": "Let the pointer driver look at the call first (polling and\nunrecognised commands), then dispatch it. The call is passed on\nuntouched unless bits 7 and 6 of VFS's rom_wksp_table entry are the\nsame: clear before workspace is allocated, both set once it is in\nthe Master's hidden RAM (&C000-&DFFF).\n\nService &12 with Y=10 selects VFS. Services 0-9 and &21-&29 are\ndispatched through the tables at tbl_service_lo and\ntbl_service_21_lo with A=service number and X=ROM number; all others\nare passed on.",
+      "on_entry": {
+        "a": "service call number",
+        "x": "ROM number",
+        "y": "service argument"
       },
+      "fall_through": true
+    },
+    {
+      "addr": 36920,
+      "name": "match_config_keyword",
+      "title": "Match a *CONFIGURE or *STATUS keyword",
+      "description": "Compare the command text at (os_text_ptr)+&A8 against a CR-terminated\nkeyword in str_config_keywords, ignoring case. The keyword may be\nabbreviated with '.'. On a full match the text must end with a space\nor CR.",
+      "on_entry": {
+        "x": "offset of the keyword in str_config_keywords (match_config_vfsdir enters with 0)"
+      },
+      "on_exit": {
+        "z": "set on a match",
+        "y": "offset after the matched text"
+      },
+      "fall_through": true
+    },
+    {
+      "addr": 36982,
+      "name": "read_config_byte",
+      "title": "Read VFS's CMOS configuration byte",
+      "description": "Read the CMOS RAM byte at &14 plus this ROM's number, which holds\nVFS's *CONFIGURE options.",
+      "on_exit": {
+        "a": "configuration byte",
+        "x": "CMOS address",
+        "y": "configuration byte"
+      }
+    },
+    {
+      "addr": 36995,
+      "name": "write_config_byte_a",
+      "title": "Write VFS's CMOS configuration byte",
+      "description": "Write A to the CMOS RAM byte at &14 plus this ROM's number.",
+      "on_entry": {
+        "a": "new configuration byte"
+      }
+    },
+    {
+      "addr": 37083,
+      "name": "print_dir_setting",
+      "title": "Print the directory option",
+      "description": "Print \"VFSDir\" or \"VFSNoDir\" according to bit 6 of the CMOS\nconfiguration byte, followed by a newline."
+    },
+    {
+      "addr": 37204,
+      "name": "select_vfs",
+      "title": "Select VFS as the current filing system",
+      "description": "Enter the filing-system selection code as if for service &12 with\nY=10, without auto-boot."
+    },
+    {
+      "addr": 37584,
+      "name": "read_tube_presence",
+      "title": "Note whether a second processor is present",
+      "description": "Read OSBYTE &EA and set bit 7 of zp_vfs_flags if a Tube is present,\nclear it if not.",
       "fall_through": true
     },
     {
@@ -1241,6 +1323,12 @@
       "on_entry": {
         "x": "workspace offset (0 for CSD, 10 for library)"
       }
+    },
+    {
+      "addr": 38993,
+      "name": "reset_buffer_state",
+      "title": "Reset the sector buffer state",
+      "description": "Clear the flags of the three sector buffers and the two control\nblocks in &C204-&C214, then mark the first buffer."
     },
     {
       "addr": 39106,
@@ -1704,6 +1792,111 @@
       "name": "default_workspace_data",
       "title": "Default workspace initialisation template",
       "description": "29-byte template copied to workspace page &1100 during hard\nbreak initialisation (service call 2). Bytes beyond &1C are\nzeroed. Sets both CSD and library to the root directory '$'\non drive 0, sector 2.\n\n+00  wksp_csd_name (10 bytes): '$' + 9 spaces\n+0A  wksp_lib_name (10 bytes): '$' + 9 spaces\n+14  wksp_csd_sector (3 bytes): sector 2 (root directory)\n+17  wksp_current_drive: drive 0\n+18  wksp_lib_sector (3 bytes): sector 2 (root directory)\n+1B  wksp_lib_drive: drive 0\n+1C  wksp_prev_dir_sector low: sector 2\n",
+      "align": "before_label"
+    },
+    {
+      "addr": 36714,
+      "name": "tbl_boot_command_lo",
+      "title": "Boot commands",
+      "description": "Low bytes of the OSCLI command for boot options 1-3 (indexed from\n&8F69, so option 0 has no entry), followed by the commands: \"L.$.!BOOT\"\nloads the boot file, \"$.!BOOT\" runs it, and \"E.-VFS-$.!BOOT\" *EXECs\nit, naming the filing system so that the file is read from VFS.",
+      "align": "before_label"
+    },
+    {
+      "addr": 36742,
+      "name": "tbl_service_lo",
+      "title": "Service call dispatch tables",
+      "description": "Handler address minus 1 for service calls 0-9 (low bytes then high\nbytes), then for service calls &21-&29 (low bytes then high bytes),\ndispatched by RTS from service_handler.",
+      "align": "before_label"
+    },
+    {
+      "addr": 36835,
+      "name": "service_configure",
+      "title": "Service &28: *CONFIGURE",
+      "description": "Handle *CONFIGURE for VFS's options, held in its CMOS RAM byte:\nVFSDir and VFSNoDir (bit 6 clear or set: whether to read the\ndirectory at a hard break) and Eject and NoEject (bit 0 clear or\nset). With no keyword, list the four option names (in response to\n*CONFIGURE alone). An unrecognised keyword passes the call on.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37007,
+      "name": "str_config_keywords",
+      "title": "*CONFIGURE keywords",
+      "description": "The four CR-terminated option names, at offsets 0, 7, &10 and &18,\nalso printed as the *CONFIGURE and *STATUS lists.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37037,
+      "name": "service_status",
+      "title": "Service &29: *STATUS",
+      "description": "Handle *STATUS for VFS's options. With no keyword, print the current\nsetting of both options; with VFSDir or VFSNoDir, the directory\noption; with Eject or NoEject, the eject option. An unrecognised\nkeyword passes the call on.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37127,
+      "name": "service_1",
+      "title": "Service 1: absolute workspace claim",
+      "description": "VFS needs no absolute workspace: return with the call passed on.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37128,
+      "name": "service_2",
+      "title": "Service 2: private workspace claim",
+      "description": "Record the offered page as VFS's private workspace if none has been\nallocated. After a power-on or hard break, initialise the workspace\npage: the default CSD and library ($ on drive 0) followed by zeros,\nthen a checksum. Claim four pages unless the workspace is already in\nhidden RAM.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37217,
+      "name": "service_3",
+      "title": "Service 3: auto-boot",
+      "description": "Take over as the filing system on a reset unless a key other than\nQ or L is held. Holding L, or having *CONFIGURE NoDir after a hard\nbreak, starts VFS without reading the directory. Print \"Acorn VFS\",\nthen fall into the common selection code at select_fs_common.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37599,
+      "name": "str_default_lib_path",
+      "title": "Default library path",
+      "description": "Searched for after a reset when the library is still $: the first\ndirectory matching \":0.LIB*\" becomes the library.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37607,
+      "name": "tbl_fs_vectors",
+      "title": "Filing system vectors",
+      "description": "The values written to FILEV-FSCV (&0212-&021F): each points at the\nMOS extended-vector entry for that vector, &FF1B-&FF2D. The table\nthat follows holds the matching extended-vector entries (address,\nROM number), with &FF replaced by VFS's ROM number when copied.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37642,
+      "name": "service_21",
+      "title": "Service &21: static workspace in hidden RAM",
+      "description": "Claim hidden RAM up to &CEFF for VFS's FSM, workspace, directory\nand buffers, by raising Y to at least &CF.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37649,
+      "name": "service_22",
+      "title": "Service &22: private workspace in hidden RAM",
+      "description": "Take four pages of hidden RAM at Y as VFS's private workspace if\nthey fit below &DD00; otherwise record no private workspace.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37669,
+      "name": "service_24",
+      "title": "Service &24: count dynamic workspace",
+      "description": "Reduce Y by four for the four pages of hidden RAM that VFS wants.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37674,
+      "name": "service_25",
+      "title": "Service &25: filing system information",
+      "description": "Add VFS's entry to the list of filing systems at (os_text_ptr),Y:\nthe name \"vfs\", handles &50-&59 and filing system number 10.\n\nThe copy loop runs for 22 bytes (X=&15) from &934F down to &933A,\nalthough the entry, which is stored backwards, is the 11 bytes at\n&933A-&9344. The first 11 bytes written are therefore the start of the\nservice &26 handler, read backwards.",
+      "align": "before_label"
+    },
+    {
+      "addr": 37701,
+      "name": "service_26",
+      "title": "Service &26: close all files",
+      "description": "If any VFS file is open, select VFS and run *CLOSE. Pass the call\non.",
       "align": "before_label"
     },
     {
@@ -31982,9 +32175,10 @@
         90
       ],
       "labels": [
-        "hd_init_detect"
+        "hd_init_detect",
+        "detect_scsi_adapter"
       ],
-      "comment_inline": "Write &5A to SCSI data register",
+      "comment_inline": "Test pattern &5A",
       "xref_summaries": [
         "&8f46 referenced 2 times by &9129, &9214"
       ],
@@ -32009,12 +32203,12 @@
         79,
         143
       ],
-      "comment_inline": "Check if value survived",
+      "comment_inline": "Write and read it back",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8f4f",
+      "operand": "probe_scsi_data_register",
       "target": 36687,
-      "target_label": "sub_c8f4f"
+      "target_label": "probe_scsi_data_register"
     },
     {
       "addr": 36683,
@@ -32022,7 +32216,7 @@
         208,
         15
       ],
-      "comment_inline": "No match: SCSI hardware not present",
+      "comment_inline": "Different: no adapter",
       "type": "code",
       "mnemonic": "bne",
       "operand": "return_20",
@@ -32035,7 +32229,7 @@
         169,
         165
       ],
-      "comment_inline": "Write complement &A5",
+      "comment_inline": "Then its complement",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&a5"
@@ -32047,8 +32241,9 @@
         255
       ],
       "labels": [
-        "sub_c8f4f"
+        "probe_scsi_data_register"
       ],
+      "comment_inline": "Invert for the adapter",
       "xref_summaries": [
         "&8f4f referenced 1 time by &8f48"
       ],
@@ -32069,6 +32264,7 @@
         128,
         254
       ],
+      "comment_inline": "Write the data register",
       "type": "code",
       "mnemonic": "sta",
       "operand": "scsi_data",
@@ -32081,6 +32277,7 @@
         73,
         255
       ],
+      "comment_inline": "Back to the true value",
       "type": "code",
       "mnemonic": "eor",
       "operand": "#&ff"
@@ -32092,6 +32289,7 @@
         131,
         254
       ],
+      "comment_inline": "Disable adapter interrupts",
       "type": "code",
       "mnemonic": "stz",
       "operand": "scsi_irq_enable",
@@ -32105,6 +32303,7 @@
         128,
         254
       ],
+      "comment_inline": "Same value read back?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "scsi_data",
@@ -32119,6 +32318,7 @@
       "labels": [
         "return_20"
       ],
+      "comment_inline": "Z set if so",
       "xref_summaries": [
         "&8f5c referenced 1 time by &8f4b"
       ],
@@ -32139,8 +32339,9 @@
         144
       ],
       "labels": [
-        "sub_c8f5d"
+        "read_config_nodir"
       ],
+      "comment_inline": "CMOS configuration byte",
       "xref_summaries": [
         "&8f5d referenced 3 times by &912e, &917e, &91bf"
       ],
@@ -32160,9 +32361,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9076",
+      "operand": "read_config_byte",
       "target": 36982,
-      "target_label": "sub_c9076"
+      "target_label": "read_config_byte"
     },
     {
       "addr": 36704,
@@ -32170,6 +32371,7 @@
         41,
         64
       ],
+      "comment_inline": "Bit 6: NoDir",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&40"
@@ -32179,6 +32381,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -32189,8 +32392,9 @@
         253
       ],
       "labels": [
-        "sub_c8f63"
+        "read_last_break_type"
       ],
+      "comment_inline": "OSBYTE &FD: last break type",
       "xref_summaries": [
         "&8f63 referenced 2 times by &9112, &9187"
       ],
@@ -32215,6 +32419,7 @@
         131,
         132
       ],
+      "comment_inline": "Read it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte_y_ff_x_00",
@@ -32226,6 +32431,7 @@
       "bytes": [
         138
       ],
+      "comment_inline": "A=type, Z set for soft break",
       "type": "code",
       "mnemonic": "txa"
     },
@@ -32234,49 +32440,122 @@
       "bytes": [
         96
       ],
-      "labels": [
-        "return_24"
-      ],
-      "xref_summaries": [
-        "&8f69 used as index base 1 time by &92c2"
-      ],
-      "references": [
-        {
-          "addr": 37570,
-          "kind": "indexed"
-        }
-      ],
       "type": "code",
-      "mnemonic": "rts"
+      "mnemonic": "rts",
+      "expr": {
+        "text": "<(str_boot_load)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 36717,
+            "name": "str_boot_load"
+          }
+        }
+      }
     },
     {
       "addr": 36714,
       "bytes": [
-        109,
-        111,
-        119,
+        109
+      ],
+      "labels": [
+        "tbl_boot_command_lo"
+      ],
+      "comment_inline": "Option 1: load",
+      "type": "byte",
+      "values": [
+        109
+      ],
+      "expressions": [
+        {
+          "text": "<(str_boot_load)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 36717,
+              "name": "str_boot_load"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 36715,
+      "bytes": [
+        111
+      ],
+      "comment_inline": "Option 2: run",
+      "type": "byte",
+      "values": [
+        111
+      ],
+      "expressions": [
+        {
+          "text": "<(str_boot_run)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 36719,
+              "name": "str_boot_run"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 36716,
+      "bytes": [
+        119
+      ],
+      "comment_inline": "Option 3: exec",
+      "type": "byte",
+      "values": [
+        119
+      ],
+      "expressions": [
+        {
+          "text": "<(str_boot_exec)",
+          "tree": {
+            "op": "lowbyte",
+            "operand": {
+              "ref": 36727,
+              "name": "str_boot_exec"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "addr": 36717,
+      "bytes": [
         76,
-        46,
+        46
+      ],
+      "labels": [
+        "str_boot_load"
+      ],
+      "comment_inline": "\"L.\" then \"$.!BOOT\" + CR",
+      "type": "string",
+      "string": "L."
+    },
+    {
+      "addr": 36719,
+      "bytes": [
         36,
         46,
         33,
         66,
         79,
         79,
-        84
+        84,
+        13
       ],
+      "labels": [
+        "str_boot_run"
+      ],
+      "comment_inline": "\"$.!BOOT\" + CR",
       "type": "string",
-      "string": "mowL.$.!BOOT"
-    },
-    {
-      "addr": 36726,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
+      "string": "$.!BOOT."
     },
     {
       "addr": 36727,
@@ -32294,10 +32573,11 @@
         66,
         79,
         79,
-        84
+        84,
+        13
       ],
       "labels": [
-        "l8f77"
+        "str_boot_exec"
       ],
       "sub_labels": {
         "36729": [
@@ -32307,22 +32587,13 @@
           "l8f82"
         ]
       },
+      "comment_inline": "\"E.-VFS-$.!BOOT\" + CR",
       "xref_summaries": [
         "&8f79 used as index base 1 time by &8fde",
         "&8f82 used as index base 1 time by &8fda"
       ],
       "type": "string",
-      "string": "E.-VFS-$.!BOOT"
-    },
-    {
-      "addr": 36741,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
+      "string": "E.-VFS-$.!BOOT."
     },
     {
       "addr": 36742,
@@ -32330,8 +32601,9 @@
         181
       ],
       "labels": [
-        "l8f86"
+        "tbl_service_lo"
       ],
+      "comment_inline": "0: no operation",
       "xref_summaries": [
         "&8f86 used as index base 1 time by &8fc9"
       ],
@@ -32370,20 +32642,21 @@
       "bytes": [
         6
       ],
+      "comment_inline": "1: absolute workspace",
       "type": "byte",
       "values": [
         6
       ],
       "expressions": [
         {
-          "text": "<(&9107 - 1)",
+          "text": "<(service_1 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37127,
-                "name": null
+                "name": "service_1"
               },
               "right": {
                 "int": 1,
@@ -32399,20 +32672,21 @@
       "bytes": [
         7
       ],
+      "comment_inline": "2: private workspace",
       "type": "byte",
       "values": [
         7
       ],
       "expressions": [
         {
-          "text": "<(&9108 - 1)",
+          "text": "<(service_2 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37128,
-                "name": null
+                "name": "service_2"
               },
               "right": {
                 "int": 1,
@@ -32428,20 +32702,21 @@
       "bytes": [
         96
       ],
+      "comment_inline": "3: auto-boot",
       "type": "byte",
       "values": [
         96
       ],
       "expressions": [
         {
-          "text": "<(&9161 - 1)",
+          "text": "<(service_3 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37217,
-                "name": null
+                "name": "service_3"
               },
               "right": {
                 "int": 1,
@@ -32457,6 +32732,7 @@
       "bytes": [
         36
       ],
+      "comment_inline": "4: unrecognised command",
       "type": "byte",
       "values": [
         36
@@ -32486,6 +32762,7 @@
       "bytes": [
         252
       ],
+      "comment_inline": "5: interrupt",
       "type": "byte",
       "values": [
         252
@@ -32515,6 +32792,7 @@
       "bytes": [
         181
       ],
+      "comment_inline": "6: BRK (ignored)",
       "type": "byte",
       "values": [
         181
@@ -32544,6 +32822,7 @@
       "bytes": [
         181
       ],
+      "comment_inline": "7: unrecognised OSBYTE (ignored)",
       "type": "byte",
       "values": [
         181
@@ -32573,6 +32852,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "8: unrecognised OSWORD",
       "type": "byte",
       "values": [
         96
@@ -32602,6 +32882,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "9: *HELP",
       "type": "byte",
       "values": [
         40
@@ -32632,7 +32913,7 @@
         143
       ],
       "labels": [
-        "l8f90"
+        "tbl_service_hi"
       ],
       "xref_summaries": [
         "&8f90 used as index base 1 time by &8fc5"
@@ -32678,14 +32959,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9107 - 1)",
+          "text": ">(service_1 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37127,
-                "name": null
+                "name": "service_1"
               },
               "right": {
                 "int": 1,
@@ -32707,14 +32988,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9108 - 1)",
+          "text": ">(service_2 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37128,
-                "name": null
+                "name": "service_2"
               },
               "right": {
                 "int": 1,
@@ -32736,14 +33017,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9161 - 1)",
+          "text": ">(service_3 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37217,
-                "name": null
+                "name": "service_3"
               },
               "right": {
                 "int": 1,
@@ -32933,20 +33214,24 @@
       "bytes": [
         9
       ],
+      "labels": [
+        "tbl_service_21_lo"
+      ],
+      "comment_inline": "&21: static hidden workspace",
       "type": "byte",
       "values": [
         9
       ],
       "expressions": [
         {
-          "text": "<(&930a - 1)",
+          "text": "<(service_21 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37642,
-                "name": null
+                "name": "service_21"
               },
               "right": {
                 "int": 1,
@@ -32962,20 +33247,21 @@
       "bytes": [
         16
       ],
+      "comment_inline": "&22: private hidden workspace",
       "type": "byte",
       "values": [
         16
       ],
       "expressions": [
         {
-          "text": "<(&9311 - 1)",
+          "text": "<(service_22 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37649,
-                "name": null
+                "name": "service_22"
               },
               "right": {
                 "int": 1,
@@ -32991,6 +33277,7 @@
       "bytes": [
         181
       ],
+      "comment_inline": "&23: (ignored)",
       "type": "byte",
       "values": [
         181
@@ -33020,20 +33307,21 @@
       "bytes": [
         36
       ],
+      "comment_inline": "&24: count dynamic workspace",
       "type": "byte",
       "values": [
         36
       ],
       "expressions": [
         {
-          "text": "<(&9325 - 1)",
+          "text": "<(service_24 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37669,
-                "name": null
+                "name": "service_24"
               },
               "right": {
                 "int": 1,
@@ -33049,20 +33337,21 @@
       "bytes": [
         41
       ],
+      "comment_inline": "&25: filing system information",
       "type": "byte",
       "values": [
         41
       ],
       "expressions": [
         {
-          "text": "<(&932a - 1)",
+          "text": "<(service_25 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37674,
-                "name": null
+                "name": "service_25"
               },
               "right": {
                 "int": 1,
@@ -33078,20 +33367,21 @@
       "bytes": [
         68
       ],
+      "comment_inline": "&26: close all files",
       "type": "byte",
       "values": [
         68
       ],
       "expressions": [
         {
-          "text": "<(&9345 - 1)",
+          "text": "<(service_26 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37701,
-                "name": null
+                "name": "service_26"
               },
               "right": {
                 "int": 1,
@@ -33107,20 +33397,21 @@
       "bytes": [
         98
       ],
+      "comment_inline": "&27: reset",
       "type": "byte",
       "values": [
         98
       ],
       "expressions": [
         {
-          "text": "<(&9363 - 1)",
+          "text": "<(service_27 - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37731,
-                "name": null
+                "name": "service_27"
               },
               "right": {
                 "int": 1,
@@ -33136,20 +33427,21 @@
       "bytes": [
         226
       ],
+      "comment_inline": "&28: *CONFIGURE",
       "type": "byte",
       "values": [
         226
       ],
       "expressions": [
         {
-          "text": "<(&8fe3 - 1)",
+          "text": "<(service_configure - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 36835,
-                "name": null
+                "name": "service_configure"
               },
               "right": {
                 "int": 1,
@@ -33165,20 +33457,21 @@
       "bytes": [
         172
       ],
+      "comment_inline": "&29: *STATUS",
       "type": "byte",
       "values": [
         172
       ],
       "expressions": [
         {
-          "text": "<(&90ad - 1)",
+          "text": "<(service_status - 1)",
           "tree": {
             "op": "lowbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37037,
-                "name": null
+                "name": "service_status"
               },
               "right": {
                 "int": 1,
@@ -33194,20 +33487,23 @@
       "bytes": [
         147
       ],
+      "labels": [
+        "tbl_service_21_hi"
+      ],
       "type": "byte",
       "values": [
         147
       ],
       "expressions": [
         {
-          "text": ">(&930a - 1)",
+          "text": ">(service_21 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37642,
-                "name": null
+                "name": "service_21"
               },
               "right": {
                 "int": 1,
@@ -33229,14 +33525,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9311 - 1)",
+          "text": ">(service_22 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37649,
-                "name": null
+                "name": "service_22"
               },
               "right": {
                 "int": 1,
@@ -33287,14 +33583,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9325 - 1)",
+          "text": ">(service_24 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37669,
-                "name": null
+                "name": "service_24"
               },
               "right": {
                 "int": 1,
@@ -33316,14 +33612,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&932a - 1)",
+          "text": ">(service_25 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37674,
-                "name": null
+                "name": "service_25"
               },
               "right": {
                 "int": 1,
@@ -33345,14 +33641,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9345 - 1)",
+          "text": ">(service_26 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37701,
-                "name": null
+                "name": "service_26"
               },
               "right": {
                 "int": 1,
@@ -33374,14 +33670,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&9363 - 1)",
+          "text": ">(service_27 - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37731,
-                "name": null
+                "name": "service_27"
               },
               "right": {
                 "int": 1,
@@ -33403,14 +33699,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&8fe3 - 1)",
+          "text": ">(service_configure - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 36835,
-                "name": null
+                "name": "service_configure"
               },
               "right": {
                 "int": 1,
@@ -33432,14 +33728,14 @@
       ],
       "expressions": [
         {
-          "text": ">(&90ad - 1)",
+          "text": ">(service_status - 1)",
           "tree": {
             "op": "highbyte",
             "operand": {
               "op": "sub",
               "left": {
                 "ref": 37037,
-                "name": null
+                "name": "service_status"
               },
               "right": {
                 "int": 1,
@@ -33460,6 +33756,7 @@
       "labels": [
         "service_handler"
       ],
+      "comment_inline": "Polling and pointer commands first",
       "xref_summaries": [
         "&8fac referenced 1 time by &8003"
       ],
@@ -33482,6 +33779,7 @@
         240,
         13
       ],
+      "comment_inline": "N=bit 7, V=bit 6 of our workspace byte",
       "type": "code",
       "mnemonic": "bit",
       "operand": "rom_wksp_table,x",
@@ -33494,11 +33792,12 @@
         16,
         3
       ],
+      "comment_inline": "Bit 7 clear: check bit 6",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "c8fb7",
+      "operand": "check_wksp_bits_clear",
       "target": 36791,
-      "target_label": "c8fb7"
+      "target_label": "check_wksp_bits_clear"
     },
     {
       "addr": 36788,
@@ -33506,11 +33805,12 @@
         112,
         3
       ],
+      "comment_inline": "Both set: handle the call",
       "type": "code",
       "mnemonic": "bvs",
-      "operand": "c8fb9",
+      "operand": "dispatch_service",
       "target": 36793,
-      "target_label": "c8fb9"
+      "target_label": "dispatch_service"
     },
     {
       "addr": 36790,
@@ -33520,6 +33820,7 @@
       "labels": [
         "return_21"
       ],
+      "comment_inline": "Bits differ: pass the call on",
       "xref_summaries": [
         "&8fb6 referenced 3 times by &8fb7, &8fd3, &8fd7"
       ],
@@ -33547,8 +33848,9 @@
         253
       ],
       "labels": [
-        "c8fb7"
+        "check_wksp_bits_clear"
       ],
+      "comment_inline": "Bit 6 set alone: pass on",
       "xref_summaries": [
         "&8fb7 referenced 1 time by &8fb2"
       ],
@@ -33571,8 +33873,9 @@
         18
       ],
       "labels": [
-        "c8fb9"
+        "dispatch_service"
       ],
+      "comment_inline": "Service &12: select filing system?",
       "xref_summaries": [
         "&8fb9 referenced 1 time by &8fb4"
       ],
@@ -33594,9 +33897,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c8fc0",
+      "operand": "dispatch_service_0_to_9",
       "target": 36800,
-      "target_label": "c8fc0"
+      "target_label": "dispatch_service_0_to_9"
     },
     {
       "addr": 36797,
@@ -33605,11 +33908,12 @@
         86,
         145
       ],
+      "comment_inline": "Yes: is it VFS's number?",
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c9156",
+      "operand": "service_select_fs",
       "target": 37206,
-      "target_label": "c9156"
+      "target_label": "service_select_fs"
     },
     {
       "addr": 36800,
@@ -33618,7 +33922,7 @@
         10
       ],
       "labels": [
-        "c8fc0"
+        "dispatch_service_0_to_9"
       ],
       "comment_inline": "Service >= &0A?",
       "xref_summaries": [
@@ -33643,9 +33947,9 @@
       "comment_inline": "Yes, not for us, return",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c8fd1",
+      "operand": "dispatch_service_21_to_29",
       "target": 36817,
-      "target_label": "c8fd1"
+      "target_label": "dispatch_service_21_to_29"
     },
     {
       "addr": 36804,
@@ -33666,9 +33970,9 @@
       "comment_inline": "Get dispatch address high byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8f90,x",
+      "operand": "tbl_service_hi,x",
       "target": 36752,
-      "target_label": "l8f90"
+      "target_label": "tbl_service_hi"
     },
     {
       "addr": 36808,
@@ -33689,9 +33993,9 @@
       "comment_inline": "Get dispatch address low byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l8f86,x",
+      "operand": "tbl_service_lo,x",
       "target": 36742,
-      "target_label": "l8f86"
+      "target_label": "tbl_service_lo"
     },
     {
       "addr": 36812,
@@ -33699,7 +34003,7 @@
         72
       ],
       "labels": [
-        "c8fcc"
+        "push_service_handler_lo"
       ],
       "comment_inline": "Push dispatch low byte",
       "xref_summaries": [
@@ -33752,8 +34056,9 @@
         33
       ],
       "labels": [
-        "c8fd1"
+        "dispatch_service_21_to_29"
       ],
+      "comment_inline": "Below &21?",
       "xref_summaries": [
         "&8fd1 referenced 1 time by &8fc2"
       ],
@@ -33773,6 +34078,7 @@
         144,
         225
       ],
+      "comment_inline": "Yes: pass on",
       "type": "code",
       "mnemonic": "bcc",
       "operand": "return_21",
@@ -33785,6 +34091,7 @@
         201,
         42
       ],
+      "comment_inline": "Above &29?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2a"
@@ -33795,6 +34102,7 @@
         176,
         221
       ],
+      "comment_inline": "Yes: pass on",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "return_21",
@@ -33806,6 +34114,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "Index the second table pair",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -33816,6 +34125,7 @@
         130,
         143
       ],
+      "comment_inline": "Handler address high",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l8f82,x",
@@ -33827,6 +34137,7 @@
       "bytes": [
         72
       ],
+      "comment_inline": "Push it",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -33837,6 +34148,7 @@
         121,
         143
       ],
+      "comment_inline": "Handler address low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l8f79,x",
@@ -33849,17 +34161,22 @@
         128,
         233
       ],
+      "comment_inline": "Push it and dispatch",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c8fcc",
+      "operand": "push_service_handler_lo",
       "target": 36812,
-      "target_label": "c8fcc"
+      "target_label": "push_service_handler_lo"
     },
     {
       "addr": 36835,
       "bytes": [
         218
       ],
+      "labels": [
+        "service_configure"
+      ],
+      "comment_inline": "Save ROM number",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -33869,6 +34186,7 @@
         132,
         168
       ],
+      "comment_inline": "Save the text offset",
       "type": "code",
       "mnemonic": "sty",
       "operand": "l00a8",
@@ -33880,6 +34198,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "Save Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -33889,6 +34208,7 @@
         177,
         242
       ],
+      "comment_inline": "First character of the keyword",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(os_text_ptr),y",
@@ -33901,6 +34221,7 @@
         201,
         13
       ],
+      "comment_inline": "Nothing after *CONFIGURE?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -33911,11 +34232,12 @@
         208,
         17
       ],
+      "comment_inline": "No: match the keyword",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c8ffe",
+      "operand": "configure_check_vfsdir",
       "target": 36862,
-      "target_label": "c8ffe"
+      "target_label": "configure_check_vfsdir"
     },
     {
       "addr": 36845,
@@ -33923,6 +34245,7 @@
         160,
         0
       ],
+      "comment_inline": "Y=0: list the option names",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#0"
@@ -33935,8 +34258,9 @@
         144
       ],
       "labels": [
-        "loop_c8fef"
+        "print_config_names_loop"
       ],
+      "comment_inline": "Get a character",
       "xref_summaries": [
         "&8fef referenced 1 time by &8ff8"
       ],
@@ -33948,9 +34272,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l908f,y",
+      "operand": "str_config_keywords,y",
       "target": 37007,
-      "target_label": "l908f"
+      "target_label": "str_config_keywords"
     },
     {
       "addr": 36850,
@@ -33959,6 +34283,7 @@
         40,
         151
       ],
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_char",
@@ -33970,6 +34295,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -33979,6 +34305,7 @@
         192,
         30
       ],
+      "comment_inline": "30 characters: all four names",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#&1e"
@@ -33989,11 +34316,12 @@
         208,
         245
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_c8fef",
+      "operand": "print_config_names_loop",
       "target": 36847,
-      "target_label": "loop_c8fef"
+      "target_label": "print_config_names_loop"
     },
     {
       "addr": 36858,
@@ -34001,6 +34329,7 @@
         169,
         40
       ],
+      "comment_inline": "A=&28: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&28"
@@ -34011,11 +34340,12 @@
         208,
         15
       ],
+      "comment_inline": "Always taken",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c900d",
+      "operand": "service_return",
       "target": 36877,
-      "target_label": "c900d"
+      "target_label": "service_return"
     },
     {
       "addr": 36862,
@@ -34025,8 +34355,9 @@
         144
       ],
       "labels": [
-        "c8ffe"
+        "configure_check_vfsdir"
       ],
+      "comment_inline": "\"VFSDir\"?",
       "xref_summaries": [
         "&8ffe referenced 1 time by &8feb"
       ],
@@ -34038,9 +34369,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9038",
+      "operand": "match_config_keyword",
       "target": 36920,
-      "target_label": "sub_c9038"
+      "target_label": "match_config_keyword"
     },
     {
       "addr": 36865,
@@ -34048,11 +34379,12 @@
         208,
         13
       ],
+      "comment_inline": "No: try the next",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9010",
+      "operand": "configure_check_nodir",
       "target": 36880,
-      "target_label": "c9010"
+      "target_label": "configure_check_nodir"
     },
     {
       "addr": 36867,
@@ -34061,11 +34393,12 @@
         118,
         144
       ],
+      "comment_inline": "Read the configuration byte",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9076",
+      "operand": "read_config_byte",
       "target": 36982,
-      "target_label": "sub_c9076"
+      "target_label": "read_config_byte"
     },
     {
       "addr": 36870,
@@ -34073,6 +34406,7 @@
         41,
         191
       ],
+      "comment_inline": "Clear bit 6: read the directory at reset",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&bf"
@@ -34085,8 +34419,9 @@
         144
       ],
       "labels": [
-        "c9008"
+        "write_config_byte"
       ],
+      "comment_inline": "Write the configuration byte",
       "xref_summaries": [
         "&9008 referenced 3 times by &901a, &9026, &9032"
       ],
@@ -34106,9 +34441,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9083",
+      "operand": "write_config_byte_a",
       "target": 36995,
-      "target_label": "sub_c9083"
+      "target_label": "write_config_byte_a"
     },
     {
       "addr": 36875,
@@ -34117,8 +34452,9 @@
         0
       ],
       "labels": [
-        "c900b"
+        "service_claimed"
       ],
+      "comment_inline": "A=0: call claimed",
       "xref_summaries": [
         "&900b referenced 1 time by &90d8"
       ],
@@ -34138,8 +34474,9 @@
         122
       ],
       "labels": [
-        "c900d"
+        "service_return"
       ],
+      "comment_inline": "Restore Y",
       "xref_summaries": [
         "&900d referenced 2 times by &8ffc, &9036"
       ],
@@ -34161,6 +34498,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "Restore X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -34169,6 +34507,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -34180,8 +34519,9 @@
         144
       ],
       "labels": [
-        "c9010"
+        "configure_check_nodir"
       ],
+      "comment_inline": "\"VFSNoDir\"?",
       "xref_summaries": [
         "&9010 referenced 1 time by &9001"
       ],
@@ -34193,9 +34533,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c906a",
+      "operand": "match_config_nodir",
       "target": 36970,
-      "target_label": "sub_c906a"
+      "target_label": "match_config_nodir"
     },
     {
       "addr": 36883,
@@ -34203,11 +34543,12 @@
         208,
         7
       ],
+      "comment_inline": "No: try the next",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c901c",
+      "operand": "configure_check_eject",
       "target": 36892,
-      "target_label": "c901c"
+      "target_label": "configure_check_eject"
     },
     {
       "addr": 36885,
@@ -34216,11 +34557,12 @@
         118,
         144
       ],
+      "comment_inline": "Read the configuration byte",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9076",
+      "operand": "read_config_byte",
       "target": 36982,
-      "target_label": "sub_c9076"
+      "target_label": "read_config_byte"
     },
     {
       "addr": 36888,
@@ -34228,6 +34570,7 @@
         9,
         64
       ],
+      "comment_inline": "Set bit 6: no directory read at reset",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#&40"
@@ -34238,11 +34581,12 @@
         128,
         236
       ],
+      "comment_inline": "Write it",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c9008",
+      "operand": "write_config_byte",
       "target": 36872,
-      "target_label": "c9008"
+      "target_label": "write_config_byte"
     },
     {
       "addr": 36892,
@@ -34252,8 +34596,9 @@
         144
       ],
       "labels": [
-        "c901c"
+        "configure_check_eject"
       ],
+      "comment_inline": "\"Eject\"?",
       "xref_summaries": [
         "&901c referenced 1 time by &9013"
       ],
@@ -34265,9 +34610,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c906e",
+      "operand": "match_config_eject",
       "target": 36974,
-      "target_label": "sub_c906e"
+      "target_label": "match_config_eject"
     },
     {
       "addr": 36895,
@@ -34275,11 +34620,12 @@
         208,
         7
       ],
+      "comment_inline": "No: try the next",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9028",
+      "operand": "configure_check_noeject",
       "target": 36904,
-      "target_label": "c9028"
+      "target_label": "configure_check_noeject"
     },
     {
       "addr": 36897,
@@ -34288,11 +34634,12 @@
         118,
         144
       ],
+      "comment_inline": "Read the configuration byte",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9076",
+      "operand": "read_config_byte",
       "target": 36982,
-      "target_label": "sub_c9076"
+      "target_label": "read_config_byte"
     },
     {
       "addr": 36900,
@@ -34300,6 +34647,7 @@
         41,
         254
       ],
+      "comment_inline": "Clear bit 0",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&fe"
@@ -34310,11 +34658,12 @@
         128,
         224
       ],
+      "comment_inline": "Write it",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c9008",
+      "operand": "write_config_byte",
       "target": 36872,
-      "target_label": "c9008"
+      "target_label": "write_config_byte"
     },
     {
       "addr": 36904,
@@ -34324,8 +34673,9 @@
         144
       ],
       "labels": [
-        "c9028"
+        "configure_check_noeject"
       ],
+      "comment_inline": "\"NoEject\"?",
       "xref_summaries": [
         "&9028 referenced 1 time by &901f"
       ],
@@ -34337,9 +34687,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9072",
+      "operand": "match_config_noeject",
       "target": 36978,
-      "target_label": "sub_c9072"
+      "target_label": "match_config_noeject"
     },
     {
       "addr": 36907,
@@ -34347,11 +34697,12 @@
         208,
         7
       ],
+      "comment_inline": "No: not ours",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9034",
+      "operand": "service_passed_on",
       "target": 36916,
-      "target_label": "c9034"
+      "target_label": "service_passed_on"
     },
     {
       "addr": 36909,
@@ -34360,11 +34711,12 @@
         118,
         144
       ],
+      "comment_inline": "Read the configuration byte",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9076",
+      "operand": "read_config_byte",
       "target": 36982,
-      "target_label": "sub_c9076"
+      "target_label": "read_config_byte"
     },
     {
       "addr": 36912,
@@ -34372,6 +34724,7 @@
         9,
         1
       ],
+      "comment_inline": "Set bit 0",
       "type": "code",
       "mnemonic": "ora",
       "operand": "#1"
@@ -34382,11 +34735,12 @@
         128,
         212
       ],
+      "comment_inline": "Write it",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c9008",
+      "operand": "write_config_byte",
       "target": 36872,
-      "target_label": "c9008"
+      "target_label": "write_config_byte"
     },
     {
       "addr": 36916,
@@ -34395,8 +34749,9 @@
         40
       ],
       "labels": [
-        "c9034"
+        "service_passed_on"
       ],
+      "comment_inline": "A=&28: pass the call on",
       "xref_summaries": [
         "&9034 referenced 1 time by &902b"
       ],
@@ -34416,11 +34771,12 @@
         128,
         213
       ],
+      "comment_inline": "Restore registers and return",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c900d",
+      "operand": "service_return",
       "target": 36877,
-      "target_label": "c900d"
+      "target_label": "service_return"
     },
     {
       "addr": 36920,
@@ -34429,8 +34785,9 @@
         0
       ],
       "labels": [
-        "sub_c9038"
+        "match_config_keyword"
       ],
+      "comment_inline": "X=0: \"VFSDir\"",
       "xref_summaries": [
         "&9038 referenced 2 times by &8ffe, &90bc"
       ],
@@ -34455,8 +34812,9 @@
         168
       ],
       "labels": [
-        "c903a"
+        "match_config_from_x"
       ],
+      "comment_inline": "Start of the keyword in the text",
       "xref_summaries": [
         "&903a referenced 3 times by &906c, &9070, &9074"
       ],
@@ -34488,8 +34846,9 @@
         144
       ],
       "labels": [
-        "loop_c903c"
+        "match_config_char_loop"
       ],
+      "comment_inline": "Keyword character",
       "xref_summaries": [
         "&903c referenced 1 time by &905f"
       ],
@@ -34501,9 +34860,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l908f,x",
+      "operand": "str_config_keywords,x",
       "target": 37007,
-      "target_label": "l908f"
+      "target_label": "str_config_keywords"
     },
     {
       "addr": 36927,
@@ -34511,6 +34870,7 @@
         201,
         13
       ],
+      "comment_inline": "End of the keyword?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -34521,11 +34881,12 @@
         240,
         6
       ],
+      "comment_inline": "Yes: whole keyword matched so far",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c9049",
+      "operand": "compare_config_char",
       "target": 36937,
-      "target_label": "c9049"
+      "target_label": "compare_config_char"
     },
     {
       "addr": 36931,
@@ -34533,6 +34894,7 @@
         177,
         242
       ],
+      "comment_inline": "Text character",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(os_text_ptr),y",
@@ -34545,6 +34907,7 @@
         201,
         46
       ],
+      "comment_inline": "'.': abbreviation, matched",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&2e"
@@ -34555,6 +34918,7 @@
         240,
         32
       ],
+      "comment_inline": "Return Z set",
       "type": "code",
       "mnemonic": "beq",
       "operand": "return_22",
@@ -34568,8 +34932,9 @@
         242
       ],
       "labels": [
-        "c9049"
+        "compare_config_char"
       ],
+      "comment_inline": "Text character",
       "xref_summaries": [
         "&9049 referenced 1 time by &9041"
       ],
@@ -34591,6 +34956,7 @@
         41,
         223
       ],
+      "comment_inline": "Force upper case",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&df"
@@ -34601,6 +34967,7 @@
         133,
         175
       ],
+      "comment_inline": "Hold it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "l00af",
@@ -34614,11 +34981,12 @@
         143,
         144
       ],
+      "comment_inline": "Keyword character",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l908f,x",
+      "operand": "str_config_keywords,x",
       "target": 37007,
-      "target_label": "l908f"
+      "target_label": "str_config_keywords"
     },
     {
       "addr": 36946,
@@ -34626,6 +34994,7 @@
         41,
         223
       ],
+      "comment_inline": "Force upper case",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&df"
@@ -34636,6 +35005,7 @@
         197,
         175
       ],
+      "comment_inline": "Same?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "l00af",
@@ -34648,6 +35018,7 @@
         208,
         17
       ],
+      "comment_inline": "No: Z clear, no match",
       "type": "code",
       "mnemonic": "bne",
       "operand": "return_22",
@@ -34659,6 +35030,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next text character",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -34667,6 +35039,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Next keyword character",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -34677,11 +35050,12 @@
         143,
         144
       ],
+      "comment_inline": "End of the keyword?",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l908f,x",
+      "operand": "str_config_keywords,x",
       "target": 37007,
-      "target_label": "l908f"
+      "target_label": "str_config_keywords"
     },
     {
       "addr": 36957,
@@ -34699,11 +35073,12 @@
         208,
         219
       ],
+      "comment_inline": "No: keep comparing",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "loop_c903c",
+      "operand": "match_config_char_loop",
       "target": 36924,
-      "target_label": "loop_c903c"
+      "target_label": "match_config_char_loop"
     },
     {
       "addr": 36961,
@@ -34711,6 +35086,7 @@
         177,
         242
       ],
+      "comment_inline": "Character after the keyword",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(os_text_ptr),y",
@@ -34723,6 +35099,7 @@
         201,
         32
       ],
+      "comment_inline": "Space?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&20"
@@ -34733,6 +35110,7 @@
         240,
         2
       ],
+      "comment_inline": "Yes: matched",
       "type": "code",
       "mnemonic": "beq",
       "operand": "return_22",
@@ -34745,6 +35123,7 @@
         201,
         13
       ],
+      "comment_inline": "CR? Z set if so",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -34757,6 +35136,7 @@
       "labels": [
         "return_22"
       ],
+      "comment_inline": "Return",
       "xref_summaries": [
         "&9069 referenced 3 times by &9047, &9056, &9065"
       ],
@@ -34784,8 +35164,9 @@
         7
       ],
       "labels": [
-        "sub_c906a"
+        "match_config_nodir"
       ],
+      "comment_inline": "X=7: \"VFSNoDir\"",
       "xref_summaries": [
         "&906a referenced 2 times by &9010, &90c1"
       ],
@@ -34809,11 +35190,12 @@
         128,
         204
       ],
+      "comment_inline": "Match it",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c903a",
+      "operand": "match_config_from_x",
       "target": 36922,
-      "target_label": "c903a"
+      "target_label": "match_config_from_x"
     },
     {
       "addr": 36974,
@@ -34822,8 +35204,9 @@
         24
       ],
       "labels": [
-        "sub_c906e"
+        "match_config_eject"
       ],
+      "comment_inline": "X=&18: \"Eject\"",
       "xref_summaries": [
         "&906e referenced 2 times by &901c, &90c6"
       ],
@@ -34847,11 +35230,12 @@
         128,
         200
       ],
+      "comment_inline": "Match it",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c903a",
+      "operand": "match_config_from_x",
       "target": 36922,
-      "target_label": "c903a"
+      "target_label": "match_config_from_x"
     },
     {
       "addr": 36978,
@@ -34860,8 +35244,9 @@
         16
       ],
       "labels": [
-        "sub_c9072"
+        "match_config_noeject"
       ],
+      "comment_inline": "X=&10: \"NoEject\"",
       "xref_summaries": [
         "&9072 referenced 2 times by &9028, &90cb"
       ],
@@ -34885,11 +35270,12 @@
         128,
         196
       ],
+      "comment_inline": "Match it",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c903a",
+      "operand": "match_config_from_x",
       "target": 36922,
-      "target_label": "c903a"
+      "target_label": "match_config_from_x"
     },
     {
       "addr": 36982,
@@ -34898,8 +35284,9 @@
         244
       ],
       "labels": [
-        "sub_c9076"
+        "read_config_byte"
       ],
+      "comment_inline": "Our ROM number",
       "xref_summaries": [
         "&9076 referenced 8 times by &8f5d, &9003, &9015, &9021, &902d, &90dd, &90fa, &ab61"
       ],
@@ -34957,6 +35344,7 @@
         105,
         20
       ],
+      "comment_inline": "plus &14 is our CMOS byte",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&14"
@@ -34966,6 +35354,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "X=CMOS address",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -34975,6 +35364,7 @@
         169,
         161
       ],
+      "comment_inline": "OSBYTE &A1: read CMOS RAM",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#osbyte_read_cmos_ram",
@@ -34992,7 +35382,7 @@
         244,
         255
       ],
-      "comment_inline": "Read CMOS RAM/EEPROM byte (Master and B+) or Tube ID (Compact)",
+      "comment_inline": "Read it into Y Read CMOS RAM/EEPROM byte (Master and B+) or Tube ID (Compact)",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte",
@@ -35004,6 +35394,7 @@
       "bytes": [
         152
       ],
+      "comment_inline": "A=value",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -35012,6 +35403,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -35021,8 +35413,9 @@
         168
       ],
       "labels": [
-        "sub_c9083"
+        "write_config_byte_a"
       ],
+      "comment_inline": "Y=new value",
       "xref_summaries": [
         "&9083 referenced 1 time by &9008"
       ],
@@ -35041,6 +35434,7 @@
         165,
         244
       ],
+      "comment_inline": "Our ROM number",
       "type": "code",
       "mnemonic": "lda",
       "operand": "romsel_copy",
@@ -35061,6 +35455,7 @@
         105,
         20
       ],
+      "comment_inline": "plus &14",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#&14"
@@ -35070,6 +35465,7 @@
       "bytes": [
         170
       ],
+      "comment_inline": "X=CMOS address",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -35079,6 +35475,7 @@
         169,
         162
       ],
+      "comment_inline": "OSBYTE &A2: write CMOS RAM",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#osbyte_write_cmos_ram",
@@ -35096,7 +35493,7 @@
         244,
         255
       ],
-      "comment_inline": "Write CMOS RAM byte",
+      "comment_inline": "Write it and return Write CMOS RAM byte",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "osbyte",
@@ -35111,11 +35508,13 @@
         83,
         68,
         105,
-        114
+        114,
+        13
       ],
       "labels": [
-        "l908f"
+        "str_config_keywords"
       ],
+      "comment_inline": "\"VFSDir\" + CR",
       "xref_summaries": [
         "&908f used as index base 5 times by &8fef, &903c, &904f, &905a, &90e8"
       ],
@@ -35142,17 +35541,7 @@
         }
       ],
       "type": "string",
-      "string": "VFSDir"
-    },
-    {
-      "addr": 37013,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
+      "string": "VFSDir."
     },
     {
       "addr": 37014,
@@ -35164,20 +35553,15 @@
         111,
         68,
         105,
-        114
+        114,
+        13
       ],
+      "labels": [
+        "str_config_nodir"
+      ],
+      "comment_inline": "\"VFSNoDir\" + CR",
       "type": "string",
-      "string": "VFSNoDir"
-    },
-    {
-      "addr": 37022,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
+      "string": "VFSNoDir."
     },
     {
       "addr": 37023,
@@ -35188,20 +35572,15 @@
         106,
         101,
         99,
-        116
+        116,
+        13
       ],
+      "labels": [
+        "str_config_noeject"
+      ],
+      "comment_inline": "\"NoEject\" + CR",
       "type": "string",
-      "string": "NoEject"
-    },
-    {
-      "addr": 37030,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
+      "string": "NoEject."
     },
     {
       "addr": 37031,
@@ -35210,20 +35589,15 @@
         106,
         101,
         99,
-        116
+        116,
+        13
       ],
+      "labels": [
+        "str_config_eject"
+      ],
+      "comment_inline": "\"Eject\" + CR",
       "type": "string",
-      "string": "Eject"
-    },
-    {
-      "addr": 37036,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
+      "string": "Eject."
     },
     {
       "addr": 37037,
@@ -35231,6 +35605,10 @@
         177,
         242
       ],
+      "labels": [
+        "service_status"
+      ],
+      "comment_inline": "First character of the keyword",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(os_text_ptr),y",
@@ -35243,6 +35621,7 @@
         201,
         13
       ],
+      "comment_inline": "Nothing after *STATUS?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -35253,11 +35632,12 @@
         208,
         5
       ],
+      "comment_inline": "No: match the keyword",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c90b8",
+      "operand": "status_with_keyword",
       "target": 37048,
-      "target_label": "c90b8"
+      "target_label": "status_with_keyword"
     },
     {
       "addr": 37043,
@@ -35266,11 +35646,12 @@
         219,
         144
       ],
+      "comment_inline": "Show the directory option",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c90db",
+      "operand": "print_dir_setting",
       "target": 37083,
-      "target_label": "sub_c90db"
+      "target_label": "print_dir_setting"
     },
     {
       "addr": 37046,
@@ -35278,11 +35659,12 @@
         128,
         64
       ],
+      "comment_inline": "and the eject option",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c90f8",
+      "operand": "print_eject_setting",
       "target": 37112,
-      "target_label": "c90f8"
+      "target_label": "print_eject_setting"
     },
     {
       "addr": 37048,
@@ -35290,8 +35672,9 @@
         218
       ],
       "labels": [
-        "c90b8"
+        "status_with_keyword"
       ],
+      "comment_inline": "Save ROM number",
       "xref_summaries": [
         "&90b8 referenced 1 time by &90b1"
       ],
@@ -35310,6 +35693,7 @@
         132,
         168
       ],
+      "comment_inline": "Save the text offset",
       "type": "code",
       "mnemonic": "sty",
       "operand": "l00a8",
@@ -35321,6 +35705,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "Save Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -35331,11 +35716,12 @@
         56,
         144
       ],
+      "comment_inline": "\"VFSDir\"?",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9038",
+      "operand": "match_config_keyword",
       "target": 36920,
-      "target_label": "sub_c9038"
+      "target_label": "match_config_keyword"
     },
     {
       "addr": 37055,
@@ -35343,11 +35729,12 @@
         240,
         20
       ],
+      "comment_inline": "Yes: show the directory option",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c90d5",
+      "operand": "status_show_dir",
       "target": 37077,
-      "target_label": "c90d5"
+      "target_label": "status_show_dir"
     },
     {
       "addr": 37057,
@@ -35356,11 +35743,12 @@
         106,
         144
       ],
+      "comment_inline": "\"VFSNoDir\"?",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c906a",
+      "operand": "match_config_nodir",
       "target": 36970,
-      "target_label": "sub_c906a"
+      "target_label": "match_config_nodir"
     },
     {
       "addr": 37060,
@@ -35368,11 +35756,12 @@
         240,
         15
       ],
+      "comment_inline": "Yes: show the directory option",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c90d5",
+      "operand": "status_show_dir",
       "target": 37077,
-      "target_label": "c90d5"
+      "target_label": "status_show_dir"
     },
     {
       "addr": 37062,
@@ -35381,11 +35770,12 @@
         110,
         144
       ],
+      "comment_inline": "\"Eject\"?",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c906e",
+      "operand": "match_config_eject",
       "target": 36974,
-      "target_label": "sub_c906e"
+      "target_label": "match_config_eject"
     },
     {
       "addr": 37065,
@@ -35393,11 +35783,12 @@
         240,
         5
       ],
+      "comment_inline": "Yes: show the eject option",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c90d0",
+      "operand": "status_show_eject",
       "target": 37072,
-      "target_label": "c90d0"
+      "target_label": "status_show_eject"
     },
     {
       "addr": 37067,
@@ -35406,11 +35797,12 @@
         114,
         144
       ],
+      "comment_inline": "\"NoEject\"?",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9072",
+      "operand": "match_config_noeject",
       "target": 36978,
-      "target_label": "sub_c9072"
+      "target_label": "match_config_noeject"
     },
     {
       "addr": 37070,
@@ -35418,11 +35810,12 @@
         208,
         35
       ],
+      "comment_inline": "No: not ours, pass on",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c90f3",
+      "operand": "print_config_done",
       "target": 37107,
-      "target_label": "c90f3"
+      "target_label": "print_config_done"
     },
     {
       "addr": 37072,
@@ -35432,8 +35825,9 @@
         144
       ],
       "labels": [
-        "c90d0"
+        "status_show_eject"
       ],
+      "comment_inline": "Show the eject option",
       "xref_summaries": [
         "&90d0 referenced 1 time by &90c9"
       ],
@@ -35445,9 +35839,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "c90f8",
+      "operand": "print_eject_setting",
       "target": 37112,
-      "target_label": "c90f8"
+      "target_label": "print_eject_setting"
     },
     {
       "addr": 37075,
@@ -35455,11 +35849,12 @@
         128,
         3
       ],
+      "comment_inline": "Claim the call",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c90d8",
+      "operand": "status_claimed",
       "target": 37080,
-      "target_label": "c90d8"
+      "target_label": "status_claimed"
     },
     {
       "addr": 37077,
@@ -35469,8 +35864,9 @@
         144
       ],
       "labels": [
-        "c90d5"
+        "status_show_dir"
       ],
+      "comment_inline": "Show the directory option",
       "xref_summaries": [
         "&90d5 referenced 2 times by &90bf, &90c4"
       ],
@@ -35486,9 +35882,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c90db",
+      "operand": "print_dir_setting",
       "target": 37083,
-      "target_label": "sub_c90db"
+      "target_label": "print_dir_setting"
     },
     {
       "addr": 37080,
@@ -35498,8 +35894,9 @@
         144
       ],
       "labels": [
-        "c90d8"
+        "status_claimed"
       ],
+      "comment_inline": "A=0: claimed",
       "xref_summaries": [
         "&90d8 referenced 1 time by &90d3"
       ],
@@ -35511,9 +35908,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c900b",
+      "operand": "service_claimed",
       "target": 36875,
-      "target_label": "c900b"
+      "target_label": "service_claimed"
     },
     {
       "addr": 37083,
@@ -35521,8 +35918,9 @@
         218
       ],
       "labels": [
-        "sub_c90db"
+        "print_dir_setting"
       ],
+      "comment_inline": "Save X",
       "xref_summaries": [
         "&90db referenced 2 times by &90b3, &90d5"
       ],
@@ -35544,6 +35942,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -35554,11 +35953,12 @@
         118,
         144
       ],
+      "comment_inline": "Read the configuration byte",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9076",
+      "operand": "read_config_byte",
       "target": 36982,
-      "target_label": "sub_c9076"
+      "target_label": "read_config_byte"
     },
     {
       "addr": 37088,
@@ -35566,6 +35966,7 @@
         162,
         0
       ],
+      "comment_inline": "X=0: \"VFSDir\"",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#0"
@@ -35576,6 +35977,7 @@
         41,
         64
       ],
+      "comment_inline": "Bit 6 set?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&40"
@@ -35586,11 +35988,12 @@
         240,
         2
       ],
+      "comment_inline": "No: VFSDir",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c90e8",
+      "operand": "print_config_name_loop",
       "target": 37096,
-      "target_label": "c90e8"
+      "target_label": "print_config_name_loop"
     },
     {
       "addr": 37094,
@@ -35598,6 +36001,7 @@
         162,
         7
       ],
+      "comment_inline": "X=7: \"VFSNoDir\"",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#7"
@@ -35610,8 +36014,9 @@
         144
       ],
       "labels": [
-        "c90e8"
+        "print_config_name_loop"
       ],
+      "comment_inline": "Get a character of the name",
       "xref_summaries": [
         "&90e8 referenced 4 times by &90e4, &90f1, &9101, &9105"
       ],
@@ -35635,9 +36040,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l908f,x",
+      "operand": "str_config_keywords,x",
       "target": 37007,
-      "target_label": "l908f"
+      "target_label": "str_config_keywords"
     },
     {
       "addr": 37099,
@@ -35646,6 +36051,7 @@
         40,
         151
       ],
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "print_char",
@@ -35657,6 +36063,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -35666,6 +36073,7 @@
         201,
         13
       ],
+      "comment_inline": "Up to and including the CR",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&0d"
@@ -35676,11 +36084,12 @@
         208,
         245
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c90e8",
+      "operand": "print_config_name_loop",
       "target": 37096,
-      "target_label": "c90e8"
+      "target_label": "print_config_name_loop"
     },
     {
       "addr": 37107,
@@ -35688,8 +36097,9 @@
         122
       ],
       "labels": [
-        "c90f3"
+        "print_config_done"
       ],
+      "comment_inline": "Restore Y",
       "xref_summaries": [
         "&90f3 referenced 1 time by &90ce"
       ],
@@ -35707,6 +36117,7 @@
       "bytes": [
         250
       ],
+      "comment_inline": "and X",
       "type": "code",
       "mnemonic": "plx"
     },
@@ -35734,8 +36145,9 @@
         218
       ],
       "labels": [
-        "c90f8"
+        "print_eject_setting"
       ],
+      "comment_inline": "Save X",
       "xref_summaries": [
         "&90f8 referenced 2 times by &90b6, &90d0"
       ],
@@ -35757,6 +36169,7 @@
       "bytes": [
         90
       ],
+      "comment_inline": "and Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -35767,11 +36180,12 @@
         118,
         144
       ],
+      "comment_inline": "Read the configuration byte",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9076",
+      "operand": "read_config_byte",
       "target": 36982,
-      "target_label": "sub_c9076"
+      "target_label": "read_config_byte"
     },
     {
       "addr": 37117,
@@ -35779,6 +36193,7 @@
         162,
         24
       ],
+      "comment_inline": "X=&18: \"Eject\"",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&18"
@@ -35789,6 +36204,7 @@
         41,
         1
       ],
+      "comment_inline": "Bit 0 set?",
       "type": "code",
       "mnemonic": "and",
       "operand": "#1"
@@ -35799,11 +36215,12 @@
         240,
         229
       ],
+      "comment_inline": "No: Eject",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c90e8",
+      "operand": "print_config_name_loop",
       "target": 37096,
-      "target_label": "c90e8"
+      "target_label": "print_config_name_loop"
     },
     {
       "addr": 37123,
@@ -35811,6 +36228,7 @@
         162,
         16
       ],
+      "comment_inline": "X=&10: \"NoEject\"",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&10"
@@ -35821,17 +36239,22 @@
         128,
         225
       ],
+      "comment_inline": "Print it",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c90e8",
+      "operand": "print_config_name_loop",
       "target": 37096,
-      "target_label": "c90e8"
+      "target_label": "print_config_name_loop"
     },
     {
       "addr": 37127,
       "bytes": [
         96
       ],
+      "labels": [
+        "service_1"
+      ],
+      "comment_inline": "Pass the call on",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -35842,6 +36265,10 @@
         240,
         13
       ],
+      "labels": [
+        "service_2"
+      ],
+      "comment_inline": "Our private workspace page",
       "type": "code",
       "mnemonic": "lda",
       "operand": "rom_wksp_table,x",
@@ -35854,17 +36281,19 @@
         208,
         4
       ],
+      "comment_inline": "Already allocated: keep it",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9111",
+      "operand": "init_private_workspace",
       "target": 37137,
-      "target_label": "c9111"
+      "target_label": "init_private_workspace"
     },
     {
       "addr": 37133,
       "bytes": [
         152
       ],
+      "comment_inline": "Offered page",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -35875,6 +36304,7 @@
         240,
         13
       ],
+      "comment_inline": "becomes our workspace",
       "type": "code",
       "mnemonic": "sta",
       "operand": "rom_wksp_table,x",
@@ -35887,8 +36317,9 @@
         90
       ],
       "labels": [
-        "c9111"
+        "init_private_workspace"
       ],
+      "comment_inline": "Save the offered page",
       "xref_summaries": [
         "&9111 referenced 1 time by &910b"
       ],
@@ -35908,11 +36339,12 @@
         99,
         143
       ],
+      "comment_inline": "Soft break?",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8f63",
+      "operand": "read_last_break_type",
       "target": 36707,
-      "target_label": "sub_c8f63"
+      "target_label": "read_last_break_type"
     },
     {
       "addr": 37141,
@@ -35920,12 +36352,12 @@
         240,
         43
       ],
-      "comment_inline": "Soft break, skip workspace init",
+      "comment_inline": "Yes: keep the workspace contents",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c9142",
+      "operand": "service_2_done",
       "target": 37186,
-      "target_label": "c9142"
+      "target_label": "service_2_done"
     },
     {
       "addr": 37143,
@@ -35960,7 +36392,7 @@
       "labels": [
         "copy_default_workspace_loop"
       ],
-      "comment_inline": "Get default workspace byte",
+      "comment_inline": "Default workspace byte",
       "xref_summaries": [
         "&911b referenced 1 time by &9127"
       ],
@@ -35982,7 +36414,7 @@
         192,
         29
       ],
-      "comment_inline": "Past initialisation data (Y>=&1D)?",
+      "comment_inline": "Past the 29-byte template?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#&1d"
@@ -35993,12 +36425,12 @@
         144,
         2
       ],
-      "comment_inline": "No, use default value from table",
+      "comment_inline": "No: store it",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "check_workspace_initialised",
+      "operand": "store_workspace_byte",
       "target": 37156,
-      "target_label": "check_workspace_initialised"
+      "target_label": "store_workspace_byte"
     },
     {
       "addr": 37154,
@@ -36006,7 +36438,7 @@
         169,
         0
       ],
-      "comment_inline": "A=0: zero for unused workspace",
+      "comment_inline": "Yes: zero the rest",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -36018,9 +36450,9 @@
         186
       ],
       "labels": [
-        "check_workspace_initialised"
+        "store_workspace_byte"
       ],
-      "comment_inline": "Store byte in workspace",
+      "comment_inline": "Store in the private workspace",
       "xref_summaries": [
         "&9124 referenced 1 time by &9120"
       ],
@@ -36051,7 +36483,7 @@
         208,
         242
       ],
-      "comment_inline": "Loop for all 256 workspace bytes",
+      "comment_inline": "For the whole page",
       "type": "code",
       "mnemonic": "bne",
       "operand": "copy_default_workspace_loop",
@@ -36065,7 +36497,7 @@
         70,
         143
       ],
-      "comment_inline": "Store workspace checksum",
+      "comment_inline": "Adapter present?",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "hd_init_detect",
@@ -36078,11 +36510,12 @@
         208,
         17
       ],
+      "comment_inline": "No: leave the drives as 0",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c913f",
+      "operand": "store_workspace_checksum",
       "target": 37183,
-      "target_label": "c913f"
+      "target_label": "store_workspace_checksum"
     },
     {
       "addr": 37166,
@@ -36091,11 +36524,12 @@
         93,
         143
       ],
+      "comment_inline": "NoDir bit (0 or &40)",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8f5d",
+      "operand": "read_config_nodir",
       "target": 36701,
-      "target_label": "sub_c8f5d"
+      "target_label": "read_config_nodir"
     },
     {
       "addr": 37169,
@@ -36103,6 +36537,7 @@
         41,
         128
       ],
+      "comment_inline": "Bit 7 is never set: A=0",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&80"
@@ -36113,6 +36548,7 @@
         160,
         23
       ],
+      "comment_inline": "Workspace byte &17: current drive",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&17"
@@ -36135,6 +36571,7 @@
         160,
         27
       ],
+      "comment_inline": "&1B: library drive",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&1b"
@@ -36157,6 +36594,7 @@
         160,
         31
       ],
+      "comment_inline": "&1F: previous directory drive",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&1f"
@@ -36181,8 +36619,9 @@
         155
       ],
       "labels": [
-        "c913f"
+        "store_workspace_checksum"
       ],
+      "comment_inline": "Checksum the workspace page",
       "xref_summaries": [
         "&913f referenced 1 time by &912c"
       ],
@@ -36206,8 +36645,9 @@
         155
       ],
       "labels": [
-        "c9142"
+        "service_2_done"
       ],
+      "comment_inline": "Check it, and use it",
       "xref_summaries": [
         "&9142 referenced 1 time by &9115"
       ],
@@ -36228,6 +36668,7 @@
       "bytes": [
         104
       ],
+      "comment_inline": "Offered page",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -36237,6 +36678,7 @@
         166,
         244
       ],
+      "comment_inline": "Our ROM number",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "romsel_copy",
@@ -36250,6 +36692,7 @@
         240,
         13
       ],
+      "comment_inline": "Workspace in hidden RAM?",
       "type": "code",
       "mnemonic": "bit",
       "operand": "rom_wksp_table,x",
@@ -36262,11 +36705,12 @@
         48,
         3
       ],
+      "comment_inline": "Yes: claim no main memory",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "c9150",
+      "operand": "service_2_return",
       "target": 37200,
-      "target_label": "c9150"
+      "target_label": "service_2_return"
     },
     {
       "addr": 37197,
@@ -36282,6 +36726,7 @@
         105,
         4
       ],
+      "comment_inline": "Claim four pages",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#4"
@@ -36292,8 +36737,9 @@
         168
       ],
       "labels": [
-        "c9150"
+        "service_2_return"
       ],
+      "comment_inline": "Y=next free page",
       "xref_summaries": [
         "&9150 referenced 1 time by &914b"
       ],
@@ -36312,6 +36758,7 @@
         169,
         2
       ],
+      "comment_inline": "A=2: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#2"
@@ -36343,8 +36790,9 @@
         10
       ],
       "labels": [
-        "sub_c9154"
+        "select_vfs"
       ],
+      "comment_inline": "Y=10: VFS's filing system number",
       "xref_summaries": [
         "&9154 referenced 2 times by &9358, &9476"
       ],
@@ -36369,8 +36817,9 @@
         10
       ],
       "labels": [
-        "c9156"
+        "service_select_fs"
       ],
+      "comment_inline": "Service &12 for filing system 10?",
       "xref_summaries": [
         "&9156 referenced 1 time by &8fbd"
       ],
@@ -36390,6 +36839,7 @@
         208,
         249
       ],
+      "comment_inline": "No: pass on",
       "type": "code",
       "mnemonic": "bne",
       "operand": "return_23",
@@ -36402,6 +36852,7 @@
         169,
         255
       ],
+      "comment_inline": "No boot key, no auto-boot",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&ff"
@@ -36427,6 +36878,7 @@
       "bytes": [
         56
       ],
+      "comment_inline": "C set: selection, not auto-boot",
       "type": "code",
       "mnemonic": "sec"
     },
@@ -36436,17 +36888,22 @@
         176,
         62
       ],
+      "comment_inline": "Always taken",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c919f",
+      "operand": "select_fs_common",
       "target": 37279,
-      "target_label": "c919f"
+      "target_label": "select_fs_common"
     },
     {
       "addr": 37217,
       "bytes": [
         90
       ],
+      "labels": [
+        "service_3"
+      ],
+      "comment_inline": "Save the boot flag",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -36456,6 +36913,7 @@
         169,
         122
       ],
+      "comment_inline": "OSBYTE &7A: scan the keyboard",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#osbyte_scan_keyboard_from_16",
@@ -36473,7 +36931,7 @@
         244,
         255
       ],
-      "comment_inline": "Scan keyboard from key 16",
+      "comment_inline": "X=key, or &FF Scan keyboard from key 16",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte",
@@ -36485,6 +36943,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "No key held?",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -36494,17 +36953,19 @@
         240,
         18
       ],
+      "comment_inline": "Yes: start VFS",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c917c",
+      "operand": "boot_vfs",
       "target": 37244,
-      "target_label": "c917c"
+      "target_label": "boot_vfs"
     },
     {
       "addr": 37226,
       "bytes": [
         202
       ],
+      "comment_inline": "Key number",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -36514,7 +36975,7 @@
         224,
         16
       ],
-      "comment_inline": "A held (key &41, INKEY -66)?",
+      "comment_inline": "Q?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&10"
@@ -36525,12 +36986,12 @@
         240,
         13
       ],
-      "comment_inline": "A+Break: boot from hard drive",
+      "comment_inline": "Yes: start VFS",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c917c",
+      "operand": "boot_vfs",
       "target": 37244,
-      "target_label": "c917c"
+      "target_label": "boot_vfs"
     },
     {
       "addr": 37231,
@@ -36538,7 +36999,7 @@
         224,
         86
       ],
-      "comment_inline": "F held (key &43, INKEY -68)?",
+      "comment_inline": "L?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&56"
@@ -36549,19 +37010,22 @@
         240,
         7
       ],
-      "comment_inline": "Yes: select ADFS but suppress auto-boot",
+      "comment_inline": "Yes: start VFS without the directory",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "boot_key_f_no_autoboot",
+      "operand": "boot_key_l",
       "target": 37242,
-      "target_label": "boot_key_f_no_autoboot"
+      "target_label": "boot_key_l"
     },
     {
       "addr": 37235,
       "bytes": [
         104
       ],
-      "comment_inline": "Unrecognised key: pass on service",
+      "labels": [
+        "service_3_decline"
+      ],
+      "comment_inline": "Another key: leave it to another ROM",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -36580,7 +37044,7 @@
         166,
         244
       ],
-      "comment_inline": "Get our ROM number",
+      "comment_inline": "X=ROM number",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "romsel_copy",
@@ -36593,7 +37057,7 @@
         169,
         3
       ],
-      "comment_inline": "A=3: service not claimed",
+      "comment_inline": "A=3: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#3"
@@ -36613,9 +37077,9 @@
         104
       ],
       "labels": [
-        "boot_key_f_no_autoboot"
+        "boot_key_l"
       ],
-      "comment_inline": "Drop the boot flag so &92AF skips auto-boot",
+      "comment_inline": "Discard the boot flag",
       "xref_summaries": [
         "&917a referenced 1 time by &9171"
       ],
@@ -36633,6 +37097,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "Keep &56 instead: no boot",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -36642,8 +37107,9 @@
         88
       ],
       "labels": [
-        "c917c"
+        "boot_vfs"
       ],
+      "comment_inline": "Enable interrupts",
       "xref_summaries": [
         "&917c referenced 2 times by &9168, &916d"
       ],
@@ -36665,6 +37131,7 @@
       "bytes": [
         218
       ],
+      "comment_inline": "Push the key code",
       "type": "code",
       "mnemonic": "phx"
     },
@@ -36675,11 +37142,12 @@
         93,
         143
       ],
+      "comment_inline": "NoDir configured?",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8f5d",
+      "operand": "read_config_nodir",
       "target": 36701,
-      "target_label": "sub_c8f5d"
+      "target_label": "read_config_nodir"
     },
     {
       "addr": 37249,
@@ -36688,6 +37156,7 @@
         216,
         194
       ],
+      "comment_inline": "Store the flag",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_config_flags",
@@ -36699,6 +37168,7 @@
       "bytes": [
         10
       ],
+      "comment_inline": "Bit 6 to bit 7",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -36708,11 +37178,12 @@
         16,
         9
       ],
+      "comment_inline": "VFSDir: print the banner",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "c9190",
+      "operand": "print_vfs_banner",
       "target": 37264,
-      "target_label": "c9190"
+      "target_label": "print_vfs_banner"
     },
     {
       "addr": 37255,
@@ -36721,11 +37192,12 @@
         99,
         143
       ],
+      "comment_inline": "NoDir: soft break?",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8f63",
+      "operand": "read_last_break_type",
       "target": 36707,
-      "target_label": "sub_c8f63"
+      "target_label": "read_last_break_type"
     },
     {
       "addr": 37258,
@@ -36733,17 +37205,19 @@
         240,
         4
       ],
+      "comment_inline": "Yes: read the directory as usual",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c9190",
+      "operand": "print_vfs_banner",
       "target": 37264,
-      "target_label": "c9190"
+      "target_label": "print_vfs_banner"
     },
     {
       "addr": 37260,
       "bytes": [
         104
       ],
+      "comment_inline": "Hard break with NoDir: as if L held",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -36773,8 +37247,9 @@
         140
       ],
       "labels": [
-        "c9190"
+        "print_vfs_banner"
       ],
+      "comment_inline": "Print \"Acorn VFS\" and a blank line",
       "xref_summaries": [
         "&9190 referenced 2 times by &9185, &918a"
       ],
@@ -36817,6 +37292,7 @@
       "bytes": [
         24
       ],
+      "comment_inline": "C clear: auto-boot",
       "type": "code",
       "mnemonic": "clc"
     },
@@ -36826,8 +37302,9 @@
         8
       ],
       "labels": [
-        "c919f"
+        "select_fs_common"
       ],
+      "comment_inline": "Save C: auto-boot or selection",
       "xref_summaries": [
         "&919f referenced 2 times by &915f, &9457"
       ],
@@ -36850,6 +37327,7 @@
         169,
         6
       ],
+      "comment_inline": "FSCV 6: tell the old filing system",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#6"
@@ -36861,6 +37339,7 @@
         38,
         143
       ],
+      "comment_inline": "that a new one is taking over",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "jmp_indirect_fscv",
@@ -36872,6 +37351,7 @@
       "bytes": [
         8
       ],
+      "comment_inline": "Save the interrupt state",
       "type": "code",
       "mnemonic": "php"
     },
@@ -36880,6 +37360,7 @@
       "bytes": [
         120
       ],
+      "comment_inline": "Disable interrupts",
       "type": "code",
       "mnemonic": "sei"
     },
@@ -36903,6 +37384,7 @@
         145,
         2
       ],
+      "comment_inline": "Interlace off?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "l0291",
@@ -36915,11 +37397,12 @@
         240,
         3
       ],
+      "comment_inline": "No: on, as needed",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c91b2",
+      "operand": "select_fs_interlace_ok",
       "target": 37298,
-      "target_label": "c91b2"
+      "target_label": "select_fs_interlace_ok"
     },
     {
       "addr": 37295,
@@ -36928,6 +37411,7 @@
         247,
         171
       ],
+      "comment_inline": "Yes: raise \"Turn interlace on\"",
       "type": "code",
       "mnemonic": "jmp",
       "operand": "cabf7",
@@ -36942,8 +37426,9 @@
         9
       ],
       "labels": [
-        "c91b2"
+        "select_fs_interlace_ok"
       ],
+      "comment_inline": "A=0",
       "xref_summaries": [
         "&91b2 referenced 1 time by &91ad"
       ],
@@ -36977,6 +37462,7 @@
       "bytes": [
         40
       ],
+      "comment_inline": "Restore the interrupt state",
       "type": "code",
       "mnemonic": "plp"
     },
@@ -36987,6 +37473,7 @@
         47,
         194
       ],
+      "comment_inline": "Drive not saved",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_saved_drive",
@@ -37000,6 +37487,7 @@
         215,
         194
       ],
+      "comment_inline": "ACCCON not saved",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_saved_acccon",
@@ -37013,11 +37501,12 @@
         93,
         143
       ],
+      "comment_inline": "NoDir flag (0 or &40)",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c8f5d",
+      "operand": "read_config_nodir",
       "target": 36701,
-      "target_label": "sub_c8f5d"
+      "target_label": "read_config_nodir"
     },
     {
       "addr": 37314,
@@ -37026,7 +37515,7 @@
         216,
         194
       ],
-      "comment_inline": "Store in workspace base",
+      "comment_inline": "Store it",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_config_flags",
@@ -37039,7 +37528,7 @@
         160,
         13
       ],
-      "comment_inline": "Y=&0D: copy 14 bytes of vectors",
+      "comment_inline": "Y=&0D: 14 bytes",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&0d"
@@ -37052,9 +37541,9 @@
         146
       ],
       "labels": [
-        "copy_boot_command_loop"
+        "copy_fs_vectors_loop"
       ],
-      "comment_inline": "Get vector table byte from ROM",
+      "comment_inline": "Extended vector entry address",
       "xref_summaries": [
         "&91c7 referenced 1 time by &91ce"
       ],
@@ -37066,9 +37555,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l92e7,y",
+      "operand": "tbl_fs_vectors,y",
       "target": 37607,
-      "target_label": "l92e7"
+      "target_label": "tbl_fs_vectors"
     },
     {
       "addr": 37322,
@@ -37077,7 +37566,7 @@
         18,
         2
       ],
-      "comment_inline": "Store in MOS vector table",
+      "comment_inline": "into FILEV-FSCV",
       "type": "code",
       "mnemonic": "sta",
       "operand": "filev,y",
@@ -37099,12 +37588,12 @@
         16,
         247
       ],
-      "comment_inline": "Loop for 14 bytes",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "copy_boot_command_loop",
+      "operand": "copy_fs_vectors_loop",
       "target": 37319,
-      "target_label": "copy_boot_command_loop"
+      "target_label": "copy_fs_vectors_loop"
     },
     {
       "addr": 37328,
@@ -37112,7 +37601,7 @@
         169,
         168
       ],
-      "comment_inline": "OSBYTE &A8: read ROM pointer table",
+      "comment_inline": "OSBYTE &A8: extended vector table address",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&a8"
@@ -37124,7 +37613,7 @@
         131,
         132
       ],
-      "comment_inline": "Read current value",
+      "comment_inline": "Read it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte_y_ff_x_00",
@@ -37137,7 +37626,7 @@
         134,
         180
       ],
-      "comment_inline": "Store extended vector base low",
+      "comment_inline": "Store it in (zp_text_ptr)",
       "type": "code",
       "mnemonic": "stx",
       "operand": "zp_text_ptr_lo",
@@ -37163,7 +37652,7 @@
         160,
         47
       ],
-      "comment_inline": "Y=&2F: offset into ext vector table",
+      "comment_inline": "Y=&2F: last byte of the FSCV entry",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&2f"
@@ -37174,7 +37663,7 @@
         162,
         20
       ],
-      "comment_inline": "X=&14: 21 bytes of ext vectors",
+      "comment_inline": "X=&14: 21 bytes, FILEV to FSCV",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&14"
@@ -37187,9 +37676,9 @@
         146
       ],
       "labels": [
-        "copy_csd_name_loop"
+        "copy_ext_vectors_loop"
       ],
-      "comment_inline": "Get ext vector byte from ROM",
+      "comment_inline": "Extended vector byte",
       "xref_summaries": [
         "&91dd referenced 1 time by &91ea"
       ],
@@ -37201,9 +37690,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l92f5,x",
+      "operand": "tbl_fs_ext_vectors,x",
       "target": 37621,
-      "target_label": "l92f5"
+      "target_label": "tbl_fs_ext_vectors"
     },
     {
       "addr": 37344,
@@ -37211,7 +37700,7 @@
         201,
         255
       ],
-      "comment_inline": "Is it &FF (use our ROM number)?",
+      "comment_inline": "&FF: a ROM number?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&ff"
@@ -37222,12 +37711,12 @@
         208,
         2
       ],
-      "comment_inline": "No, use value as-is",
+      "comment_inline": "No: an address byte",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "set_default_csd",
+      "operand": "store_ext_vector_byte",
       "target": 37350,
-      "target_label": "set_default_csd"
+      "target_label": "store_ext_vector_byte"
     },
     {
       "addr": 37348,
@@ -37235,7 +37724,7 @@
         165,
         244
       ],
-      "comment_inline": "Replace &FF with our ROM number",
+      "comment_inline": "Use our ROM number",
       "type": "code",
       "mnemonic": "lda",
       "operand": "romsel_copy",
@@ -37249,9 +37738,9 @@
         180
       ],
       "labels": [
-        "set_default_csd"
+        "store_ext_vector_byte"
       ],
-      "comment_inline": "Store in extended vector table",
+      "comment_inline": "Store in the extended vector table",
       "xref_summaries": [
         "&91e6 referenced 1 time by &91e2"
       ],
@@ -37272,7 +37761,7 @@
       "bytes": [
         136
       ],
-      "comment_inline": "Next vector byte",
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -37291,12 +37780,12 @@
         16,
         241
       ],
-      "comment_inline": "Loop for 21 bytes",
+      "comment_inline": "For seven vectors",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "copy_csd_name_loop",
+      "operand": "copy_ext_vectors_loop",
       "target": 37341,
-      "target_label": "copy_csd_name_loop"
+      "target_label": "copy_ext_vectors_loop"
     },
     {
       "addr": 37356,
@@ -37304,7 +37793,7 @@
         169,
         143
       ],
-      "comment_inline": "OSBYTE &8F: issue service 15",
+      "comment_inline": "OSBYTE &8F: issue a service call",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#osbyte_issue_service_request",
@@ -37321,7 +37810,7 @@
         162,
         15
       ],
-      "comment_inline": "X=&0F: service 15 (vectors claimed)",
+      "comment_inline": "Service &0F: vectors claimed",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&0f"
@@ -37344,7 +37833,7 @@
         244,
         255
       ],
-      "comment_inline": "Issue paged ROM service call, Reason X",
+      "comment_inline": "Issue it Issue paged ROM service call, Reason X",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte",
@@ -37358,7 +37847,7 @@
         139,
         155
       ],
-      "comment_inline": "Initialise floppy state",
+      "comment_inline": "Check the private workspace",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_wksp_checksum",
@@ -37372,11 +37861,12 @@
         81,
         152
       ],
+      "comment_inline": "Reset the buffer state",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9851",
+      "operand": "reset_buffer_state",
       "target": 38993,
-      "target_label": "sub_c9851"
+      "target_label": "reset_buffer_state"
     },
     {
       "addr": 37371,
@@ -37384,7 +37874,7 @@
         160,
         251
       ],
-      "comment_inline": "Y=&FB: copy 252 bytes from saved ws",
+      "comment_inline": "Y=&FB: workspace bytes &FB-1",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&fb"
@@ -37396,9 +37886,9 @@
         186
       ],
       "labels": [
-        "restore_boot_workspace_loop"
+        "restore_workspace_loop"
       ],
-      "comment_inline": "Get byte from saved workspace",
+      "comment_inline": "From the private workspace",
       "xref_summaries": [
         "&91fd referenced 1 time by &9203"
       ],
@@ -37421,7 +37911,7 @@
         0,
         195
       ],
-      "comment_inline": "Copy to CSD name area",
+      "comment_inline": "to the CSD workspace (&C300)",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_csd_name,y",
@@ -37443,12 +37933,12 @@
         208,
         248
       ],
-      "comment_inline": "Loop until Y=0",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "restore_boot_workspace_loop",
+      "operand": "restore_workspace_loop",
       "target": 37373,
-      "target_label": "restore_boot_workspace_loop"
+      "target_label": "restore_workspace_loop"
     },
     {
       "addr": 37381,
@@ -37456,7 +37946,7 @@
         177,
         186
       ],
-      "comment_inline": "Copy byte at Y=0 too",
+      "comment_inline": "Byte 0 too",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_wksp_ptr_lo),y",
@@ -37484,7 +37974,7 @@
         32,
         195
       ],
-      "comment_inline": "Get saved flags from workspace",
+      "comment_inline": "Saved flags",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_flags_save",
@@ -37497,7 +37987,7 @@
         41,
         4
       ],
-      "comment_inline": "Keep only *OPT1 bit",
+      "comment_inline": "Keep only *OPT1 (bit 2)",
       "type": "code",
       "mnemonic": "and",
       "operand": "#4"
@@ -37508,7 +37998,7 @@
         133,
         205
       ],
-      "comment_inline": "Set as current ADFS flags",
+      "comment_inline": "Start from those flags",
       "type": "code",
       "mnemonic": "sta",
       "operand": "zp_vfs_flags",
@@ -37522,7 +38012,7 @@
         248,
         155
       ],
-      "comment_inline": "Store channel checksum",
+      "comment_inline": "Load the CSD for the drive",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "load_dir_for_drive",
@@ -37536,6 +38026,7 @@
         70,
         143
       ],
+      "comment_inline": "Adapter present?",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "hd_init_detect",
@@ -37548,12 +38039,12 @@
         208,
         4
       ],
-      "comment_inline": "HD not found: skip HD flag",
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c921d",
+      "operand": "copy_csd_to_current",
       "target": 37405,
-      "target_label": "c921d"
+      "target_label": "copy_csd_to_current"
     },
     {
       "addr": 37401,
@@ -37561,6 +38052,7 @@
         169,
         32
       ],
+      "comment_inline": "Bit 5: adapter present",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&20"
@@ -37571,6 +38063,7 @@
         4,
         205
       ],
+      "comment_inline": "Set it",
       "type": "code",
       "mnemonic": "tsb",
       "operand": "zp_vfs_flags",
@@ -37584,8 +38077,9 @@
         3
       ],
       "labels": [
-        "c921d"
+        "copy_csd_to_current"
       ],
+      "comment_inline": "Y=3: four bytes",
       "xref_summaries": [
         "&921d referenced 1 time by &9217"
       ],
@@ -37607,8 +38101,9 @@
         195
       ],
       "labels": [
-        "loop_c921f"
+        "copy_csd_to_current_loop"
       ],
+      "comment_inline": "CSD sector and drive",
       "xref_summaries": [
         "&921f referenced 1 time by &9226"
       ],
@@ -37631,6 +38126,7 @@
         44,
         194
       ],
+      "comment_inline": "copied to the current-sector workspace",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_csd_drive_sector,y",
@@ -37642,6 +38138,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "Next byte",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -37651,11 +38148,12 @@
         16,
         247
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_c921f",
+      "operand": "copy_csd_to_current_loop",
       "target": 37407,
-      "target_label": "loop_c921f"
+      "target_label": "copy_csd_to_current_loop"
     },
     {
       "addr": 37416,
@@ -37664,11 +38162,12 @@
         208,
         146
       ],
+      "comment_inline": "Note whether a Tube is present",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c92d0",
+      "operand": "read_tube_presence",
       "target": 37584,
-      "target_label": "sub_c92d0"
+      "target_label": "read_tube_presence"
     },
     {
       "addr": 37419,
@@ -37677,6 +38176,7 @@
         47,
         194
       ],
+      "comment_inline": "Drive saved?",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_saved_drive",
@@ -37699,11 +38199,12 @@
         208,
         14
       ],
+      "comment_inline": "Yes",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9240",
+      "operand": "start_player_if_booting",
       "target": 37440,
-      "target_label": "c9240"
+      "target_label": "start_player_if_booting"
     },
     {
       "addr": 37426,
@@ -37712,6 +38213,7 @@
         46,
         194
       ],
+      "comment_inline": "No: CSD is sector 2, the root",
       "type": "code",
       "mnemonic": "stz",
       "operand": "wksp_alt_sector_hi",
@@ -37773,8 +38275,9 @@
         40
       ],
       "labels": [
-        "c9240"
+        "start_player_if_booting"
       ],
+      "comment_inline": "Restore C",
       "xref_summaries": [
         "&9240 referenced 1 time by &9230"
       ],
@@ -37793,11 +38296,12 @@
         176,
         5
       ],
+      "comment_inline": "Selection: skip",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c9248",
+      "operand": "check_skip_dir_read",
       "target": 37448,
-      "target_label": "c9248"
+      "target_label": "check_skip_dir_read"
     },
     {
       "addr": 37443,
@@ -37805,6 +38309,7 @@
         169,
         27
       ],
+      "comment_inline": "SCSI command &1B: Start Unit",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&1b"
@@ -37816,6 +38321,7 @@
         147,
         171
       ],
+      "comment_inline": "Start the player",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "sub_cab93",
@@ -37828,8 +38334,9 @@
         104
       ],
       "labels": [
-        "c9248"
+        "check_skip_dir_read"
       ],
+      "comment_inline": "Key code (0, &10 or &56)",
       "xref_summaries": [
         "&9248 referenced 1 time by &9241"
       ],
@@ -37848,6 +38355,7 @@
         201,
         86
       ],
+      "comment_inline": "&56: L held, or NoDir at a hard break?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&56"
@@ -37858,11 +38366,12 @@
         208,
         3
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "c9250",
+      "operand": "find_default_library",
       "target": 37456,
-      "target_label": "c9250"
+      "target_label": "find_default_library"
     },
     {
       "addr": 37453,
@@ -37871,6 +38380,7 @@
         89,
         132
       ],
+      "comment_inline": "Yes: forget the FSM and directory",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "invalidate_fsm_and_dir",
@@ -37885,9 +38395,9 @@
         136
       ],
       "labels": [
-        "c9250"
+        "find_default_library"
       ],
-      "comment_inline": "Save workspace state",
+      "comment_inline": "Restore the drive and save the workspace",
       "xref_summaries": [
         "&9250 referenced 1 time by &924b"
       ],
@@ -37910,7 +38420,7 @@
         23,
         195
       ],
-      "comment_inline": "Check current drive is valid",
+      "comment_inline": "Current drive",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "wksp_current_drive",
@@ -37922,7 +38432,7 @@
       "bytes": [
         232
       ],
-      "comment_inline": "Drive = &FF (uninitialised)?",
+      "comment_inline": "&FF: unset?",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -37932,12 +38442,12 @@
         240,
         81
       ],
-      "comment_inline": "Yes, skip to Tube detection",
+      "comment_inline": "Yes: skip the library search",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c92aa",
+      "operand": "run_boot_option",
       "target": 37546,
-      "target_label": "c92aa"
+      "target_label": "run_boot_option"
     },
     {
       "addr": 37465,
@@ -37946,7 +38456,7 @@
         195,
         161
       ],
-      "comment_inline": "Ensure files are closed",
+      "comment_inline": "Check for a changed disc",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "check_disc_changed",
@@ -37960,7 +38470,7 @@
         24,
         195
       ],
-      "comment_inline": "Check if library is at default",
+      "comment_inline": "Library sector low",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_lib_sector",
@@ -37973,7 +38483,7 @@
         201,
         2
       ],
-      "comment_inline": "Sector = 2 (root)?",
+      "comment_inline": "Still 2 (the root)?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#2"
@@ -37984,12 +38494,12 @@
         208,
         68
       ],
-      "comment_inline": "No, library is already set",
+      "comment_inline": "No: library already set",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "init_channel_complete",
+      "operand": "library_set",
       "target": 37543,
-      "target_label": "init_channel_complete"
+      "target_label": "library_set"
     },
     {
       "addr": 37475,
@@ -37998,7 +38508,7 @@
         25,
         195
       ],
-      "comment_inline": "Check other sector bytes",
+      "comment_inline": "Library sector mid and high",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_lib_sector_lo",
@@ -38012,7 +38522,7 @@
         26,
         195
       ],
-      "comment_inline": "OR with mid byte",
+      "comment_inline": "and drive",
       "type": "code",
       "mnemonic": "ora",
       "operand": "wksp_lib_sector_mid",
@@ -38039,12 +38549,12 @@
         208,
         57
       ],
-      "comment_inline": "Non-zero: lib sector is set",
+      "comment_inline": "Not the root on drive 0",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "init_channel_complete",
+      "operand": "library_set",
       "target": 37543,
-      "target_label": "init_channel_complete"
+      "target_label": "library_set"
     },
     {
       "addr": 37486,
@@ -38052,10 +38562,20 @@
         169,
         223
       ],
-      "comment_inline": "Set up path ':0.LIB*'",
+      "comment_inline": "Point (zp_text_ptr) at \":0.LIB*\"",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&df"
+      "operand": "#<(str_default_lib_path)",
+      "expr": {
+        "text": "<(str_default_lib_path)",
+        "tree": {
+          "op": "lowbyte",
+          "operand": {
+            "ref": 37599,
+            "name": "str_default_lib_path"
+          }
+        }
+      }
     },
     {
       "addr": 37488,
@@ -38076,10 +38596,20 @@
         169,
         146
       ],
-      "comment_inline": "Path in this ROM page",
+      "comment_inline": "Page &92",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "#&92"
+      "operand": "#>(str_default_lib_path)",
+      "expr": {
+        "text": ">(str_default_lib_path)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 37599,
+            "name": "str_default_lib_path"
+          }
+        }
+      }
     },
     {
       "addr": 37492,
@@ -38101,7 +38631,7 @@
         95,
         139
       ],
-      "comment_inline": "Search for LIB directory",
+      "comment_inline": "Search for it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "find_first_matching_entry",
@@ -38114,12 +38644,12 @@
         208,
         44
       ],
-      "comment_inline": "Not found: leave lib as default",
+      "comment_inline": "Not found: keep $",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "init_channel_complete",
+      "operand": "library_set",
       "target": 37543,
-      "target_label": "init_channel_complete"
+      "target_label": "library_set"
     },
     {
       "addr": 37499,
@@ -38128,9 +38658,9 @@
         3
       ],
       "labels": [
-        "copy_drive_info_loop"
+        "find_lib_dir_loop"
       ],
-      "comment_inline": "Y=3: check access byte",
+      "comment_inline": "Y=3: name byte 3 holds the D bit",
       "xref_summaries": [
         "&927b referenced 1 time by &9286"
       ],
@@ -38150,7 +38680,7 @@
         177,
         182
       ],
-      "comment_inline": "Get access byte",
+      "comment_inline": "Get it",
       "type": "code",
       "mnemonic": "lda",
       "operand": "(zp_entry_ptr_lo),y",
@@ -38163,12 +38693,12 @@
         48,
         7
       ],
-      "comment_inline": "Bit 7: is it a directory?",
+      "comment_inline": "A directory: use it",
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "set_workspace_drive",
+      "operand": "set_library_from_entry",
       "target": 37512,
-      "target_label": "set_workspace_drive"
+      "target_label": "set_library_from_entry"
     },
     {
       "addr": 37505,
@@ -38177,7 +38707,7 @@
         175,
         135
       ],
-      "comment_inline": "Not a dir: try next match",
+      "comment_inline": "A file: next match",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "advance_dir_entry_ptr",
@@ -38190,12 +38720,12 @@
         208,
         33
       ],
-      "comment_inline": "No more matches: leave default",
+      "comment_inline": "No more: keep $",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "init_channel_complete",
+      "operand": "library_set",
       "target": 37543,
-      "target_label": "init_channel_complete"
+      "target_label": "library_set"
     },
     {
       "addr": 37510,
@@ -38203,11 +38733,12 @@
         240,
         243
       ],
+      "comment_inline": "Try it",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "copy_drive_info_loop",
+      "operand": "find_lib_dir_loop",
       "target": 37499,
-      "target_label": "copy_drive_info_loop"
+      "target_label": "find_lib_dir_loop"
     },
     {
       "addr": 37512,
@@ -38216,9 +38747,9 @@
         2
       ],
       "labels": [
-        "set_workspace_drive"
+        "set_library_from_entry"
       ],
-      "comment_inline": "X=2: copy 3 sector address bytes",
+      "comment_inline": "X=2: three sector bytes",
       "xref_summaries": [
         "&9288 referenced 1 time by &927f"
       ],
@@ -38238,7 +38769,7 @@
         160,
         24
       ],
-      "comment_inline": "Y=&18: start sector in entry",
+      "comment_inline": "Y=&18: top byte of the start sector",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&18"
@@ -38250,9 +38781,9 @@
         182
       ],
       "labels": [
-        "init_channel_flags_loop"
+        "set_lib_sector_loop"
       ],
-      "comment_inline": "Get sector byte",
+      "comment_inline": "Get a sector byte",
       "xref_summaries": [
         "&928c referenced 1 time by &9293"
       ],
@@ -38275,7 +38806,7 @@
         24,
         195
       ],
-      "comment_inline": "Store as library sector",
+      "comment_inline": "Store as the library sector",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_lib_sector,x",
@@ -38287,7 +38818,7 @@
       "bytes": [
         136
       ],
-      "comment_inline": "Next entry byte (decreasing Y)",
+      "comment_inline": "Next entry byte down",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -38296,7 +38827,7 @@
       "bytes": [
         202
       ],
-      "comment_inline": "Next workspace byte (decreasing X)",
+      "comment_inline": "Next workspace byte down",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -38306,12 +38837,12 @@
         16,
         247
       ],
-      "comment_inline": "Loop for 3 bytes",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "init_channel_flags_loop",
+      "operand": "set_lib_sector_loop",
       "target": 37516,
-      "target_label": "init_channel_flags_loop"
+      "target_label": "set_lib_sector_loop"
     },
     {
       "addr": 37525,
@@ -38320,7 +38851,7 @@
         23,
         195
       ],
-      "comment_inline": "Get current drive number",
+      "comment_inline": "Current drive",
       "type": "code",
       "mnemonic": "lda",
       "operand": "wksp_current_drive",
@@ -38334,7 +38865,7 @@
         27,
         195
       ],
-      "comment_inline": "Store as library drive",
+      "comment_inline": "is the library's drive",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_lib_sector_hi",
@@ -38347,7 +38878,7 @@
         160,
         9
       ],
-      "comment_inline": "Y=9: copy 10-byte directory name",
+      "comment_inline": "Y=9: ten name bytes",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#9"
@@ -38359,9 +38890,9 @@
         182
       ],
       "labels": [
-        "init_per_channel_loop"
+        "set_lib_name_loop"
       ],
-      "comment_inline": "Get name byte from entry",
+      "comment_inline": "Get a name byte",
       "xref_summaries": [
         "&929d referenced 1 time by &92a5"
       ],
@@ -38383,7 +38914,7 @@
         41,
         127
       ],
-      "comment_inline": "Strip bit 7 (access flag)",
+      "comment_inline": "Clear the attribute bit",
       "type": "code",
       "mnemonic": "and",
       "operand": "#&7f"
@@ -38395,7 +38926,7 @@
         10,
         195
       ],
-      "comment_inline": "Store as library name",
+      "comment_inline": "Store as the library name",
       "type": "code",
       "mnemonic": "sta",
       "operand": "wksp_lib_name,y",
@@ -38407,7 +38938,7 @@
       "bytes": [
         136
       ],
-      "comment_inline": "Next byte",
+      "comment_inline": "Next",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -38417,12 +38948,12 @@
         16,
         246
       ],
-      "comment_inline": "Loop for 10 bytes",
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "init_per_channel_loop",
+      "operand": "set_lib_name_loop",
       "target": 37533,
-      "target_label": "init_per_channel_loop"
+      "target_label": "set_lib_name_loop"
     },
     {
       "addr": 37543,
@@ -38432,9 +38963,9 @@
         136
       ],
       "labels": [
-        "init_channel_complete"
+        "library_set"
       ],
-      "comment_inline": "Save workspace state",
+      "comment_inline": "Restore the drive and save the workspace",
       "xref_summaries": [
         "&92a7 referenced 4 times by &9261, &926c, &9279, &9284"
       ],
@@ -38470,8 +39001,9 @@
         146
       ],
       "labels": [
-        "c92aa"
+        "run_boot_option"
       ],
+      "comment_inline": "Note whether a Tube is present",
       "xref_summaries": [
         "&92aa referenced 1 time by &9257"
       ],
@@ -38483,16 +39015,16 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c92d0",
+      "operand": "read_tube_presence",
       "target": 37584,
-      "target_label": "sub_c92d0"
+      "target_label": "read_tube_presence"
     },
     {
       "addr": 37549,
       "bytes": [
         104
       ],
-      "comment_inline": "Retrieve key/boot code from stack",
+      "comment_inline": "Boot flag (0: boot)",
       "type": "code",
       "mnemonic": "pla"
     },
@@ -38501,7 +39033,7 @@
       "bytes": [
         72
       ],
-      "comment_inline": "Push back for later",
+      "comment_inline": "Keep it on the stack",
       "type": "code",
       "mnemonic": "pha"
     },
@@ -38511,12 +39043,12 @@
         208,
         25
       ],
-      "comment_inline": "Non-zero: skip auto-boot",
+      "comment_inline": "Not booting",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "set_default_dir_for_boot",
+      "operand": "select_fs_done",
       "target": 37578,
-      "target_label": "set_default_dir_for_boot"
+      "target_label": "select_fs_done"
     },
     {
       "addr": 37553,
@@ -38525,7 +39057,7 @@
         23,
         195
       ],
-      "comment_inline": "Check drive is valid",
+      "comment_inline": "Current drive",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "wksp_current_drive",
@@ -38537,7 +39069,7 @@
       "bytes": [
         232
       ],
-      "comment_inline": "Drive = &FF?",
+      "comment_inline": "&FF: unset?",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -38547,12 +39079,12 @@
         208,
         6
       ],
-      "comment_inline": "No, check boot option",
+      "comment_inline": "No: use the boot option",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "clear_fsm_flag_after_load",
+      "operand": "run_boot_command",
       "target": 37565,
-      "target_label": "clear_fsm_flag_after_load"
+      "target_label": "run_boot_command"
     },
     {
       "addr": 37559,
@@ -38561,7 +39093,7 @@
         111,
         194
       ],
-      "comment_inline": "X=0: store as drive for mount",
+      "comment_inline": "X=0: drive 0",
       "type": "code",
       "mnemonic": "stx",
       "operand": "wksp_drive_number",
@@ -38575,12 +39107,12 @@
         103,
         152
       ],
-      "comment_inline": "Mount drive 0",
+      "comment_inline": "Mount it",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9867",
+      "operand": "mount_drive",
       "target": 39015,
-      "target_label": "sub_c9867"
+      "target_label": "mount_drive"
     },
     {
       "addr": 37565,
@@ -38590,9 +39122,9 @@
         193
       ],
       "labels": [
-        "clear_fsm_flag_after_load"
+        "run_boot_command"
       ],
-      "comment_inline": "Get boot option from FSM",
+      "comment_inline": "Boot option from the FSM",
       "xref_summaries": [
         "&92bd referenced 1 time by &92b5"
       ],
@@ -38614,12 +39146,12 @@
         240,
         8
       ],
-      "comment_inline": "Option 0: no auto-boot",
+      "comment_inline": "0: no boot",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "set_default_dir_for_boot",
+      "operand": "select_fs_done",
       "target": 37578,
-      "target_label": "set_default_dir_for_boot"
+      "target_label": "select_fs_done"
     },
     {
       "addr": 37570,
@@ -38628,12 +39160,25 @@
         105,
         143
       ],
-      "comment_inline": "Get boot command addr from table",
+      "comment_inline": "Low byte of the boot command",
       "type": "code",
       "mnemonic": "ldx",
-      "operand": "return_24,y",
-      "target": 36713,
-      "target_label": "return_24"
+      "operand": "tbl_boot_command_lo - 1,y",
+      "expr": {
+        "text": "tbl_boot_command_lo - 1",
+        "tree": {
+          "op": "sub",
+          "left": {
+            "ref": 36714,
+            "name": "tbl_boot_command_lo"
+          },
+          "right": {
+            "int": 1,
+            "radix": "auto"
+          }
+        }
+      },
+      "target": 36713
     },
     {
       "addr": 37573,
@@ -38641,10 +39186,20 @@
         160,
         143
       ],
-      "comment_inline": "Y=&9A: command string page",
+      "comment_inline": "Y=&8F: command page",
       "type": "code",
       "mnemonic": "ldy",
-      "operand": "#&8f"
+      "operand": "#>(str_boot_load)",
+      "expr": {
+        "text": ">(str_boot_load)",
+        "tree": {
+          "op": "highbyte",
+          "operand": {
+            "ref": 36717,
+            "name": "str_boot_load"
+          }
+        }
+      }
     },
     {
       "addr": 37575,
@@ -38653,7 +39208,7 @@
         247,
         255
       ],
-      "comment_inline": "Execute boot command via OSCLI",
+      "comment_inline": "Run it",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "oscli",
@@ -38667,9 +39222,9 @@
         244
       ],
       "labels": [
-        "set_default_dir_for_boot"
+        "select_fs_done"
       ],
-      "comment_inline": "Restore ROM number",
+      "comment_inline": "X=ROM number",
       "xref_summaries": [
         "&92ca referenced 2 times by &92af, &92c0"
       ],
@@ -38694,6 +39249,7 @@
       "bytes": [
         122
       ],
+      "comment_inline": "Restore Y",
       "type": "code",
       "mnemonic": "ply"
     },
@@ -38703,6 +39259,7 @@
         169,
         0
       ],
+      "comment_inline": "A=0: call claimed",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -38712,6 +39269,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -38722,8 +39280,9 @@
         234
       ],
       "labels": [
-        "sub_c92d0"
+        "read_tube_presence"
       ],
+      "comment_inline": "OSBYTE &EA: Tube presence",
       "xref_summaries": [
         "&92d0 referenced 2 times by &9228, &92aa"
       ],
@@ -38748,6 +39307,7 @@
         131,
         132
       ],
+      "comment_inline": "X=&FF if present",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "osbyte_y_ff_x_00",
@@ -38760,6 +39320,7 @@
         169,
         128
       ],
+      "comment_inline": "Bit 7: Tube present",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&80"
@@ -38770,6 +39331,7 @@
         20,
         205
       ],
+      "comment_inline": "Clear it",
       "type": "code",
       "mnemonic": "trb",
       "operand": "zp_vfs_flags",
@@ -38781,6 +39343,7 @@
       "bytes": [
         232
       ],
+      "comment_inline": "Present?",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -38790,11 +39353,12 @@
         208,
         2
       ],
+      "comment_inline": "No: leave clear",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_25",
+      "operand": "return_24",
       "target": 37598,
-      "target_label": "return_25"
+      "target_label": "return_24"
     },
     {
       "addr": 37596,
@@ -38802,6 +39366,7 @@
         4,
         205
       ],
+      "comment_inline": "Yes: set it",
       "type": "code",
       "mnemonic": "tsb",
       "operand": "zp_vfs_flags",
@@ -38814,7 +39379,7 @@
         96
       ],
       "labels": [
-        "return_25"
+        "return_24"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -38838,21 +39403,15 @@
         76,
         73,
         66,
-        42
+        42,
+        13
+      ],
+      "labels": [
+        "str_default_lib_path"
       ],
       "comment_inline": "\":0.LIB*\" + CR: default library path",
       "type": "string",
-      "string": ":0.LIB*"
-    },
-    {
-      "addr": 37606,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
+      "string": ":0.LIB*."
     },
     {
       "addr": 37607,
@@ -38861,8 +39420,9 @@
         255
       ],
       "labels": [
-        "l92e7"
+        "tbl_fs_vectors"
       ],
+      "comment_inline": "FILEV: &FF1B",
       "xref_summaries": [
         "&92e7 used as index base 1 time by &91c7"
       ],
@@ -38973,7 +39533,7 @@
         255
       ],
       "labels": [
-        "l92f5"
+        "tbl_fs_ext_vectors"
       ],
       "xref_summaries": [
         "&92f5 used as index base 1 time by &91dd"
@@ -39015,6 +39575,10 @@
         192,
         207
       ],
+      "labels": [
+        "service_21"
+      ],
+      "comment_inline": "Static workspace up to &CEFF?",
       "type": "code",
       "mnemonic": "cpy",
       "operand": "#&cf"
@@ -39025,11 +39589,12 @@
         176,
         2
       ],
+      "comment_inline": "Already: leave Y",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "return_26",
+      "operand": "return_25",
       "target": 37648,
-      "target_label": "return_26"
+      "target_label": "return_25"
     },
     {
       "addr": 37646,
@@ -39037,6 +39602,7 @@
         160,
         207
       ],
+      "comment_inline": "Claim up to &CEFF",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&cf"
@@ -39047,8 +39613,9 @@
         96
       ],
       "labels": [
-        "return_26"
+        "return_25"
       ],
+      "comment_inline": "Pass the call on",
       "xref_summaries": [
         "&9310 referenced 1 time by &930c"
       ],
@@ -39066,6 +39633,10 @@
       "bytes": [
         152
       ],
+      "labels": [
+        "service_22"
+      ],
+      "comment_inline": "Offered page",
       "type": "code",
       "mnemonic": "tya"
     },
@@ -39075,6 +39646,7 @@
         201,
         217
       ],
+      "comment_inline": "Room for four pages below &DD00?",
       "type": "code",
       "mnemonic": "cmp",
       "operand": "#&d9"
@@ -39085,11 +39657,12 @@
         176,
         10
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "c9320",
+      "operand": "service_22_no_room",
       "target": 37664,
-      "target_label": "c9320"
+      "target_label": "service_22_no_room"
     },
     {
       "addr": 37654,
@@ -39098,6 +39671,7 @@
         240,
         13
       ],
+      "comment_inline": "Take it as private workspace",
       "type": "code",
       "mnemonic": "sta",
       "operand": "rom_wksp_table,x",
@@ -39118,6 +39692,7 @@
         105,
         4
       ],
+      "comment_inline": "Four pages claimed",
       "type": "code",
       "mnemonic": "adc",
       "operand": "#4"
@@ -39128,8 +39703,9 @@
         168
       ],
       "labels": [
-        "c931c"
+        "service_22_return"
       ],
+      "comment_inline": "Y=next free page",
       "xref_summaries": [
         "&931c referenced 1 time by &9323"
       ],
@@ -39148,6 +39724,7 @@
         169,
         34
       ],
+      "comment_inline": "A=&22: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&22"
@@ -39157,6 +39734,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -39168,8 +39746,9 @@
         13
       ],
       "labels": [
-        "c9320"
+        "service_22_no_room"
       ],
+      "comment_inline": "No private workspace",
       "xref_summaries": [
         "&9320 referenced 1 time by &9314"
       ],
@@ -39191,17 +39770,22 @@
         128,
         247
       ],
+      "comment_inline": "Pass the call on",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c931c",
+      "operand": "service_22_return",
       "target": 37660,
-      "target_label": "c931c"
+      "target_label": "service_22_return"
     },
     {
       "addr": 37669,
       "bytes": [
         136
       ],
+      "labels": [
+        "service_24"
+      ],
+      "comment_inline": "Four pages",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -39210,6 +39794,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "of hidden",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -39218,6 +39803,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "RAM",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -39226,6 +39812,7 @@
       "bytes": [
         136
       ],
+      "comment_inline": "wanted",
       "type": "code",
       "mnemonic": "dey"
     },
@@ -39234,6 +39821,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Pass the call on",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -39243,6 +39831,10 @@
         162,
         21
       ],
+      "labels": [
+        "service_25"
+      ],
+      "comment_inline": "X=&15: 22 bytes, from &934F down",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#&15"
@@ -39255,8 +39847,9 @@
         147
       ],
       "labels": [
-        "loop_c932c"
+        "copy_fs_info_loop"
       ],
+      "comment_inline": "Get a byte (copied backwards)",
       "xref_summaries": [
         "&932c referenced 1 time by &9333"
       ],
@@ -39268,9 +39861,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "l933a,x",
+      "operand": "fs_info_entry,x",
       "target": 37690,
-      "target_label": "l933a"
+      "target_label": "fs_info_entry"
     },
     {
       "addr": 37679,
@@ -39278,6 +39871,7 @@
         145,
         242
       ],
+      "comment_inline": "Add it to the list",
       "type": "code",
       "mnemonic": "sta",
       "operand": "(os_text_ptr),y",
@@ -39289,6 +39883,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next list byte",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -39297,6 +39892,7 @@
       "bytes": [
         202
       ],
+      "comment_inline": "Next table byte down",
       "type": "code",
       "mnemonic": "dex"
     },
@@ -39306,11 +39902,12 @@
         16,
         247
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_c932c",
+      "operand": "copy_fs_info_loop",
       "target": 37676,
-      "target_label": "loop_c932c"
+      "target_label": "copy_fs_info_loop"
     },
     {
       "addr": 37685,
@@ -39318,6 +39915,7 @@
         169,
         37
       ],
+      "comment_inline": "A=&25: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&25"
@@ -39329,8 +39927,9 @@
         244
       ],
       "labels": [
-        "c9337"
+        "return_with_rom_number"
       ],
+      "comment_inline": "X=ROM number",
       "xref_summaries": [
         "&9337 referenced 2 times by &9361, &9422"
       ],
@@ -39355,6 +39954,7 @@
       "bytes": [
         96
       ],
+      "comment_inline": "Return",
       "type": "code",
       "mnemonic": "rts"
     },
@@ -39364,8 +39964,9 @@
         10
       ],
       "labels": [
-        "l933a"
+        "fs_info_entry"
       ],
+      "comment_inline": "Filing system number 10",
       "xref_summaries": [
         "&933a used as index base 1 time by &932c"
       ],
@@ -39402,6 +40003,7 @@
           "l9342"
         ]
       },
+      "comment_inline": "Highest handle, lowest handle, \"vfs     \"",
       "xref_summaries": [
         "&9342 used as index base 2 times by &9441, &9581"
       ],
@@ -39413,6 +40015,10 @@
       "bytes": [
         90
       ],
+      "labels": [
+        "service_26"
+      ],
+      "comment_inline": "Save Y",
       "type": "code",
       "mnemonic": "phy"
     },
@@ -39423,6 +40029,7 @@
         104,
         155
       ],
+      "comment_inline": "Point (zp_wksp_ptr) at the private workspace",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "get_wksp_addr_ba",
@@ -39435,6 +40042,7 @@
         160,
         172
       ],
+      "comment_inline": "Y=&AC: channel flags",
       "type": "code",
       "mnemonic": "ldy",
       "operand": "#&ac"
@@ -39445,6 +40053,7 @@
         162,
         9
       ],
+      "comment_inline": "X=9: ten channels",
       "type": "code",
       "mnemonic": "ldx",
       "operand": "#9"
@@ -39455,6 +40064,7 @@
         169,
         0
       ],
+      "comment_inline": "A=0",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#0"
@@ -39466,8 +40076,9 @@
         186
       ],
       "labels": [
-        "loop_c934f"
+        "check_open_files_loop"
       ],
+      "comment_inline": "Merge the channel's flag",
       "xref_summaries": [
         "&934f referenced 1 time by &9353"
       ],
@@ -39488,6 +40099,7 @@
       "bytes": [
         200
       ],
+      "comment_inline": "Next channel",
       "type": "code",
       "mnemonic": "iny"
     },
@@ -39505,17 +40117,19 @@
         16,
         250
       ],
+      "comment_inline": "Loop",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "loop_c934f",
+      "operand": "check_open_files_loop",
       "target": 37711,
-      "target_label": "loop_c934f"
+      "target_label": "check_open_files_loop"
     },
     {
       "addr": 37717,
       "bytes": [
         170
       ],
+      "comment_inline": "Any open?",
       "type": "code",
       "mnemonic": "tax"
     },
@@ -39525,11 +40139,12 @@
         240,
         6
       ],
+      "comment_inline": "No",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "c935e",
+      "operand": "service_26_return",
       "target": 37726,
-      "target_label": "c935e"
+      "target_label": "service_26_return"
     },
     {
       "addr": 37720,
@@ -39538,11 +40153,12 @@
         84,
         145
       ],
+      "comment_inline": "Select VFS",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9154",
+      "operand": "select_vfs",
       "target": 37204,
-      "target_label": "sub_c9154"
+      "target_label": "select_vfs"
     },
     {
       "addr": 37723,
@@ -39551,6 +40167,7 @@
         57,
         160
       ],
+      "comment_inline": "Close all VFS files",
       "type": "code",
       "mnemonic": "jsr",
       "operand": "star_close",
@@ -39563,8 +40180,9 @@
         122
       ],
       "labels": [
-        "c935e"
+        "service_26_return"
       ],
+      "comment_inline": "Restore Y",
       "xref_summaries": [
         "&935e referenced 1 time by &9356"
       ],
@@ -39583,6 +40201,7 @@
         169,
         38
       ],
+      "comment_inline": "A=&26: pass the call on",
       "type": "code",
       "mnemonic": "lda",
       "operand": "#&26"
@@ -39593,17 +40212,22 @@
         128,
         212
       ],
+      "comment_inline": "Return with X=ROM number",
       "type": "code",
       "mnemonic": "bra",
-      "operand": "c9337",
+      "operand": "return_with_rom_number",
       "target": 37687,
-      "target_label": "c9337"
+      "target_label": "return_with_rom_number"
     },
     {
       "addr": 37731,
       "bytes": [
         8
       ],
+      "labels": [
+        "service_27"
+      ],
+      "comment_inline": "Save the interrupt state",
       "type": "code",
       "mnemonic": "php"
     },
@@ -39612,6 +40236,7 @@
       "bytes": [
         120
       ],
+      "comment_inline": "Disable interrupts",
       "type": "code",
       "mnemonic": "sei"
     },
@@ -40601,9 +41226,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c9337",
+      "operand": "return_with_rom_number",
       "target": 37687,
-      "target_label": "c9337"
+      "target_label": "return_with_rom_number"
     },
     {
       "addr": 37925,
@@ -40984,9 +41609,9 @@
       ],
       "type": "code",
       "mnemonic": "jmp",
-      "operand": "c919f",
+      "operand": "select_fs_common",
       "target": 37279,
-      "target_label": "c919f"
+      "target_label": "select_fs_common"
     },
     {
       "addr": 37978,
@@ -41180,9 +41805,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9154",
+      "operand": "select_vfs",
       "target": 37204,
-      "target_label": "sub_c9154"
+      "target_label": "select_vfs"
     },
     {
       "addr": 38009,
@@ -42519,7 +43144,7 @@
         96
       ],
       "labels": [
-        "return_27"
+        "return_26"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -42592,9 +43217,9 @@
       "comment_inline": "Yes, return (more text follows)",
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "return_27",
+      "operand": "return_26",
       "target": 38238,
-      "target_label": "return_27"
+      "target_label": "return_26"
     },
     {
       "addr": 38246,
@@ -46866,7 +47491,7 @@
         96
       ],
       "labels": [
-        "return_28"
+        "return_27"
       ],
       "xref_summaries": [
         "&977d referenced 1 time by &9798"
@@ -46967,9 +47592,9 @@
       "comment_inline": "Yes, done",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_28",
+      "operand": "return_27",
       "target": 38781,
-      "target_label": "return_28"
+      "target_label": "return_27"
     },
     {
       "addr": 38810,
@@ -47534,9 +48159,9 @@
       "comment_inline": "No argument: use default drive",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_29",
+      "operand": "return_28",
       "target": 38912,
-      "target_label": "return_29"
+      "target_label": "return_28"
     },
     {
       "addr": 38896,
@@ -47632,7 +48257,7 @@
         96
       ],
       "labels": [
-        "return_29"
+        "return_28"
       ],
       "xref_summaries": [
         "&9800 referenced 1 time by &97ee"
@@ -48168,7 +48793,7 @@
         194
       ],
       "labels": [
-        "sub_c9851"
+        "reset_buffer_state"
       ],
       "xref_summaries": [
         "&9851 referenced 2 times by &91f8, &986d"
@@ -48286,7 +48911,7 @@
         194
       ],
       "labels": [
-        "sub_c9867"
+        "mount_drive"
       ],
       "xref_summaries": [
         "&9867 referenced 1 time by &92ba"
@@ -48325,9 +48950,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9851",
+      "operand": "reset_buffer_state",
       "target": 38993,
-      "target_label": "sub_c9851"
+      "target_label": "reset_buffer_state"
     },
     {
       "addr": 39024,
@@ -48668,9 +49293,9 @@
       "comment_inline": "Different drive, leave library",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_30",
+      "operand": "return_29",
       "target": 39094,
-      "target_label": "return_30"
+      "target_label": "return_29"
     },
     {
       "addr": 39081,
@@ -48742,7 +49367,7 @@
         96
       ],
       "labels": [
-        "return_30"
+        "return_29"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -52701,9 +53326,9 @@
       "comment_inline": "No overflow, return",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_31",
+      "operand": "return_30",
       "target": 39701,
-      "target_label": "return_31"
+      "target_label": "return_30"
     },
     {
       "addr": 39699,
@@ -52724,7 +53349,7 @@
         96
       ],
       "labels": [
-        "return_31"
+        "return_30"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -52801,9 +53426,9 @@
       "comment_inline": "No, return",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_31",
+      "operand": "return_30",
       "target": 39701,
-      "target_label": "return_31"
+      "target_label": "return_30"
     },
     {
       "addr": 39712,
@@ -52857,9 +53482,9 @@
       "comment_inline": "Non-zero = drive is set, OK",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_32",
+      "operand": "return_31",
       "target": 39762,
-      "target_label": "return_32"
+      "target_label": "return_31"
     },
     {
       "addr": 39719,
@@ -53080,7 +53705,7 @@
         96
       ],
       "labels": [
-        "return_32"
+        "return_31"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -53445,7 +54070,7 @@
         96
       ],
       "labels": [
-        "return_33"
+        "return_32"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -53512,9 +54137,9 @@
       "comment_inline": "Match: workspace is valid",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_33",
+      "operand": "return_32",
       "target": 39818,
-      "target_label": "return_33"
+      "target_label": "return_32"
     },
     {
       "addr": 39826,
@@ -54468,9 +55093,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_34",
+      "operand": "return_33",
       "target": 39974,
-      "target_label": "return_34"
+      "target_label": "return_33"
     },
     {
       "addr": 39962,
@@ -54551,7 +55176,7 @@
         96
       ],
       "labels": [
-        "return_34"
+        "return_33"
       ],
       "comment_inline": "Return (FS number in A)",
       "xref_summaries": [
@@ -56729,9 +57354,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_35",
+      "operand": "return_34",
       "target": 40382,
-      "target_label": "return_35"
+      "target_label": "return_34"
     },
     {
       "addr": 40330,
@@ -56972,9 +57597,9 @@
       "comment_inline": "Empty slot: use it",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_35",
+      "operand": "return_34",
       "target": 40382,
-      "target_label": "return_35"
+      "target_label": "return_34"
     },
     {
       "addr": 40362,
@@ -56985,9 +57610,9 @@
       "comment_inline": "C=0: clean buffer, reuse it",
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_35",
+      "operand": "return_34",
       "target": 40382,
-      "target_label": "return_35"
+      "target_label": "return_34"
     },
     {
       "addr": 40364,
@@ -57092,7 +57717,7 @@
         96
       ],
       "labels": [
-        "return_35"
+        "return_34"
       ],
       "xref_summaries": [
         "&9dbe referenced 3 times by &9d88, &9da8, &9daa"
@@ -57787,9 +58412,9 @@
       "comment_inline": "Not dirty: done scanning",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_36",
+      "operand": "return_35",
       "target": 40545,
-      "target_label": "return_36"
+      "target_label": "return_35"
     },
     {
       "addr": 40492,
@@ -57978,9 +58603,9 @@
       "comment_inline": "Still in range: return",
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "return_37",
+      "operand": "return_36",
       "target": 40521,
-      "target_label": "return_37"
+      "target_label": "return_36"
     },
     {
       "addr": 40519,
@@ -57999,7 +58624,7 @@
         96
       ],
       "labels": [
-        "return_37"
+        "return_36"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -58190,7 +58815,7 @@
         96
       ],
       "labels": [
-        "return_36"
+        "return_35"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -58275,9 +58900,9 @@
       "comment_inline": "Different: not at EOF (C set)",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_38",
+      "operand": "return_37",
       "target": 40581,
-      "target_label": "return_38"
+      "target_label": "return_37"
     },
     {
       "addr": 40556,
@@ -58316,9 +58941,9 @@
       "comment_inline": "Different: not at EOF",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_38",
+      "operand": "return_37",
       "target": 40581,
-      "target_label": "return_38"
+      "target_label": "return_37"
     },
     {
       "addr": 40564,
@@ -58357,9 +58982,9 @@
       "comment_inline": "Different: not at EOF",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_38",
+      "operand": "return_37",
       "target": 40581,
-      "target_label": "return_38"
+      "target_label": "return_37"
     },
     {
       "addr": 40572,
@@ -58398,9 +59023,9 @@
       "comment_inline": "Different: not at EOF",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_38",
+      "operand": "return_37",
       "target": 40581,
-      "target_label": "return_38"
+      "target_label": "return_37"
     },
     {
       "addr": 40580,
@@ -58417,7 +59042,7 @@
         96
       ],
       "labels": [
-        "return_38"
+        "return_37"
       ],
       "comment_inline": "Return (EXT == PTR: C clear)",
       "xref_summaries": [
@@ -60167,7 +60792,7 @@
         96
       ],
       "labels": [
-        "return_39"
+        "return_38"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -60230,9 +60855,9 @@
       "comment_inline": "No wrap: done",
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_39",
+      "operand": "return_38",
       "target": 40872,
-      "target_label": "return_39"
+      "target_label": "return_38"
     },
     {
       "addr": 40880,
@@ -63685,9 +64310,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "return_40",
+      "operand": "return_39",
       "target": 41478,
-      "target_label": "return_40"
+      "target_label": "return_39"
     },
     {
       "addr": 41432,
@@ -63914,7 +64539,7 @@
         96
       ],
       "labels": [
-        "return_40"
+        "return_39"
       ],
       "comment_inline": "Return",
       "xref_summaries": [
@@ -63967,9 +64592,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "return_40",
+      "operand": "return_39",
       "target": 41478,
-      "target_label": "return_40"
+      "target_label": "return_39"
     },
     {
       "addr": 41482,
@@ -64036,9 +64661,9 @@
       "comment_inline": "Same: disc not changed",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_40",
+      "operand": "return_39",
       "target": 41478,
-      "target_label": "return_40"
+      "target_label": "return_39"
     },
     {
       "addr": 41496,
@@ -64270,9 +64895,9 @@
       "comment_inline": "Read clock for timing check",
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "return_40",
+      "operand": "return_39",
       "target": 41478,
-      "target_label": "return_40"
+      "target_label": "return_39"
     },
     {
       "addr": 41527,
@@ -65027,7 +65652,7 @@
         96
       ],
       "labels": [
-        "return_41"
+        "return_40"
       ],
       "comment_inline": "Return (function 0: do nothing)",
       "xref_summaries": [
@@ -65072,9 +65697,9 @@
       "comment_inline": "Function 0: do nothing",
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_41",
+      "operand": "return_40",
       "target": 41648,
-      "target_label": "return_41"
+      "target_label": "return_40"
     },
     {
       "addr": 41652,
@@ -72016,9 +72641,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_42",
+      "operand": "return_41",
       "target": 42827,
-      "target_label": "return_42"
+      "target_label": "return_41"
     },
     {
       "addr": 42748,
@@ -72548,7 +73173,7 @@
         96
       ],
       "labels": [
-        "return_42"
+        "return_41"
       ],
       "xref_summaries": [
         "&a74b referenced 1 time by &a6fa"
@@ -75283,9 +75908,9 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_c9076",
+      "operand": "read_config_byte",
       "target": 36982,
-      "target_label": "sub_c9076"
+      "target_label": "read_config_byte"
     },
     {
       "addr": 43876,
@@ -75553,9 +76178,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_43",
+      "operand": "return_42",
       "target": 43922,
-      "target_label": "return_43"
+      "target_label": "return_42"
     },
     {
       "addr": 43914,
@@ -75605,7 +76230,7 @@
         96
       ],
       "labels": [
-        "return_43"
+        "return_42"
       ],
       "xref_summaries": [
         "&ab92 referenced 2 times by &ab88, &ab96"
@@ -75660,9 +76285,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_43",
+      "operand": "return_42",
       "target": 43922,
-      "target_label": "return_43"
+      "target_label": "return_42"
     },
     {
       "addr": 43928,
@@ -75898,7 +76523,7 @@
         96
       ],
       "labels": [
-        "return_44"
+        "return_43"
       ],
       "xref_summaries": [
         "&abc3 referenced 1 time by &ac32"
@@ -76502,9 +77127,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_44",
+      "operand": "return_43",
       "target": 43971,
-      "target_label": "return_44"
+      "target_label": "return_43"
     },
     {
       "addr": 44084,
@@ -79986,9 +80611,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_45",
+      "operand": "return_44",
       "target": 44646,
-      "target_label": "return_45"
+      "target_label": "return_44"
     },
     {
       "addr": 44643,
@@ -80028,7 +80653,7 @@
         96
       ],
       "labels": [
-        "return_45"
+        "return_44"
       ],
       "xref_summaries": [
         "&ae66 referenced 1 time by &ae61"
@@ -81418,9 +82043,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_46",
+      "operand": "return_45",
       "target": 44877,
-      "target_label": "return_46"
+      "target_label": "return_45"
     },
     {
       "addr": 44866,
@@ -81477,7 +82102,7 @@
         96
       ],
       "labels": [
-        "return_46"
+        "return_45"
       ],
       "xref_summaries": [
         "&af4d referenced 2 times by &af40, &af87"
@@ -81741,9 +82366,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_46",
+      "operand": "return_45",
       "target": 44877,
-      "target_label": "return_46"
+      "target_label": "return_45"
     },
     {
       "addr": 44937,
@@ -82420,9 +83045,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_47",
+      "operand": "return_46",
       "target": 45089,
-      "target_label": "return_47"
+      "target_label": "return_46"
     },
     {
       "addr": 45067,
@@ -82445,9 +83070,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_47",
+      "operand": "return_46",
       "target": 45089,
-      "target_label": "return_47"
+      "target_label": "return_46"
     },
     {
       "addr": 45072,
@@ -82537,7 +83162,7 @@
         96
       ],
       "labels": [
-        "return_47"
+        "return_46"
       ],
       "xref_summaries": [
         "&b021 referenced 4 times by &b009, &b00e, &b025, &b063"
@@ -82600,9 +83225,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_47",
+      "operand": "return_46",
       "target": 45089,
-      "target_label": "return_47"
+      "target_label": "return_46"
     },
     {
       "addr": 45095,
@@ -82917,9 +83542,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_47",
+      "operand": "return_46",
       "target": 45089,
-      "target_label": "return_47"
+      "target_label": "return_46"
     },
     {
       "addr": 45157,
@@ -85867,7 +86492,7 @@
         96
       ],
       "labels": [
-        "return_48"
+        "return_47"
       ],
       "xref_summaries": [
         "&b23f referenced 1 time by &b24e"
@@ -85984,9 +86609,9 @@
       ],
       "type": "code",
       "mnemonic": "bmi",
-      "operand": "return_48",
+      "operand": "return_47",
       "target": 45631,
-      "target_label": "return_48"
+      "target_label": "return_47"
     },
     {
       "addr": 45648,
@@ -88314,9 +88939,9 @@
       ],
       "type": "code",
       "mnemonic": "bcc",
-      "operand": "return_49",
+      "operand": "return_48",
       "target": 46016,
-      "target_label": "return_49"
+      "target_label": "return_48"
     },
     {
       "addr": 46014,
@@ -88336,7 +88961,7 @@
         96
       ],
       "labels": [
-        "return_49"
+        "return_48"
       ],
       "xref_summaries": [
         "&b3c0 referenced 1 time by &b3bc"
@@ -92657,9 +93282,9 @@
       ],
       "type": "code",
       "mnemonic": "bpl",
-      "operand": "return_50",
+      "operand": "return_49",
       "target": 46717,
-      "target_label": "return_50"
+      "target_label": "return_49"
     },
     {
       "addr": 46688,
@@ -92779,9 +93404,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_50",
+      "operand": "return_49",
       "target": 46717,
-      "target_label": "return_50"
+      "target_label": "return_49"
     },
     {
       "addr": 46712,
@@ -92836,7 +93461,7 @@
         96
       ],
       "labels": [
-        "return_50"
+        "return_49"
       ],
       "xref_summaries": [
         "&b67d referenced 2 times by &b65e, &b676"
@@ -92964,9 +93589,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_51",
+      "operand": "return_50",
       "target": 46743,
-      "target_label": "return_51"
+      "target_label": "return_50"
     },
     {
       "addr": 46740,
@@ -92987,7 +93612,7 @@
         96
       ],
       "labels": [
-        "return_51"
+        "return_50"
       ],
       "xref_summaries": [
         "&b697 referenced 2 times by &b692, &b6a1"
@@ -93064,9 +93689,9 @@
       ],
       "type": "code",
       "mnemonic": "beq",
-      "operand": "return_51",
+      "operand": "return_50",
       "target": 46743,
-      "target_label": "return_51"
+      "target_label": "return_50"
     },
     {
       "addr": 46755,
@@ -95543,9 +96168,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_52",
+      "operand": "return_51",
       "target": 47177,
-      "target_label": "return_52"
+      "target_label": "return_51"
     },
     {
       "addr": 47137,
@@ -95815,7 +96440,7 @@
         96
       ],
       "labels": [
-        "return_52"
+        "return_51"
       ],
       "xref_summaries": [
         "&b849 referenced 2 times by &b81f, &b85e"
@@ -95999,9 +96624,9 @@
       ],
       "type": "code",
       "mnemonic": "bne",
-      "operand": "return_52",
+      "operand": "return_51",
       "target": 47177,
-      "target_label": "return_52"
+      "target_label": "return_51"
     },
     {
       "addr": 47200,
