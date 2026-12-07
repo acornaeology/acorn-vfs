@@ -14,6 +14,214 @@
   },
   "constants": [
     {
+      "name": "adfs_filing_system_number",
+      "value": 8
+    },
+    {
+      "name": "osbyte_issue_service_request",
+      "value": 143
+    },
+    {
+      "name": "osbyte_read_address_of_rom_pointer_table",
+      "value": 168
+    },
+    {
+      "name": "osbyte_read_vdu_driver_screen_bank",
+      "value": 186
+    },
+    {
+      "name": "osbyte_startup_options",
+      "value": 255
+    },
+    {
+      "name": "osword_disc_access",
+      "value": 114
+    },
+    {
+      "name": "service_auto_boot",
+      "value": 3
+    },
+    {
+      "name": "service_unrecognised_command",
+      "value": 4
+    },
+    {
+      "name": "service_unrecognised_osword",
+      "value": 8
+    },
+    {
+      "name": "service_unrecognised_help",
+      "value": 9
+    },
+    {
+      "name": "service_read_file_handle_range",
+      "value": 14
+    },
+    {
+      "name": "service_select_filing_system",
+      "value": 18
+    },
+    {
+      "name": "service_close_all_files",
+      "value": 33
+    },
+    {
+      "name": "service_filing_system_info",
+      "value": 37
+    },
+    {
+      "name": "service_close_file_handles",
+      "value": 38
+    },
+    {
+      "name": "service_reset_claimed_areas",
+      "value": 39
+    },
+    {
+      "name": "err_aborted",
+      "value": 146
+    },
+    {
+      "name": "err_wont",
+      "value": 147
+    },
+    {
+      "name": "err_bad_parms",
+      "value": 148
+    },
+    {
+      "name": "err_cant_delete_csd",
+      "value": 150
+    },
+    {
+      "name": "err_cant_delete_library",
+      "value": 151
+    },
+    {
+      "name": "err_compaction_required",
+      "value": 152
+    },
+    {
+      "name": "err_map_full",
+      "value": 153
+    },
+    {
+      "name": "err_broken_directory",
+      "value": 168
+    },
+    {
+      "name": "err_bad_fs_map",
+      "value": 169
+    },
+    {
+      "name": "err_bad_checksum",
+      "value": 170
+    },
+    {
+      "name": "err_bad_rename",
+      "value": 176
+    },
+    {
+      "name": "err_dir_full",
+      "value": 179
+    },
+    {
+      "name": "err_dir_not_empty",
+      "value": 180
+    },
+    {
+      "name": "err_outside_file",
+      "value": 183
+    },
+    {
+      "name": "err_access_violation",
+      "value": 189
+    },
+    {
+      "name": "err_too_many_open_files",
+      "value": 192
+    },
+    {
+      "name": "err_not_open_for_update",
+      "value": 193
+    },
+    {
+      "name": "err_already_open",
+      "value": 194
+    },
+    {
+      "name": "err_locked",
+      "value": 195
+    },
+    {
+      "name": "err_already_exists",
+      "value": 196
+    },
+    {
+      "name": "err_disc_full",
+      "value": 198
+    },
+    {
+      "name": "err_disc_error",
+      "value": 199
+    },
+    {
+      "name": "err_data_lost",
+      "value": 202
+    },
+    {
+      "name": "err_bad_opt",
+      "value": 203
+    },
+    {
+      "name": "err_bad_name",
+      "value": 204
+    },
+    {
+      "name": "err_not_found",
+      "value": 214
+    },
+    {
+      "name": "err_channel",
+      "value": 222
+    },
+    {
+      "name": "err_eof",
+      "value": 223
+    },
+    {
+      "name": "err_wild_cards",
+      "value": 253
+    },
+    {
+      "name": "err_bad_command",
+      "value": 254
+    },
+    {
+      "name": "vfs_filing_system_number",
+      "value": 10
+    },
+    {
+      "name": "err_irq_already_indirected",
+      "value": 149
+    },
+    {
+      "name": "err_turn_interlace_on",
+      "value": 173
+    },
+    {
+      "name": "err_disc_read_only",
+      "value": 201
+    },
+    {
+      "name": "err_bad_number",
+      "value": 220
+    },
+    {
+      "name": "err_bad_parameter",
+      "value": 255
+    },
+    {
       "name": "osbyte_acknowledge_escape",
       "value": 126
     },
@@ -32,10 +240,6 @@
     {
       "name": "osbyte_scan_keyboard_from_16",
       "value": 122
-    },
-    {
-      "name": "osbyte_issue_service_request",
-      "value": 143
     },
     {
       "name": "osbyte_increment_polling_semaphore",
@@ -1333,7 +1537,6 @@
     "l000d": 13,
     "l0020": 32,
     "l002e": 46,
-    "l0055": 85,
     "l0057": 87,
     "l006e": 110,
     "l0084": 132,
@@ -1347,13 +1550,6 @@
     "l008d": 141,
     "l008e": 142,
     "l008f": 143,
-    "zp_floppy_error": 160,
-    "zp_floppy_control": 161,
-    "zp_floppy_state": 162,
-    "zp_floppy_track": 163,
-    "zp_floppy_sector": 164,
-    "zp_floppy_track_num": 165,
-    "zp_floppy_scratch": 166,
     "l00a8": 168,
     "l00a9": 169,
     "l00aa": 170,
@@ -1392,7 +1588,6 @@
     "zp_temp_ptr_3": 203,
     "zp_scsi_status": 204,
     "zp_adfs_flags": 205,
-    "zp_retry_count": 206,
     "zp_channel_offset": 207,
     "zp_osbyte_last_a": 239,
     "zp_osword_pb_ptr": 240,
@@ -1401,6 +1596,7 @@
     "l00f3": 243,
     "romsel_copy": 244,
     "osrdsc_ptr": 246,
+    "l00fc": 252,
     "zp_escape_flag": 255,
     "brk_error_block": 256,
     "brk_error_block_1": 257,
@@ -1434,10 +1630,8 @@
     "ind1v": 560,
     "ind2v": 562,
     "ind3v": 564,
-    "last_break_type": 653,
     "l0291": 657,
     "tube_entry": 1030,
-    "ext_vec_fsc_lo": 1705,
     "l0900": 2304,
     "l0901": 2305,
     "l0902": 2306,
@@ -1500,19 +1694,14 @@
     "l2020": 8224,
     "l2420": 9248,
     "l4544": 17732,
-    "l4c2a": 19498,
     "l5053": 20563,
-    "l554f": 21839,
     "l6174": 24948,
     "l6861": 26721,
     "l694c": 26956,
     "l6c20": 27680,
     "fsm_sector_0": 49152,
-    "fsm_s0_reserved": 49402,
     "fsm_s0_pre_disc_size": 49403,
-    "fsm_s0_disc_size_lo": 49404,
     "fsm_s0_disc_size_mid": 49405,
-    "fsm_s0_disc_size_hi": 49406,
     "fsm_s0_checksum": 49407,
     "fsm_sector_1": 49408,
     "fsm_s1_disc_id_lo": 49659,
@@ -1520,15 +1709,15 @@
     "fsm_s1_boot_option": 49661,
     "fsm_s1_end_of_list_ptr": 49662,
     "fsm_s1_checksum": 49663,
-    "wksp": 49664,
     "wksp_buf_sec_lo": 49665,
     "wksp_buf_sec_mid": 49666,
     "wksp_buf_sec_hi": 49667,
     "wksp_buf_flag": 49668,
     "wksp_buf_flag_1": 49672,
     "wksp_buf_flag_2": 49676,
+    "wksp_entry_field_base": 49677,
+    "wksp_entry_len_base": 49678,
     "wksp_osword_block": 49680,
-    "wksp_entry_calc_base": 49681,
     "wksp_disc_op_block": 49684,
     "wksp_disc_op_result": 49685,
     "wksp_disc_op_mem_addr": 49686,
@@ -1545,7 +1734,6 @@
     "wksp_disc_op_xfer_len_1": 49697,
     "wksp_disc_op_xfer_len_2": 49698,
     "wksp_disc_op_xfer_len_3": 49699,
-    "wksp_entry_size_base": 49700,
     "wksp_tube_transfer_addr": 49702,
     "wksp_tube_transfer_addr_1": 49703,
     "wksp_tube_xfer_addr_2": 49704,
@@ -1561,54 +1749,20 @@
     "wksp_object_sector": 49716,
     "wksp_object_sector_mid": 49717,
     "wksp_object_sector_hi": 49718,
-    "wksp_object_size": 49719,
-    "wksp_object_size_mid": 49720,
-    "wksp_object_size_hi": 49721,
     "wksp_alloc_sector": 49722,
     "wksp_saved_count": 49723,
-    "wksp_saved_count_1": 49724,
     "wksp_alloc_size": 49725,
-    "wksp_alloc_size_mid": 49726,
     "wksp_alloc_size_hi": 49727,
     "wksp_osfile_block": 49728,
     "wksp_osfile_block_1": 49729,
     "wksp_osfile_load_addr": 49730,
     "wksp_osfile_load_addr_1": 49731,
-    "wksp_osfile_exec_addr": 49734,
-    "wksp_osfile_exec_addr_1": 49735,
-    "wksp_osfile_exec_addr_2": 49736,
-    "wksp_osfile_exec_addr_3": 49737,
-    "wksp_osfile_start_addr": 49738,
-    "wksp_osfile_start_addr_1": 49739,
-    "wksp_osfile_start_addr_2": 49740,
-    "wksp_osfile_start_addr_3": 49741,
-    "wksp_osfile_end_addr_1": 49743,
-    "wksp_osfile_end_addr_2": 49744,
-    "wksp_osfile_attr": 49746,
-    "wksp_osfile_attr_1": 49747,
-    "wksp_osfile_attr_2": 49748,
     "wksp_access_accum": 49757,
     "wksp_access_accum_1": 49758,
     "wksp_free_space_total": 49759,
-    "wksp_compact_start_page": 49760,
-    "wksp_compact_length": 49761,
     "wksp_object_name": 49762,
     "wksp_object_name_1": 49763,
-    "wksp_saved_dir_sector": 49772,
     "wksp_drive_number": 49775,
-    "wksp_new_parent_sector": 49776,
-    "wksp_dest_drive": 49779,
-    "wksp_dest_name": 49780,
-    "wksp_dest_filename_end": 49790,
-    "wksp_copy_name_ptr": 49791,
-    "wksp_copy_name_ptr_hi": 49792,
-    "wksp_copy_osfile_params": 49801,
-    "wksp_copy_osfile_exec": 49804,
-    "wksp_copy_dest_params": 49805,
-    "wksp_filename_save": 49809,
-    "wksp_filename_save_hi": 49810,
-    "wksp_entry_save": 49811,
-    "wksp_entry_save_hi": 49812,
     "wksp_osgbpb_end_ptr": 49813,
     "wksp_osgbpb_sector_lo": 49814,
     "wksp_osgbpb_sector_mid": 49815,
@@ -1617,22 +1771,13 @@
     "wksp_new_ptr_mid": 49819,
     "wksp_new_ptr_mid_hi": 49820,
     "wksp_new_ptr_hi": 49821,
-    "wksp_new_ptr_4": 49822,
-    "wksp_osgbpb_wksp_9f": 49823,
     "wksp_ch_buf_sector": 49824,
     "wksp_ch_buf_sector_1": 49825,
     "wksp_copy_read_sector": 49826,
     "wksp_copy_read_sector_1": 49827,
-    "wksp_copy_read_sector_2": 49828,
-    "wksp_copy_write_sector": 49829,
-    "wksp_copy_write_sector_1": 49830,
-    "wksp_copy_write_sector_2": 49831,
     "wksp_copy_src_sector": 49832,
-    "wksp_copy_src_sector_1": 49833,
     "wksp_copy_src_sector_2": 49834,
     "wksp_copy_dest_sector": 49835,
-    "wksp_copy_dest_sector_1": 49836,
-    "wksp_copy_dest_sector_2": 49837,
     "wksp_osgbpb_func": 49844,
     "wksp_osgbpb_mode": 49845,
     "wksp_osgbpb_start": 49846,
@@ -1641,19 +1786,9 @@
     "wksp_osgbpb_data_addr_1": 49849,
     "wksp_osgbpb_data_addr_2": 49850,
     "wksp_osgbpb_data_addr_3": 49851,
-    "wksp_osgbpb_wksp_bc": 49852,
-    "wksp_osgbpb_byte_count": 49853,
-    "wksp_osgbpb_name_offset": 49854,
-    "wksp_saved_drive_2": 49855,
     "wksp_search_flag": 49856,
     "wksp_workspace_checksum": 49857,
     "wksp_drive_change_mask": 49858,
-    "wksp_prev_clock": 49859,
-    "wksp_clock": 49864,
-    "wksp_clock_1": 49865,
-    "wksp_clock_2": 49866,
-    "wksp_clock_3": 49867,
-    "wksp_clock_4": 49868,
     "wksp_clock_5": 49869,
     "wksp_error_suppress": 49870,
     "wksp_bput_modified": 49871,
@@ -1661,22 +1796,12 @@
     "wksp_err_sector_mid": 49873,
     "wksp_err_sector_hi": 49874,
     "wksp_err_code": 49875,
-    "wksp_err_handle": 49876,
     "wksp_cur_channel": 49877,
     "wksp_cmd_tail": 49878,
     "wksp_cmd_tail_hi": 49879,
     "wksp_compaction_reported": 49880,
     "lc2d9": 49881,
-    "wksp_fdc_xfer_mode": 49888,
-    "wksp_nmi_owner": 49889,
-    "wksp_format_page": 49890,
-    "wksp_err_number": 49891,
-    "wksp_fdc_head_state": 49892,
-    "wksp_fdc_track_0": 49893,
-    "wksp_fdc_track_1": 49894,
-    "wksp_stack_save": 49895,
-    "wksp_fdc_cmd_step": 49896,
-    "lc2fe": 49918,
+    "wksp_alt_csd_sector": 49918,
     "wksp_csd_name": 49920,
     "wksp_lib_name": 49930,
     "wksp_csd_sector": 49939,
@@ -1689,7 +1814,6 @@
     "wksp_lib_sector_mid": 49946,
     "wksp_lib_sector_hi": 49947,
     "wksp_prev_dir_sector": 49948,
-    "wksp_prev_dir_sector_lo": 49949,
     "wksp_prev_dir_sector_mid": 49950,
     "wksp_prev_dir_sector_hi": 49951,
     "wksp_flags_save": 49952,
@@ -1727,15 +1851,6 @@
     "dir_title": 51417,
     "dir_master_sequence": 51450,
     "dir_identity_string": 51451,
-    "ra_buffer_1": 51456,
-    "ra_buffer_2": 51712,
-    "ra_buffer_3": 51968,
-    "ra_buffer_4": 52224,
-    "ra_buffer_5": 52480,
-    "dir2_name": 52684,
-    "dir2_parent_sector": 52694,
-    "dir2_title": 52697,
-    "dir2_master_sequence": 52730,
     "lce00": 52736,
     "lce01": 52737,
     "lce02": 52738,
@@ -1813,6 +1928,7 @@
     "cube_tube_data_out_from_host": 65264,
     "cube_tube_data_in_to_host": 65265,
     "cube_tube_status": 65277,
+    "lff4e": 65358,
     "lffb7": 65463,
     "lffb8": 65464,
     "osrdsc": 65465,
@@ -1835,87 +1951,9 @@
     "oswrch": 65518,
     "osword": 65521,
     "osbyte": 65524,
-    "oscli": 65527,
-    "nmi_patched_addr": 65535
+    "oscli": 65527
   },
   "memory_map": [
-    {
-      "addr": 160,
-      "name": "zp_floppy_error",
-      "length": 1,
-      "group": "floppy_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 floppy driver: result / error code from the last disc operation."
-    },
-    {
-      "addr": 161,
-      "name": "zp_floppy_control",
-      "length": 1,
-      "group": "floppy_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 floppy driver: control flags for the current operation (read vs write direction, etc.)."
-    },
-    {
-      "addr": 162,
-      "name": "zp_floppy_state",
-      "length": 1,
-      "group": "floppy_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 floppy driver: transfer state-machine flags, rotated through as the operation proceeds."
-    },
-    {
-      "addr": 163,
-      "name": "zp_floppy_track",
-      "length": 1,
-      "group": "floppy_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 floppy driver: target track for the current operation."
-    },
-    {
-      "addr": 164,
-      "name": "zp_floppy_sector",
-      "length": 1,
-      "group": "floppy_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 floppy driver: target sector for the current operation."
-    },
-    {
-      "addr": 165,
-      "name": "zp_floppy_track_num",
-      "length": 1,
-      "group": "floppy_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 floppy driver: physical track number, adjusted for the selected head / side."
-    },
-    {
-      "addr": 166,
-      "name": "zp_floppy_scratch",
-      "length": 1,
-      "group": "floppy_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 floppy driver: scratch byte, reused for three unrelated purposes. floppy_format_track holds the copy destination's high byte here; the format and multi-sector loops save the FDC read/write command byte here across the NMI wait; setup_track_for_rw holds the combined drive byte here while validating it. floppy_format_track likewise reuses zp_floppy_track, zp_floppy_sector and zp_floppy_track_num as a pair of copy pointers."
-    },
     {
       "addr": 176,
       "name": "zp_ctrl_blk_lo",
@@ -2246,17 +2284,6 @@
       "description": "Primary ADFS state flags, the most heavily consulted flag byte. Bit 6 = Tube in use; also records Tube presence and other per-operation conditions."
     },
     {
-      "addr": 206,
-      "name": "zp_retry_count",
-      "length": 1,
-      "group": "fs_workspace_persistent",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Retry counter for disc operations, decremented on each failed attempt."
-    },
-    {
       "addr": 207,
       "name": "zp_channel_offset",
       "length": 1,
@@ -2320,17 +2347,6 @@
       "description": "MOS RAM copy of the paged-ROM select latch. ADFS reads it to discover its own ROM bank number."
     },
     {
-      "addr": 246,
-      "name": "osrdsc_ptr",
-      "length": 2,
-      "group": "mos_zero_page",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "MOS address pointer (&F6/&F7) used with paged-ROM / OSRDSC access."
-    },
-    {
       "addr": 255,
       "name": "zp_escape_flag",
       "length": 1,
@@ -2352,56 +2368,6 @@
       "description": "MOS FILEV vector (OSFILE). ADFS points it at its own OSFILE handler when the filing system is selected."
     },
     {
-      "addr": 532,
-      "name": "argsv",
-      "length": 2,
-      "group": "os_vectors",
-      "access": [
-        "w"
-      ],
-      "description": "MOS ARGSV vector (OSARGS), claimed by ADFS on selection."
-    },
-    {
-      "addr": 534,
-      "name": "bgetv",
-      "length": 2,
-      "group": "os_vectors",
-      "access": [
-        "w"
-      ],
-      "description": "MOS BGETV vector (OSBGET), claimed by ADFS on selection."
-    },
-    {
-      "addr": 536,
-      "name": "bputv",
-      "length": 2,
-      "group": "os_vectors",
-      "access": [
-        "w"
-      ],
-      "description": "MOS BPUTV vector (OSBPUT), claimed by ADFS on selection."
-    },
-    {
-      "addr": 538,
-      "name": "gbpbv",
-      "length": 2,
-      "group": "os_vectors",
-      "access": [
-        "w"
-      ],
-      "description": "MOS GBPBV vector (OSGBPB), claimed by ADFS on selection."
-    },
-    {
-      "addr": 540,
-      "name": "findv",
-      "length": 2,
-      "group": "os_vectors",
-      "access": [
-        "w"
-      ],
-      "description": "MOS FINDV vector (OSFIND), claimed by ADFS on selection."
-    },
-    {
       "addr": 542,
       "name": "fscv",
       "length": 2,
@@ -2411,16 +2377,6 @@
         "w"
       ],
       "description": "MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations."
-    },
-    {
-      "addr": 653,
-      "name": "last_break_type",
-      "length": 1,
-      "group": "os_vectors",
-      "access": [
-        "r"
-      ],
-      "description": "MOS last-break-type flag (0=soft, 1=power-on, 2=hard). ADFS reads it during initialisation to decide how much state to rebuild."
     },
     {
       "addr": 3568,
@@ -2447,16 +2403,6 @@
       "description": "Free space map sector 0 (&C000-&C0FF), the RAM image of on-disc sector 0. Holds the START sector address of each free-space fragment, 3 bytes per fragment, lowest first."
     },
     {
-      "addr": 49402,
-      "name": "fsm_s0_reserved",
-      "length": 1,
-      "group": "free_space_map",
-      "access": [
-        "r"
-      ],
-      "description": "Reserved byte in FSM sector 0, just below the total-disc-size field. The compaction also reaches it as fsm_sector_1-6 (the notional entry before the first length entry)."
-    },
-    {
       "addr": 49403,
       "name": "fsm_s0_pre_disc_size",
       "length": 1,
@@ -2466,17 +2412,6 @@
         "b"
       ],
       "description": "Byte just below the total-disc-size field in FSM sector 0; read by the Y-indexed loop that fetches the size."
-    },
-    {
-      "addr": 49404,
-      "name": "fsm_s0_disc_size_lo",
-      "length": 1,
-      "group": "free_space_map",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Total number of sectors on the disc (3-byte little-endian), low byte, in FSM sector 0."
     },
     {
       "addr": 49405,
@@ -2489,16 +2424,6 @@
         "b"
       ],
       "description": "Total number of sectors on the disc, middle byte."
-    },
-    {
-      "addr": 49406,
-      "name": "fsm_s0_disc_size_hi",
-      "length": 1,
-      "group": "free_space_map",
-      "access": [
-        "r"
-      ],
-      "description": "Total number of sectors on the disc, high byte."
     },
     {
       "addr": 49407,
@@ -2579,17 +2504,6 @@
       "description": "Checksum byte of FSM sector 1 (validates the free-space length map and disc parameters)."
     },
     {
-      "addr": 49664,
-      "name": "wksp",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Base of ADFS's private workspace (&C200-&C3FF); holds the default retry count."
-    },
-    {
       "addr": 49665,
       "name": "wksp_buf_sec_lo",
       "length": 1,
@@ -2654,6 +2568,24 @@
       ]
     },
     {
+      "addr": 49677,
+      "name": "wksp_entry_field_base",
+      "group": "ram_workspace",
+      "access": [
+        "b"
+      ],
+      "description": "Index base for the directory-entry field copy: an entry's load/exec/length/attribute fields are read/written as base+Y with Y a field offset (&0A-&15), landing in the disc-op block at &C217-&C222."
+    },
+    {
+      "addr": 49678,
+      "name": "wksp_entry_len_base",
+      "group": "ram_workspace",
+      "access": [
+        "b"
+      ],
+      "description": "Index base for the entry length field (accessed as base+Y with Y a directory-entry field offset >= &12)."
+    },
+    {
       "addr": 49680,
       "name": "wksp_osword_block",
       "length": 1,
@@ -2662,15 +2594,6 @@
         "w"
       ],
       "description": "OSWORD parameter block used to issue low-level disc operations."
-    },
-    {
-      "addr": 49681,
-      "name": "wksp_entry_calc_base",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r"
-      ]
     },
     {
       "addr": 49684,
@@ -2847,16 +2770,6 @@
       ]
     },
     {
-      "addr": 49700,
-      "name": "wksp_entry_size_base",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ],
-      "description": "Scratch for an object's sector count during directory-entry processing."
-    },
-    {
       "addr": 49702,
       "name": "wksp_tube_transfer_addr",
       "length": 1,
@@ -3019,37 +2932,6 @@
       ]
     },
     {
-      "addr": 49719,
-      "name": "wksp_object_size",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Size in bytes of the object being processed, low byte (3 bytes)."
-    },
-    {
-      "addr": 49720,
-      "name": "wksp_object_size_mid",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
-      "addr": 49721,
-      "name": "wksp_object_size_hi",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
       "addr": 49722,
       "name": "wksp_alloc_sector",
       "length": 1,
@@ -3074,16 +2956,6 @@
       "description": "Saved sector / entry count."
     },
     {
-      "addr": 49724,
-      "name": "wksp_saved_count_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
       "addr": 49725,
       "name": "wksp_alloc_size",
       "length": 1,
@@ -3094,15 +2966,6 @@
         "b"
       ],
       "description": "Size of a newly allocated region, low byte (3 bytes)."
-    },
-    {
-      "addr": 49726,
-      "name": "wksp_alloc_size_mid",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
     },
     {
       "addr": 49727,
@@ -3160,128 +3023,6 @@
       ]
     },
     {
-      "addr": 49734,
-      "name": "wksp_osfile_exec_addr",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ],
-      "description": "OSFILE execution address (4 bytes)."
-    },
-    {
-      "addr": 49735,
-      "name": "wksp_osfile_exec_addr_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49736,
-      "name": "wksp_osfile_exec_addr_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49737,
-      "name": "wksp_osfile_exec_addr_3",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49738,
-      "name": "wksp_osfile_start_addr",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ],
-      "description": "OSFILE start address / length, byte 0 (4 bytes)."
-    },
-    {
-      "addr": 49739,
-      "name": "wksp_osfile_start_addr_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49740,
-      "name": "wksp_osfile_start_addr_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49741,
-      "name": "wksp_osfile_start_addr_3",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49743,
-      "name": "wksp_osfile_end_addr_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
-      "addr": 49744,
-      "name": "wksp_osfile_end_addr_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49746,
-      "name": "wksp_osfile_attr",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Object attributes (access bits) in the OSFILE block."
-    },
-    {
-      "addr": 49747,
-      "name": "wksp_osfile_attr_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49748,
-      "name": "wksp_osfile_attr_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
       "addr": 49757,
       "name": "wksp_access_accum",
       "length": 1,
@@ -3313,28 +3054,6 @@
       "description": "Running total of free space (high byte of the accumulator)."
     },
     {
-      "addr": 49760,
-      "name": "wksp_compact_start_page",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Start page of the buffer used during *COMPACT."
-    },
-    {
-      "addr": 49761,
-      "name": "wksp_compact_length",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Length of data held in the compaction buffer."
-    },
-    {
       "addr": 49762,
       "name": "wksp_object_name",
       "length": 1,
@@ -3356,17 +3075,6 @@
       ]
     },
     {
-      "addr": 49772,
-      "name": "wksp_saved_dir_sector",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Saved directory sector."
-    },
-    {
       "addr": 49775,
       "name": "wksp_drive_number",
       "length": 1,
@@ -3376,140 +3084,6 @@
         "w"
       ],
       "description": "Working drive number (e.g. for *MOUNT)."
-    },
-    {
-      "addr": 49776,
-      "name": "wksp_new_parent_sector",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "New parent-directory sector for a created or moved object."
-    },
-    {
-      "addr": 49779,
-      "name": "wksp_dest_drive",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r"
-      ],
-      "description": "Destination drive for *COPY / *RENAME."
-    },
-    {
-      "addr": 49780,
-      "name": "wksp_dest_name",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Destination object name (for *COPY / *RENAME)."
-    },
-    {
-      "addr": 49790,
-      "name": "wksp_dest_filename_end",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ],
-      "description": "End marker of the destination filename."
-    },
-    {
-      "addr": 49791,
-      "name": "wksp_copy_name_ptr",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ],
-      "description": "Pointer to the source name during *COPY, low byte (high at &C280)."
-    },
-    {
-      "addr": 49792,
-      "name": "wksp_copy_name_ptr_hi",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49801,
-      "name": "wksp_copy_osfile_params",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Saved source OSFILE parameters during *COPY."
-    },
-    {
-      "addr": 49804,
-      "name": "wksp_copy_osfile_exec",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
-      "addr": 49805,
-      "name": "wksp_copy_dest_params",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ],
-      "description": "Destination OSFILE parameters during *COPY."
-    },
-    {
-      "addr": 49809,
-      "name": "wksp_filename_save",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Saved filename pointer, low byte (high at &C292)."
-    },
-    {
-      "addr": 49810,
-      "name": "wksp_filename_save_hi",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
-      "addr": 49811,
-      "name": "wksp_entry_save",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Saved directory-entry pointer, low byte (high at &C294)."
-    },
-    {
-      "addr": 49812,
-      "name": "wksp_entry_save_hi",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
     },
     {
       "addr": 49813,
@@ -3597,26 +3171,6 @@
       ]
     },
     {
-      "addr": 49822,
-      "name": "wksp_new_ptr_4",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
-      "addr": 49823,
-      "name": "wksp_osgbpb_wksp_9f",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
       "addr": 49824,
       "name": "wksp_ch_buf_sector",
       "length": 1,
@@ -3659,47 +3213,6 @@
       ]
     },
     {
-      "addr": 49828,
-      "name": "wksp_copy_read_sector_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
-      "addr": 49829,
-      "name": "wksp_copy_write_sector",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "*COPY destination (write) sector, byte 0."
-    },
-    {
-      "addr": 49830,
-      "name": "wksp_copy_write_sector_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
-      "addr": 49831,
-      "name": "wksp_copy_write_sector_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
       "addr": 49832,
       "name": "wksp_copy_src_sector",
       "length": 1,
@@ -3709,16 +3222,6 @@
         "w"
       ],
       "description": "*COPY source sector working copy."
-    },
-    {
-      "addr": 49833,
-      "name": "wksp_copy_src_sector_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
     },
     {
       "addr": 49834,
@@ -3740,24 +3243,6 @@
         "w"
       ],
       "description": "*COPY destination sector working copy."
-    },
-    {
-      "addr": 49836,
-      "name": "wksp_copy_dest_sector_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
-    },
-    {
-      "addr": 49837,
-      "name": "wksp_copy_dest_sector_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ]
     },
     {
       "addr": 49844,
@@ -3848,49 +3333,6 @@
       ]
     },
     {
-      "addr": 49852,
-      "name": "wksp_osgbpb_wksp_bc",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ]
-    },
-    {
-      "addr": 49853,
-      "name": "wksp_osgbpb_byte_count",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "OSGBPB byte count for the transfer."
-    },
-    {
-      "addr": 49854,
-      "name": "wksp_osgbpb_name_offset",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "OSGBPB offset into the name being read or written."
-    },
-    {
-      "addr": 49855,
-      "name": "wksp_saved_drive_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Second saved drive number."
-    },
-    {
       "addr": 49856,
       "name": "wksp_search_flag",
       "length": 1,
@@ -3922,64 +3364,6 @@
         "w"
       ],
       "description": "Bit mask of drives whose media may have changed."
-    },
-    {
-      "addr": 49859,
-      "name": "wksp_prev_clock",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Previous clock reading, for elapsed-time comparison."
-    },
-    {
-      "addr": 49864,
-      "name": "wksp_clock",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Cached system clock value, byte 0 (5-byte TIME)."
-    },
-    {
-      "addr": 49865,
-      "name": "wksp_clock_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r"
-      ]
-    },
-    {
-      "addr": 49866,
-      "name": "wksp_clock_2",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r"
-      ]
-    },
-    {
-      "addr": 49867,
-      "name": "wksp_clock_3",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r"
-      ]
-    },
-    {
-      "addr": 49868,
-      "name": "wksp_clock_4",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r"
-      ]
     },
     {
       "addr": 49869,
@@ -4056,17 +3440,6 @@
       "description": "Last disc error code."
     },
     {
-      "addr": 49876,
-      "name": "wksp_err_handle",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "File handle associated with the last error."
-    },
-    {
       "addr": 49877,
       "name": "wksp_cur_channel",
       "length": 1,
@@ -4110,103 +3483,13 @@
       "description": "Flag: a compaction-needed condition has already been reported."
     },
     {
-      "addr": 49888,
-      "name": "wksp_fdc_xfer_mode",
-      "length": 1,
+      "addr": 49918,
+      "name": "wksp_alt_csd_sector",
       "group": "ram_workspace",
       "access": [
-        "r",
-        "w"
+        "b"
       ],
-      "description": "WD1770 transfer direction / mode for the current floppy operation."
-    },
-    {
-      "addr": 49889,
-      "name": "wksp_nmi_owner",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Owner of the NMI, claimed during disc transfers and released afterwards."
-    },
-    {
-      "addr": 49890,
-      "name": "wksp_format_page",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Page counter / buffer during *FORMAT."
-    },
-    {
-      "addr": 49891,
-      "name": "wksp_err_number",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Working error number."
-    },
-    {
-      "addr": 49892,
-      "name": "wksp_fdc_head_state",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 head / load state."
-    },
-    {
-      "addr": 49893,
-      "name": "wksp_fdc_track_0",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Last known track for drive 0 (head-position cache)."
-    },
-    {
-      "addr": 49894,
-      "name": "wksp_fdc_track_1",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Last known track for drive 1 (head-position cache)."
-    },
-    {
-      "addr": 49895,
-      "name": "wksp_stack_save",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "Saved stack pointer for error recovery."
-    },
-    {
-      "addr": 49896,
-      "name": "wksp_fdc_cmd_step",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 Type I stepping-rate setting (from keyboard link 3); copied into nmi_step_rate for the NMI transfer."
+      "description": "Index base for setting the CSD sector during subdirectory traversal: written as base+Y with Y=&16-&18, landing on wksp_csd_sector at &C314-&C316."
     },
     {
       "addr": 49920,
@@ -4339,16 +3622,6 @@
         "b"
       ],
       "description": "Previous directory (^) sector marker / validity byte."
-    },
-    {
-      "addr": 49949,
-      "name": "wksp_prev_dir_sector_lo",
-      "length": 1,
-      "group": "ram_workspace",
-      "access": [
-        "w"
-      ],
-      "description": "Sector of the previous directory, low byte (3 bytes)."
     },
     {
       "addr": 49950,
@@ -4777,116 +4050,6 @@
       "description": "Footer identity string ('Hugo'); must match the header's copy to validate the directory."
     },
     {
-      "addr": 51456,
-      "name": "ra_buffer_1",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "General-purpose buffer page 1 (&C900). Used for sector read-ahead and as scratch during directory and free-space operations; also reused as a second directory header."
-    },
-    {
-      "addr": 51712,
-      "name": "ra_buffer_2",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "General-purpose buffer page 2 (&CA00)."
-    },
-    {
-      "addr": 51968,
-      "name": "ra_buffer_3",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "General-purpose buffer page 3 (&CB00)."
-    },
-    {
-      "addr": 52224,
-      "name": "ra_buffer_4",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "General-purpose buffer page 4 (&CC00)."
-    },
-    {
-      "addr": 52480,
-      "name": "ra_buffer_5",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "General-purpose buffer page 5 (&CD00); also holds a second directory image when an operation works on two directories at once."
-    },
-    {
-      "addr": 52684,
-      "name": "dir2_name",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "Footer name of the second directory held in the &CD00 buffer (used by operations that touch two directories, such as *COPY or rename across directories)."
-    },
-    {
-      "addr": 52694,
-      "name": "dir2_parent_sector",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "Parent-directory sector of the second directory, in its footer."
-    },
-    {
-      "addr": 52697,
-      "name": "dir2_title",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "Title of the second directory, in its footer."
-    },
-    {
-      "addr": 52730,
-      "name": "dir2_master_sequence",
-      "length": 1,
-      "group": "ra_buffers",
-      "access": [
-        "w"
-      ],
-      "description": "Master sequence number of the second directory, in its footer."
-    },
-    {
-      "addr": 65072,
-      "name": "romsel",
-      "length": 1,
-      "group": "mmio",
-      "access": [
-        "w"
-      ],
-      "description": "Paged-ROM select latch. ADFS writes a bank number here to page in sideways ROM 0 (and to restore the previous bank afterwards) when reaching code or data in another bank."
-    },
-    {
-      "addr": 65092,
-      "name": "system_via_t1c_l",
-      "length": 1,
-      "group": "mmio",
-      "access": [
-        "r"
-      ],
-      "description": "System VIA Timer 1 counter, low byte. ADFS reads the free-running counter to seed the low byte of a newly formatted disc's identifier; the read also clears the Timer 1 interrupt flag."
-    },
-    {
       "addr": 65152,
       "name": "scsi_data",
       "length": 1,
@@ -4895,7 +4058,7 @@
         "r",
         "w"
       ],
-      "description": "WD1770 drive-control latch (external to the FDC). Selects the drive, side and density, and drives the controller reset line."
+      "description": "AIV SCSI adapter data register (MODEM0). A read returns the SCSI data bus, inverted by the adapter to positive logic. A write drives the data bus without inversion, so VFS inverts each byte itself (EOR #&FF) before writing it, to meet the bus's active-low convention."
     },
     {
       "addr": 65153,
@@ -4905,7 +4068,7 @@
       "access": [
         "r"
       ],
-      "description": "SCSI bus-status register. Reflects the control-bus phase lines (BSY, REQ, C/D, I/O, MSG) so the driver can step through the SCSI handshake."
+      "description": "AIV SCSI adapter status register (MODEM1). Bit 0 MSG, bit 1 BSY, bit 5 REQ, bit 6 I/O and bit 7 C/D, all positive logic; bit 4 is the adapter's interrupt flag, which on this board reads active-low. VFS reads it twice until two reads agree, because the lines can change while the bus is being sampled."
     },
     {
       "addr": 65154,
@@ -4915,7 +4078,7 @@
       "access": [
         "w"
       ],
-      "description": "SCSI select register. A write asserts SEL to start the selection phase and address the controller."
+      "description": "AIV SCSI adapter select register (MODEM2). A write asserts SEL to begin the selection phase."
     },
     {
       "addr": 65155,
@@ -4925,51 +4088,7 @@
       "access": [
         "w"
       ],
-      "description": "SCSI interrupt-enable register. Controls whether the host adapter raises IRQ on a SCSI data request."
-    },
-    {
-      "addr": 65156,
-      "name": "fdc_1770_command_or_status",
-      "length": 1,
-      "group": "mmio",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 command register (write) / status register (read)."
-    },
-    {
-      "addr": 65157,
-      "name": "fdc_1770_track",
-      "length": 1,
-      "group": "mmio",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 track register \u2014 current track number under the head."
-    },
-    {
-      "addr": 65158,
-      "name": "fdc_1770_sector",
-      "length": 1,
-      "group": "mmio",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 sector register \u2014 target sector for the next read or write."
-    },
-    {
-      "addr": 65159,
-      "name": "fdc_1770_data",
-      "length": 1,
-      "group": "mmio",
-      "access": [
-        "r",
-        "w"
-      ],
-      "description": "WD1770 data register \u2014 byte transferred to or from the disc."
+      "description": "AIV SCSI adapter interrupt-enable register (MODEM3). Bit 0 of the value written enables or disables the adapter's interrupt."
     },
     {
       "addr": 65253,
@@ -4983,7 +4102,26 @@
       "description": "Tube FIFO register 3 data port. When a second processor is attached, ADFS streams file data through Tube R3 rather than moving it through host memory."
     }
   ],
-  "regions": [],
+  "regions": [
+    {
+      "anchor": 49152,
+      "name": "fsm_sector_0",
+      "window": [
+        -6,
+        3
+      ],
+      "named_slots": false
+    },
+    {
+      "anchor": 49408,
+      "name": "fsm_sector_1",
+      "window": [
+        0,
+        3
+      ],
+      "named_slots": false
+    }
+  ],
   "items": [
     {
       "addr": 32768,
@@ -14059,9 +13197,8 @@
       "comment_inline": "Get entry address byte",
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lbffd,x",
-      "target": 49149,
-      "target_label": "lbffd"
+      "operand": "fsm_sector_0 - 3,x",
+      "target": 49149
     },
     {
       "addr": 34053,
@@ -14087,9 +13224,8 @@
       "comment_inline": "Store updated entry address",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lbffd,x",
-      "target": 49149,
-      "target_label": "lbffd"
+      "operand": "fsm_sector_0 - 3,x",
+      "target": 49149
     },
     {
       "addr": 34059,
@@ -14656,9 +13792,8 @@
       "comment_inline": "Store 3 bytes lower (addresses)",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lbffd,x",
-      "target": 49149,
-      "target_label": "lbffd"
+      "operand": "fsm_sector_0 - 3,x",
+      "target": 49149
     },
     {
       "addr": 34140,
@@ -19620,9 +18755,9 @@
       "comment_inline": "Also store in CSD info",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lc2fe,y",
+      "operand": "wksp_alt_csd_sector,y",
       "target": 49918,
-      "target_label": "lc2fe"
+      "target_label": "wksp_alt_csd_sector"
     },
     {
       "addr": 34816,
@@ -25668,9 +24803,8 @@
       ],
       "type": "code",
       "mnemonic": "ora",
-      "operand": "lbfff,x",
-      "target": 49151,
-      "target_label": "lbfff"
+      "operand": "fsm_sector_0 - 1,x",
+      "target": 49151
     },
     {
       "addr": 35731,
@@ -25879,9 +25013,8 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "lbffd,x",
-      "target": 49149,
-      "target_label": "lbffd"
+      "operand": "fsm_sector_0 - 3,x",
+      "target": 49149
     },
     {
       "addr": 35762,
@@ -26264,9 +25397,8 @@
       ],
       "type": "code",
       "mnemonic": "adc",
-      "operand": "lbfff,y",
-      "target": 49151,
-      "target_label": "lbfff"
+      "operand": "fsm_sector_0 - 1,y",
+      "target": 49151
     },
     {
       "addr": 35811,
@@ -30572,9 +29704,9 @@
       "comment_inline": "Also store in workspace",
       "type": "code",
       "mnemonic": "sta",
-      "operand": "lc2fe,y",
+      "operand": "wksp_alt_csd_sector,y",
       "target": 49918,
-      "target_label": "lc2fe"
+      "target_label": "wksp_alt_csd_sector"
     },
     {
       "addr": 36469,
@@ -73773,33 +72905,16 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cab3d",
+      "operand": "print_inline_osasci",
       "target": 43837,
-      "target_label": "sub_cab3d"
+      "target_label": "print_inline_osasci"
     },
     {
       "addr": 43006,
       "bytes": [
-        10
-      ],
-      "type": "code",
-      "mnemonic": "asl"
-    },
-    {
-      "addr": 43007,
-      "bytes": [
+        10,
         65,
-        85
-      ],
-      "type": "code",
-      "mnemonic": "eor",
-      "operand": "(l0055,x)",
-      "target": 85,
-      "target_label": "l0055"
-    },
-    {
-      "addr": 43009,
-      "bytes": [
+        85,
         68,
         73,
         79,
@@ -73820,24 +72935,8 @@
         51,
         45,
         111,
-        110
-      ],
-      "type": "string",
-      "string": "DIO <0-3> 0-off, 3-on"
-    },
-    {
-      "addr": 43030,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43031,
-      "bytes": [
+        110,
+        13,
         67,
         72,
         65,
@@ -73870,46 +72969,14 @@
         114,
         40,
         115,
-        41
-      ],
-      "type": "string",
-      "string": "CHAPTER <digits> Plays chapter(s)"
-    },
-    {
-      "addr": 43064,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43065,
-      "bytes": [
+        41,
+        13,
         69,
         74,
         69,
         67,
-        84
-      ],
-      "type": "string",
-      "string": "EJECT"
-    },
-    {
-      "addr": 43070,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43071,
-      "bytes": [
+        84,
+        13,
         70,
         65,
         83,
@@ -73934,24 +73001,8 @@
         118,
         105,
         101,
-        119
-      ],
-      "type": "string",
-      "string": "FAST <dir.> Cue or Review"
-    },
-    {
-      "addr": 43096,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43097,
-      "bytes": [
+        119,
+        13,
         70,
         67,
         79,
@@ -73965,24 +73016,8 @@
         105,
         110,
         103,
-        62
-      ],
-      "type": "string",
-      "string": "FCODE <string>"
-    },
-    {
-      "addr": 43111,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43112,
-      "bytes": [
+        62,
+        13,
         70,
         82,
         65,
@@ -73993,24 +73028,8 @@
         110,
         111,
         46,
-        62
-      ],
-      "type": "string",
-      "string": "FRAME <no.>"
-    },
-    {
-      "addr": 43123,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43124,
-      "bytes": [
+        62,
+        13,
         80,
         76,
         65,
@@ -74052,24 +73071,8 @@
         32,
         101,
         110,
-        100
-      ],
-      "type": "string",
-      "string": "PLAY <start>,<end> Plays from start to end"
-    },
-    {
-      "addr": 43166,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43167,
-      "bytes": [
+        100,
+        13,
         40,
         78,
         66,
@@ -74113,46 +73116,14 @@
         97,
         109,
         101,
-        41
-      ],
-      "type": "string",
-      "string": "(NB *PLAY <RETURN> plays from current frame)"
-    },
-    {
-      "addr": 43211,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43212,
-      "bytes": [
+        41,
+        13,
         82,
         69,
         83,
         69,
-        84
-      ],
-      "type": "string",
-      "string": "RESET"
-    },
-    {
-      "addr": 43217,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43218,
-      "bytes": [
+        84,
+        13,
         83,
         69,
         65,
@@ -74186,24 +73157,8 @@
         119,
         97,
         105,
-        116
-      ],
-      "type": "string",
-      "string": "SEARCH <no.> As FRAME, but no wait"
-    },
-    {
-      "addr": 43252,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43253,
-      "bytes": [
+        116,
+        13,
         83,
         76,
         79,
@@ -74256,24 +73211,8 @@
         97,
         115,
         116,
-        41
-      ],
-      "type": "string",
-      "string": "SLOW <speed>,<dir.> Speed from 5 (slow) to 253 (fast)"
-    },
-    {
-      "addr": 43306,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43307,
-      "bytes": [
+        41,
+        13,
         83,
         84,
         69,
@@ -74304,24 +73243,8 @@
         97,
         121,
         101,
-        114
-      ],
-      "type": "string",
-      "string": "STEP <1/0/255> Stop/step player"
-    },
-    {
-      "addr": 43338,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43339,
-      "bytes": [
+        114,
+        13,
         83,
         84,
         73,
@@ -74335,24 +73258,8 @@
         82,
         65,
         77,
-        69
-      ],
-      "type": "string",
-      "string": "STILL as FRAME"
-    },
-    {
-      "addr": 43353,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43354,
-      "bytes": [
+        69,
+        13,
         86,
         79,
         67,
@@ -74378,24 +73285,8 @@
         32,
         86,
         68,
-        85
-      ],
-      "type": "string",
-      "string": "VOCOMPUTER Computer to VDU"
-    },
-    {
-      "addr": 43380,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43381,
-      "bytes": [
+        85,
+        13,
         86,
         79,
         68,
@@ -74411,24 +73302,8 @@
         32,
         86,
         68,
-        85
-      ],
-      "type": "string",
-      "string": "VODISC LV to VDU"
-    },
-    {
-      "addr": 43397,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43398,
-      "bytes": [
+        85,
+        13,
         86,
         79,
         72,
@@ -74468,24 +73343,8 @@
         115,
         32,
         76,
-        86
-      ],
-      "type": "string",
-      "string": "VOHIGLIGHT Computer colour highlights LV"
-    },
-    {
-      "addr": 43438,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43439,
-      "bytes": [
+        86,
+        13,
         86,
         79,
         83,
@@ -74515,24 +73374,8 @@
         114,
         32,
         76,
-        86
-      ],
-      "type": "string",
-      "string": "VOSUPERIMPOSE Computer over LV"
-    },
-    {
-      "addr": 43469,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43470,
-      "bytes": [
+        86,
+        13,
         86,
         79,
         84,
@@ -74565,24 +73408,8 @@
         105,
         120,
         101,
-        100
-      ],
-      "type": "string",
-      "string": "VOTRANSPARENT LV & computer mixed"
-    },
-    {
-      "addr": 43503,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43504,
-      "bytes": [
+        100,
+        13,
         86,
         80,
         32,
@@ -74592,22 +73419,12 @@
         103,
         105,
         116,
-        62
+        62,
+        13,
+        234
       ],
       "type": "string",
-      "string": "VP <digit>"
-    },
-    {
-      "addr": 43514,
-      "bytes": [
-        13,
-        234
-      ],
-      "type": "byte",
-      "values": [
-        13,
-        234
-      ]
+      "string": ".AUDIO <0-3> 0-off, 3-on.CHAPTER <digits> Plays chapter(s).EJECT.FAST <dir.> Cue or Review.FCODE <string>.FRAME <no.>.PLAY <start>,<end> Plays from start to end.(NB *PLAY <RETURN> plays from current frame).RESET.SEARCH <no.> As FRAME, but no wait.SLOW <speed>,<dir.> Speed from 5 (slow) to 253 (fast).STEP <1/0/255> Stop/step player.STILL as FRAME.VOCOMPUTER Computer to VDU.VODISC LV to VDU.VOHIGLIGHT Computer colour highlights LV.VOSUPERIMPOSE Computer over LV.VOTRANSPARENT LV & computer mixed.VP <digit>.j"
     },
     {
       "addr": 43516,
@@ -74857,14 +73674,18 @@
         104
       ],
       "labels": [
-        "loop_caa20"
+        "caa20"
       ],
       "xref_summaries": [
-        "&aa20 referenced 1 time by &aa35"
+        "&aa20 referenced 2 times by &aa35, &ab3a"
       ],
       "references": [
         {
           "addr": 43573,
+          "kind": "direct"
+        },
+        {
+          "addr": 43834,
           "kind": "direct"
         }
       ],
@@ -75041,9 +73862,9 @@
       ],
       "type": "code",
       "mnemonic": "bcs",
-      "operand": "loop_caa20",
+      "operand": "caa20",
       "target": 43552,
-      "target_label": "loop_caa20"
+      "target_label": "caa20"
     },
     {
       "addr": 43575,
@@ -75070,34 +73891,17 @@
       ],
       "type": "code",
       "mnemonic": "jsr",
-      "operand": "sub_cab3d",
+      "operand": "print_inline_osasci",
       "target": 43837,
-      "target_label": "sub_cab3d"
+      "target_label": "print_inline_osasci"
     },
     {
       "addr": 43578,
       "bytes": [
-        10
-      ],
-      "type": "code",
-      "mnemonic": "asl"
-    },
-    {
-      "addr": 43579,
-      "bytes": [
+        10,
         77,
         79,
-        85
-      ],
-      "type": "code",
-      "mnemonic": "eor",
-      "operand": "l554f",
-      "target": 21839,
-      "target_label": "l554f"
-    },
-    {
-      "addr": 43582,
-      "bytes": [
+        85,
         83,
         69,
         32,
@@ -75105,24 +73909,8 @@
         49,
         47,
         48,
-        62
-      ],
-      "type": "string",
-      "string": "SE <1/0>"
-    },
-    {
-      "addr": 43590,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43591,
-      "bytes": [
+        62,
+        13,
         84,
         82,
         65,
@@ -75143,24 +73931,8 @@
         79,
         85,
         83,
-        69
-      ],
-      "type": "string",
-      "string": "TRACKERBALL as *MOUSE"
-    },
-    {
-      "addr": 43612,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43613,
-      "bytes": [
+        69,
+        13,
         80,
         79,
         73,
@@ -75208,24 +73980,8 @@
         110,
         116,
         101,
-        114
-      ],
-      "type": "string",
-      "string": "POINTER <0/1/2> to hide/show/hide & halt pointer"
-    },
-    {
-      "addr": 43661,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43662,
-      "bytes": [
+        114,
+        13,
         78,
         66,
         32,
@@ -75246,24 +74002,8 @@
         111,
         110,
         108,
-        121
-      ],
-      "type": "string",
-      "string": "NB MODEs 0,1 & 2 only"
-    },
-    {
-      "addr": 43683,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43684,
-      "bytes": [
+        121,
+        13,
         84,
         77,
         65,
@@ -75291,24 +74031,8 @@
         114,
         105,
         101,
-        115
-      ],
-      "type": "string",
-      "string": "TMAX <x>,<y> sets boundaries"
-    },
-    {
-      "addr": 43712,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43713,
-      "bytes": [
+        115,
+        13,
         84,
         83,
         69,
@@ -75334,24 +74058,8 @@
         116,
         105,
         111,
-        110
-      ],
-      "type": "string",
-      "string": "TSET <x>,<y> sets position"
-    },
-    {
-      "addr": 43739,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43740,
-      "bytes": [
+        110,
+        13,
         32,
         65,
         68,
@@ -75385,24 +74093,8 @@
         115,
         32,
         89,
-        44
-      ],
-      "type": "string",
-      "string": " ADVAL(5) is X boundary, (6) is Y,"
-    },
-    {
-      "addr": 43774,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43775,
-      "bytes": [
+        44,
+        13,
         32,
         65,
         68,
@@ -75438,24 +74130,8 @@
         115,
         32,
         89,
-        44
-      ],
-      "type": "string",
-      "string": " ADVAL(7) is X coordinate, (8) is Y,"
-    },
-    {
-      "addr": 43811,
-      "bytes": [
-        13
-      ],
-      "type": "byte",
-      "values": [
-        13
-      ]
-    },
-    {
-      "addr": 43812,
-      "bytes": [
+        44,
+        13,
         32,
         65,
         68,
@@ -75475,28 +74151,25 @@
         116,
         111,
         110,
-        115
+        115,
+        13,
+        234
       ],
       "type": "string",
-      "string": " ADVAL(9) is buttons"
+      "string": ".MOUSE <1/0>.TRACKERBALL as *MOUSE.POINTER <0/1/2> to hide/show/hide & halt pointer.NB MODEs 0,1 & 2 only.TMAX <x>,<y> sets boundaries.TSET <x>,<y> sets position. ADVAL(5) is X boundary, (6) is Y,. ADVAL(7) is X coordinate, (8) is Y,. ADVAL(9) is buttons.j"
     },
     {
-      "addr": 43832,
+      "addr": 43834,
       "bytes": [
-        13,
-        234,
         76,
         32,
         170
       ],
-      "type": "byte",
-      "values": [
-        13,
-        234,
-        76,
-        32,
-        170
-      ]
+      "type": "code",
+      "mnemonic": "jmp",
+      "operand": "caa20",
+      "target": 43552,
+      "target_label": "caa20"
     },
     {
       "addr": 43837,
@@ -75504,7 +74177,7 @@
         104
       ],
       "labels": [
-        "sub_cab3d"
+        "print_inline_osasci"
       ],
       "xref_summaries": [
         "&ab3d referenced 2 times by &a7fb, &aa37"
@@ -78993,9 +77666,9 @@
       ],
       "type": "code",
       "mnemonic": "lda",
-      "operand": "cad97,y",
+      "operand": "tbl_step_fcodes,y",
       "target": 44439,
-      "target_label": "cad97"
+      "target_label": "tbl_step_fcodes"
     },
     {
       "addr": 44414,
@@ -79165,7 +77838,7 @@
         76
       ],
       "labels": [
-        "cad97"
+        "tbl_step_fcodes"
       ],
       "xref_summaries": [
         "&ad97 used as index base 1 time by &ad7b"
@@ -79176,11 +77849,12 @@
           "kind": "indexed"
         }
       ],
-      "type": "code",
-      "mnemonic": "eor",
-      "operand": "l4c2a",
-      "target": 19498,
-      "target_label": "l4c2a"
+      "type": "byte",
+      "values": [
+        77,
+        42,
+        76
+      ]
     },
     {
       "addr": 44442,
@@ -85866,11 +84540,27 @@
         "sub_cb1f7"
       ],
       "xref_summaries": [
-        "&b1f7 referenced 1 time by &b228"
+        "&b1f7 referenced 5 times by &b228, &b516, &b527, &b531, &b547"
       ],
       "references": [
         {
           "addr": 45608,
+          "kind": "direct"
+        },
+        {
+          "addr": 46358,
+          "kind": "direct"
+        },
+        {
+          "addr": 46375,
+          "kind": "direct"
+        },
+        {
+          "addr": 46385,
+          "kind": "direct"
+        },
+        {
+          "addr": 46407,
           "kind": "direct"
         }
       ],
@@ -90424,779 +89114,2246 @@
       "addr": 46262,
       "bytes": [
         201,
-        128,
+        128
+      ],
+      "labels": [
+        "bytev_handler"
+      ],
+      "type": "code",
+      "mnemonic": "cmp",
+      "operand": "#&80"
+    },
+    {
+      "addr": 46264,
+      "bytes": [
         240,
-        80,
-        72,
+        80
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb50a",
+      "target": 46346,
+      "target_label": "cb50a"
+    },
+    {
+      "addr": 46266,
+      "bytes": [
+        72
+      ],
+      "labels": [
+        "cb4ba"
+      ],
+      "xref_summaries": [
+        "&b4ba referenced 2 times by &b50e, &b512"
+      ],
+      "references": [
+        {
+          "addr": 46350,
+          "kind": "direct"
+        },
+        {
+          "addr": 46354,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "pha"
+    },
+    {
+      "addr": 46267,
+      "bytes": [
         173,
         152,
-        13,
+        13
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0d98",
+      "target": 3480,
+      "target_label": "l0d98"
+    },
+    {
+      "addr": 46270,
+      "bytes": [
         201,
-        255,
+        255
+      ],
+      "type": "code",
+      "mnemonic": "cmp",
+      "operand": "#&ff"
+    },
+    {
+      "addr": 46272,
+      "bytes": [
         240,
-        4,
-        104,
+        4
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb4c6",
+      "target": 46278,
+      "target_label": "cb4c6"
+    },
+    {
+      "addr": 46274,
+      "bytes": [
+        104
+      ],
+      "type": "code",
+      "mnemonic": "pla"
+    },
+    {
+      "addr": 46275,
+      "bytes": [
         108,
         151,
-        13,
-        8,
-        120,
-        218,
-        90,
+        13
+      ],
+      "type": "code",
+      "mnemonic": "jmp",
+      "operand": "(l0d97)",
+      "target": 3479,
+      "target_label": "l0d97"
+    },
+    {
+      "addr": 46278,
+      "bytes": [
+        8
+      ],
+      "labels": [
+        "cb4c6"
+      ],
+      "xref_summaries": [
+        "&b4c6 referenced 1 time by &b4c0"
+      ],
+      "references": [
+        {
+          "addr": 46272,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "php"
+    },
+    {
+      "addr": 46279,
+      "bytes": [
+        120
+      ],
+      "type": "code",
+      "mnemonic": "sei"
+    },
+    {
+      "addr": 46280,
+      "bytes": [
+        218
+      ],
+      "type": "code",
+      "mnemonic": "phx"
+    },
+    {
+      "addr": 46281,
+      "bytes": [
+        90
+      ],
+      "type": "code",
+      "mnemonic": "phy"
+    },
+    {
+      "addr": 46282,
+      "bytes": [
         162,
-        3,
+        3
+      ],
+      "type": "code",
+      "mnemonic": "ldx",
+      "operand": "#3"
+    },
+    {
+      "addr": 46284,
+      "bytes": [
         181,
-        168,
-        72,
-        202,
+        168
+      ],
+      "labels": [
+        "loop_cb4cc"
+      ],
+      "xref_summaries": [
+        "&b4cc referenced 1 time by &b4d0"
+      ],
+      "references": [
+        {
+          "addr": 46288,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l00a8,x",
+      "target": 168,
+      "target_label": "l00a8"
+    },
+    {
+      "addr": 46286,
+      "bytes": [
+        72
+      ],
+      "type": "code",
+      "mnemonic": "pha"
+    },
+    {
+      "addr": 46287,
+      "bytes": [
+        202
+      ],
+      "type": "code",
+      "mnemonic": "dex"
+    },
+    {
+      "addr": 46288,
+      "bytes": [
         16,
-        250,
-        164,
-        244,
-        185,
-        240,
-        13,
-        24,
-        105,
-        3,
-        133,
-        171,
-        100,
-        170,
-        160,
-        91,
-        177,
-        170,
-        24,
-        105,
-        78,
-        133,
-        168,
-        200,
-        177,
-        170,
-        133,
-        169,
-        169,
-        93,
-        133,
-        170,
-        160,
-        2,
-        177,
-        170,
-        145,
-        168,
-        136,
-        16,
-        249,
-        162,
-        0,
-        104,
-        149,
-        168,
-        232,
-        224,
-        4,
-        208,
-        248,
-        122,
         250
       ],
-      "type": "byte",
-      "values": [
-        201,
-        128,
-        240,
-        80,
-        72,
-        173,
-        152,
-        13,
-        201,
-        255,
-        240,
-        4,
-        104,
-        108,
-        151,
-        13,
-        8,
-        120,
-        218,
-        90,
-        162,
-        3,
-        181,
-        168,
-        72,
-        202,
-        16,
-        250,
+      "type": "code",
+      "mnemonic": "bpl",
+      "operand": "loop_cb4cc",
+      "target": 46284,
+      "target_label": "loop_cb4cc"
+    },
+    {
+      "addr": 46290,
+      "bytes": [
         164,
-        244,
+        244
+      ],
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "romsel_copy",
+      "target": 244,
+      "target_label": "romsel_copy"
+    },
+    {
+      "addr": 46292,
+      "bytes": [
         185,
         240,
-        13,
-        24,
+        13
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "rom_wksp_table,y",
+      "target": 3568,
+      "target_label": "rom_wksp_table"
+    },
+    {
+      "addr": 46295,
+      "bytes": [
+        24
+      ],
+      "type": "code",
+      "mnemonic": "clc"
+    },
+    {
+      "addr": 46296,
+      "bytes": [
         105,
-        3,
+        3
+      ],
+      "type": "code",
+      "mnemonic": "adc",
+      "operand": "#3"
+    },
+    {
+      "addr": 46298,
+      "bytes": [
         133,
-        171,
+        171
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l00ab",
+      "target": 171,
+      "target_label": "l00ab"
+    },
+    {
+      "addr": 46300,
+      "bytes": [
         100,
-        170,
+        170
+      ],
+      "type": "code",
+      "mnemonic": "stz",
+      "operand": "l00aa",
+      "target": 170,
+      "target_label": "l00aa"
+    },
+    {
+      "addr": 46302,
+      "bytes": [
         160,
-        91,
+        91
+      ],
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "#&5b"
+    },
+    {
+      "addr": 46304,
+      "bytes": [
         177,
-        170,
-        24,
+        170
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "(l00aa),y",
+      "target": 170,
+      "target_label": "l00aa"
+    },
+    {
+      "addr": 46306,
+      "bytes": [
+        24
+      ],
+      "type": "code",
+      "mnemonic": "clc"
+    },
+    {
+      "addr": 46307,
+      "bytes": [
         105,
-        78,
+        78
+      ],
+      "type": "code",
+      "mnemonic": "adc",
+      "operand": "#&4e"
+    },
+    {
+      "addr": 46309,
+      "bytes": [
         133,
-        168,
-        200,
+        168
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l00a8",
+      "target": 168,
+      "target_label": "l00a8"
+    },
+    {
+      "addr": 46311,
+      "bytes": [
+        200
+      ],
+      "type": "code",
+      "mnemonic": "iny"
+    },
+    {
+      "addr": 46312,
+      "bytes": [
         177,
-        170,
+        170
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "(l00aa),y",
+      "target": 170,
+      "target_label": "l00aa"
+    },
+    {
+      "addr": 46314,
+      "bytes": [
         133,
+        169
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l00a9",
+      "target": 169,
+      "target_label": "l00a9"
+    },
+    {
+      "addr": 46316,
+      "bytes": [
         169,
-        169,
-        93,
+        93
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "#&5d"
+    },
+    {
+      "addr": 46318,
+      "bytes": [
         133,
-        170,
+        170
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l00aa",
+      "target": 170,
+      "target_label": "l00aa"
+    },
+    {
+      "addr": 46320,
+      "bytes": [
         160,
-        2,
+        2
+      ],
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "#2"
+    },
+    {
+      "addr": 46322,
+      "bytes": [
         177,
-        170,
+        170
+      ],
+      "labels": [
+        "loop_cb4f2"
+      ],
+      "xref_summaries": [
+        "&b4f2 referenced 1 time by &b4f7"
+      ],
+      "references": [
+        {
+          "addr": 46327,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "(l00aa),y",
+      "target": 170,
+      "target_label": "l00aa"
+    },
+    {
+      "addr": 46324,
+      "bytes": [
         145,
-        168,
-        136,
+        168
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "(l00a8),y",
+      "target": 168,
+      "target_label": "l00a8"
+    },
+    {
+      "addr": 46326,
+      "bytes": [
+        136
+      ],
+      "type": "code",
+      "mnemonic": "dey"
+    },
+    {
+      "addr": 46327,
+      "bytes": [
         16,
-        249,
+        249
+      ],
+      "type": "code",
+      "mnemonic": "bpl",
+      "operand": "loop_cb4f2",
+      "target": 46322,
+      "target_label": "loop_cb4f2"
+    },
+    {
+      "addr": 46329,
+      "bytes": [
         162,
-        0,
-        104,
+        0
+      ],
+      "type": "code",
+      "mnemonic": "ldx",
+      "operand": "#0"
+    },
+    {
+      "addr": 46331,
+      "bytes": [
+        104
+      ],
+      "labels": [
+        "loop_cb4fb"
+      ],
+      "xref_summaries": [
+        "&b4fb referenced 1 time by &b501"
+      ],
+      "references": [
+        {
+          "addr": 46337,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "pla"
+    },
+    {
+      "addr": 46332,
+      "bytes": [
         149,
-        168,
-        232,
+        168
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l00a8,x",
+      "target": 168,
+      "target_label": "l00a8"
+    },
+    {
+      "addr": 46334,
+      "bytes": [
+        232
+      ],
+      "type": "code",
+      "mnemonic": "inx"
+    },
+    {
+      "addr": 46335,
+      "bytes": [
         224,
-        4,
+        4
+      ],
+      "type": "code",
+      "mnemonic": "cpx",
+      "operand": "#4"
+    },
+    {
+      "addr": 46337,
+      "bytes": [
         208,
-        248,
-        122,
+        248
+      ],
+      "type": "code",
+      "mnemonic": "bne",
+      "operand": "loop_cb4fb",
+      "target": 46331,
+      "target_label": "loop_cb4fb"
+    },
+    {
+      "addr": 46339,
+      "bytes": [
+        122
+      ],
+      "type": "code",
+      "mnemonic": "ply"
+    },
+    {
+      "addr": 46340,
+      "bytes": [
         250
-      ]
+      ],
+      "type": "code",
+      "mnemonic": "plx"
     },
     {
       "addr": 46341,
       "bytes": [
-        40,
-        104,
-        76,
-        78
+        40
       ],
-      "type": "string",
-      "string": "(hLN"
+      "type": "code",
+      "mnemonic": "plp"
     },
     {
-      "addr": 46345,
+      "addr": 46342,
       "bytes": [
-        255,
+        104
+      ],
+      "type": "code",
+      "mnemonic": "pla"
+    },
+    {
+      "addr": 46343,
+      "bytes": [
+        76,
+        78,
+        255
+      ],
+      "type": "code",
+      "mnemonic": "jmp",
+      "operand": "lff4e",
+      "target": 65358,
+      "target_label": "lff4e"
+    },
+    {
+      "addr": 46346,
+      "bytes": [
         224,
-        9,
+        9
+      ],
+      "labels": [
+        "cb50a"
+      ],
+      "xref_summaries": [
+        "&b50a referenced 1 time by &b4b8"
+      ],
+      "references": [
+        {
+          "addr": 46264,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "cpx",
+      "operand": "#9"
+    },
+    {
+      "addr": 46348,
+      "bytes": [
         240,
-        33,
+        33
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb52f",
+      "target": 46383,
+      "target_label": "cb52f"
+    },
+    {
+      "addr": 46350,
+      "bytes": [
         176,
-        170,
+        170
+      ],
+      "type": "code",
+      "mnemonic": "bcs",
+      "operand": "cb4ba",
+      "target": 46266,
+      "target_label": "cb4ba"
+    },
+    {
+      "addr": 46352,
+      "bytes": [
         224,
-        5,
+        5
+      ],
+      "type": "code",
+      "mnemonic": "cpx",
+      "operand": "#5"
+    },
+    {
+      "addr": 46354,
+      "bytes": [
         144,
-        166,
-        8,
-        120,
+        166
+      ],
+      "type": "code",
+      "mnemonic": "bcc",
+      "operand": "cb4ba",
+      "target": 46266,
+      "target_label": "cb4ba"
+    },
+    {
+      "addr": 46356,
+      "bytes": [
+        8
+      ],
+      "type": "code",
+      "mnemonic": "php"
+    },
+    {
+      "addr": 46357,
+      "bytes": [
+        120
+      ],
+      "type": "code",
+      "mnemonic": "sei"
+    },
+    {
+      "addr": 46358,
+      "bytes": [
         32,
         247,
-        177,
-        138,
-        10,
+        177
+      ],
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "sub_cb1f7",
+      "target": 45559,
+      "target_label": "sub_cb1f7"
+    },
+    {
+      "addr": 46361,
+      "bytes": [
+        138
+      ],
+      "type": "code",
+      "mnemonic": "txa"
+    },
+    {
+      "addr": 46362,
+      "bytes": [
+        10
+      ],
+      "type": "code",
+      "mnemonic": "asl"
+    },
+    {
+      "addr": 46363,
+      "bytes": [
         105,
-        246,
-        168,
+        246
+      ],
+      "type": "code",
+      "mnemonic": "adc",
+      "operand": "#&f6"
+    },
+    {
+      "addr": 46365,
+      "bytes": [
+        168
+      ],
+      "type": "code",
+      "mnemonic": "tay"
+    },
+    {
+      "addr": 46366,
+      "bytes": [
         185,
         0,
-        9,
-        170,
-        200,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0900,y",
+      "target": 2304,
+      "target_label": "l0900"
+    },
+    {
+      "addr": 46369,
+      "bytes": [
+        170
+      ],
+      "type": "code",
+      "mnemonic": "tax"
+    },
+    {
+      "addr": 46370,
+      "bytes": [
+        200
+      ],
+      "type": "code",
+      "mnemonic": "iny"
+    },
+    {
+      "addr": 46371,
+      "bytes": [
         185,
         0,
-        9,
-        168,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0900,y",
+      "target": 2304,
+      "target_label": "l0900"
+    },
+    {
+      "addr": 46374,
+      "bytes": [
+        168
+      ],
+      "type": "code",
+      "mnemonic": "tay"
+    },
+    {
+      "addr": 46375,
+      "bytes": [
         32,
         247,
-        177,
-        40,
+        177
+      ],
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "sub_cb1f7",
+      "target": 45559,
+      "target_label": "sub_cb1f7"
+    },
+    {
+      "addr": 46378,
+      "bytes": [
+        40
+      ],
+      "type": "code",
+      "mnemonic": "plp"
+    },
+    {
+      "addr": 46379,
+      "bytes": [
         169,
-        128,
-        184,
-        96,
-        8,
-        120,
+        128
+      ],
+      "labels": [
+        "loop_cb52b"
+      ],
+      "xref_summaries": [
+        "&b52b referenced 1 time by &b54d"
+      ],
+      "references": [
+        {
+          "addr": 46413,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "#&80"
+    },
+    {
+      "addr": 46381,
+      "bytes": [
+        184
+      ],
+      "type": "code",
+      "mnemonic": "clv"
+    },
+    {
+      "addr": 46382,
+      "bytes": [
+        96
+      ],
+      "type": "code",
+      "mnemonic": "rts"
+    },
+    {
+      "addr": 46383,
+      "bytes": [
+        8
+      ],
+      "labels": [
+        "cb52f"
+      ],
+      "xref_summaries": [
+        "&b52f referenced 1 time by &b50c"
+      ],
+      "references": [
+        {
+          "addr": 46348,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "php"
+    },
+    {
+      "addr": 46384,
+      "bytes": [
+        120
+      ],
+      "type": "code",
+      "mnemonic": "sei"
+    },
+    {
+      "addr": 46385,
+      "bytes": [
         32,
         247,
-        177,
+        177
+      ],
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "sub_cb1f7",
+      "target": 45559,
+      "target_label": "sub_cb1f7"
+    },
+    {
+      "addr": 46388,
+      "bytes": [
         32,
         91,
-        182,
+        182
+      ],
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "sub_cb65b",
+      "target": 46683,
+      "target_label": "sub_cb65b"
+    },
+    {
+      "addr": 46391,
+      "bytes": [
         173,
         96,
-        254,
+        254
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "user_via_orb_irb",
+      "target": 65120,
+      "target_label": "user_via_orb_irb"
+    },
+    {
+      "addr": 46394,
+      "bytes": [
         224,
-        0,
+        0
+      ],
+      "type": "code",
+      "mnemonic": "cpx",
+      "operand": "#0"
+    },
+    {
+      "addr": 46396,
+      "bytes": [
         240,
         4
       ],
-      "type": "byte",
-      "values": [
-        255,
-        224,
-        9,
-        240,
-        33,
-        176,
-        170,
-        224,
-        5,
-        144,
-        166,
-        8,
-        120,
-        32,
-        247,
-        177,
-        138,
-        10,
-        105,
-        246,
-        168,
-        185,
-        0,
-        9,
-        170,
-        200,
-        185,
-        0,
-        9,
-        168,
-        32,
-        247,
-        177,
-        40,
-        169,
-        128,
-        184,
-        96,
-        8,
-        120,
-        32,
-        247,
-        177,
-        32,
-        91,
-        182,
-        173,
-        96,
-        254,
-        224,
-        0,
-        240,
-        4
-      ]
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb542",
+      "target": 46402,
+      "target_label": "cb542"
     },
     {
       "addr": 46398,
       "bytes": [
-        42,
-        42,
-        42,
-        42,
-        41
+        42
       ],
-      "type": "string",
-      "string": "****)"
+      "type": "code",
+      "mnemonic": "rol"
     },
     {
-      "addr": 46403,
+      "addr": 46399,
       "bytes": [
-        7,
+        42
+      ],
+      "type": "code",
+      "mnemonic": "rol"
+    },
+    {
+      "addr": 46400,
+      "bytes": [
+        42
+      ],
+      "type": "code",
+      "mnemonic": "rol"
+    },
+    {
+      "addr": 46401,
+      "bytes": [
+        42
+      ],
+      "type": "code",
+      "mnemonic": "rol"
+    },
+    {
+      "addr": 46402,
+      "bytes": [
+        41,
+        7
+      ],
+      "labels": [
+        "cb542"
+      ],
+      "xref_summaries": [
+        "&b542 referenced 1 time by &b53c"
+      ],
+      "references": [
+        {
+          "addr": 46396,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "and",
+      "operand": "#7"
+    },
+    {
+      "addr": 46404,
+      "bytes": [
         73,
-        7,
-        170,
+        7
+      ],
+      "type": "code",
+      "mnemonic": "eor",
+      "operand": "#7"
+    },
+    {
+      "addr": 46406,
+      "bytes": [
+        170
+      ],
+      "type": "code",
+      "mnemonic": "tax"
+    },
+    {
+      "addr": 46407,
+      "bytes": [
         32,
         247,
-        177,
-        40,
+        177
+      ],
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "sub_cb1f7",
+      "target": 45559,
+      "target_label": "sub_cb1f7"
+    },
+    {
+      "addr": 46410,
+      "bytes": [
+        40
+      ],
+      "type": "code",
+      "mnemonic": "plp"
+    },
+    {
+      "addr": 46411,
+      "bytes": [
         160,
-        0,
+        0
+      ],
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "#0"
+    },
+    {
+      "addr": 46413,
+      "bytes": [
         240,
-        220,
-        216,
+        220
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "loop_cb52b",
+      "target": 46379,
+      "target_label": "loop_cb52b"
+    },
+    {
+      "addr": 46415,
+      "bytes": [
+        216
+      ],
+      "labels": [
+        "irq1v_handler"
+      ],
+      "type": "code",
+      "mnemonic": "cld"
+    },
+    {
+      "addr": 46416,
+      "bytes": [
         173,
         110,
-        254,
+        254
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "user_via_ier",
+      "target": 65134,
+      "target_label": "user_via_ier"
+    },
+    {
+      "addr": 46419,
+      "bytes": [
         45,
         109,
-        254,
+        254
+      ],
+      "type": "code",
+      "mnemonic": "and",
+      "operand": "user_via_ifr",
+      "target": 65133,
+      "target_label": "user_via_ifr"
+    },
+    {
+      "addr": 46422,
+      "bytes": [
         41,
-        24,
+        24
+      ],
+      "type": "code",
+      "mnemonic": "and",
+      "operand": "#&18"
+    },
+    {
+      "addr": 46424,
+      "bytes": [
         208,
-        13,
+        13
+      ],
+      "type": "code",
+      "mnemonic": "bne",
+      "operand": "cb567",
+      "target": 46439,
+      "target_label": "cb567"
+    },
+    {
+      "addr": 46426,
+      "bytes": [
         169,
-        181,
-        72,
+        181
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "#&b5"
+    },
+    {
+      "addr": 46428,
+      "bytes": [
+        72
+      ],
+      "type": "code",
+      "mnemonic": "pha"
+    },
+    {
+      "addr": 46429,
+      "bytes": [
         169,
-        102,
-        72,
-        8,
+        102
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "#&66"
+    },
+    {
+      "addr": 46431,
+      "bytes": [
+        72
+      ],
+      "type": "code",
+      "mnemonic": "pha"
+    },
+    {
+      "addr": 46432,
+      "bytes": [
+        8
+      ],
+      "type": "code",
+      "mnemonic": "php"
+    },
+    {
+      "addr": 46433,
+      "bytes": [
         165,
-        252,
+        252
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l00fc",
+      "target": 252,
+      "target_label": "l00fc"
+    },
+    {
+      "addr": 46435,
+      "bytes": [
         108,
         157,
-        13,
-        96,
-        218,
+        13
+      ],
+      "type": "code",
+      "mnemonic": "jmp",
+      "operand": "(l0d9d)",
+      "target": 3485,
+      "target_label": "l0d9d"
+    },
+    {
+      "addr": 46438,
+      "bytes": [
+        96
+      ],
+      "type": "code",
+      "mnemonic": "rts"
+    },
+    {
+      "addr": 46439,
+      "bytes": [
+        218
+      ],
+      "labels": [
+        "cb567"
+      ],
+      "xref_summaries": [
+        "&b567 referenced 1 time by &b558"
+      ],
+      "references": [
+        {
+          "addr": 46424,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "phx"
+    },
+    {
+      "addr": 46440,
+      "bytes": [
         174,
         96,
-        254,
-        90,
-        168,
+        254
+      ],
+      "type": "code",
+      "mnemonic": "ldx",
+      "operand": "user_via_orb_irb",
+      "target": 65120,
+      "target_label": "user_via_orb_irb"
+    },
+    {
+      "addr": 46443,
+      "bytes": [
+        90
+      ],
+      "type": "code",
+      "mnemonic": "phy"
+    },
+    {
+      "addr": 46444,
+      "bytes": [
+        168
+      ],
+      "type": "code",
+      "mnemonic": "tay"
+    },
+    {
+      "addr": 46445,
+      "bytes": [
         165,
-        132,
-        72,
+        132
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0084",
+      "target": 132,
+      "target_label": "l0084"
+    },
+    {
+      "addr": 46447,
+      "bytes": [
+        72
+      ],
+      "type": "code",
+      "mnemonic": "pha"
+    },
+    {
+      "addr": 46448,
+      "bytes": [
         165,
-        133,
-        72,
-        218,
-        90,
+        133
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0085",
+      "target": 133,
+      "target_label": "l0085"
+    },
+    {
+      "addr": 46450,
+      "bytes": [
+        72
+      ],
+      "type": "code",
+      "mnemonic": "pha"
+    },
+    {
+      "addr": 46451,
+      "bytes": [
+        218
+      ],
+      "type": "code",
+      "mnemonic": "phx"
+    },
+    {
+      "addr": 46452,
+      "bytes": [
+        90
+      ],
+      "type": "code",
+      "mnemonic": "phy"
+    },
+    {
+      "addr": 46453,
+      "bytes": [
         164,
-        244,
+        244
+      ],
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "romsel_copy",
+      "target": 244,
+      "target_label": "romsel_copy"
+    },
+    {
+      "addr": 46455,
+      "bytes": [
         185,
         240,
-        13,
-        24,
+        13
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "rom_wksp_table,y",
+      "target": 3568,
+      "target_label": "rom_wksp_table"
+    },
+    {
+      "addr": 46458,
+      "bytes": [
+        24
+      ],
+      "type": "code",
+      "mnemonic": "clc"
+    },
+    {
+      "addr": 46459,
+      "bytes": [
         105,
-        3,
+        3
+      ],
+      "type": "code",
+      "mnemonic": "adc",
+      "operand": "#3"
+    },
+    {
+      "addr": 46461,
+      "bytes": [
         133,
-        133,
+        133
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0085",
+      "target": 133,
+      "target_label": "l0085"
+    },
+    {
+      "addr": 46463,
+      "bytes": [
         169,
-        68,
+        68
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "#&44"
+    },
+    {
+      "addr": 46465,
+      "bytes": [
         133,
-        132,
+        132
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0084",
+      "target": 132,
+      "target_label": "l0084"
+    },
+    {
+      "addr": 46467,
+      "bytes": [
         32,
         212,
         182
       ],
-      "type": "byte",
-      "values": [
-        7,
-        73,
-        7,
-        170,
-        32,
-        247,
-        177,
-        40,
-        160,
-        0,
-        240,
-        220,
-        216,
-        173,
-        110,
-        254,
-        45,
-        109,
-        254,
-        41,
-        24,
-        208,
-        13,
-        169,
-        181,
-        72,
-        169,
-        102,
-        72,
-        8,
-        165,
-        252,
-        108,
-        157,
-        13,
-        96,
-        218,
-        174,
-        96,
-        254,
-        90,
-        168,
-        165,
-        132,
-        72,
-        165,
-        133,
-        72,
-        218,
-        90,
-        164,
-        244,
-        185,
-        240,
-        13,
-        24,
-        105,
-        3,
-        133,
-        133,
-        169,
-        68,
-        133,
-        132,
-        32,
-        212,
-        182
-      ]
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "sub_cb6d4",
+      "target": 46804,
+      "target_label": "sub_cb6d4"
     },
     {
       "addr": 46470,
       "bytes": [
-        122,
-        32,
-        91
+        122
       ],
-      "type": "string",
-      "string": "z ["
+      "type": "code",
+      "mnemonic": "ply"
     },
     {
-      "addr": 46473,
+      "addr": 46471,
       "bytes": [
-        182,
-        152,
-        41,
-        16,
-        240
+        32,
+        91,
+        182
       ],
-      "type": "byte",
-      "values": [
-        182,
-        152,
-        41,
-        16,
-        240
-      ]
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "sub_cb65b",
+      "target": 46683,
+      "target_label": "sub_cb65b"
     },
     {
-      "addr": 46478,
+      "addr": 46474,
+      "bytes": [
+        152
+      ],
+      "type": "code",
+      "mnemonic": "tya"
+    },
+    {
+      "addr": 46475,
+      "bytes": [
+        41,
+        16
+      ],
+      "type": "code",
+      "mnemonic": "and",
+      "operand": "#&10"
+    },
+    {
+      "addr": 46477,
+      "bytes": [
+        240,
+        61
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb5cc",
+      "target": 46540,
+      "target_label": "cb5cc"
+    },
+    {
+      "addr": 46479,
+      "bytes": [
+        104
+      ],
+      "type": "code",
+      "mnemonic": "pla"
+    },
+    {
+      "addr": 46480,
+      "bytes": [
+        72
+      ],
+      "type": "code",
+      "mnemonic": "pha"
+    },
+    {
+      "addr": 46481,
       "bytes": [
         61,
-        104,
-        72,
-        61
+        204,
+        182
       ],
-      "type": "string",
-      "string": "=hH="
+      "type": "code",
+      "mnemonic": "and",
+      "operand": "lb6cc,x",
+      "target": 46796,
+      "target_label": "lb6cc"
     },
     {
-      "addr": 46482,
+      "addr": 46484,
       "bytes": [
-        204,
-        182,
         240,
-        29,
+        29
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb5b3",
+      "target": 46515,
+      "target_label": "cb5b3"
+    },
+    {
+      "addr": 46486,
+      "bytes": [
         173,
         5,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0905",
+      "target": 2309,
+      "target_label": "l0905"
+    },
+    {
+      "addr": 46489,
+      "bytes": [
         201,
-        4,
+        4
+      ],
+      "type": "code",
+      "mnemonic": "cmp",
+      "operand": "#4"
+    },
+    {
+      "addr": 46491,
+      "bytes": [
         208,
-        7,
+        7
+      ],
+      "type": "code",
+      "mnemonic": "bne",
+      "operand": "cb5a4",
+      "target": 46500,
+      "target_label": "cb5a4"
+    },
+    {
+      "addr": 46493,
+      "bytes": [
         173,
         4,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0904",
+      "target": 2308,
+      "target_label": "l0904"
+    },
+    {
+      "addr": 46496,
+      "bytes": [
         201,
-        252,
+        252
+      ],
+      "type": "code",
+      "mnemonic": "cmp",
+      "operand": "#&fc"
+    },
+    {
+      "addr": 46498,
+      "bytes": [
         176,
-        40,
+        40
+      ],
+      "type": "code",
+      "mnemonic": "bcs",
+      "operand": "cb5cc",
+      "target": 46540,
+      "target_label": "cb5cc"
+    },
+    {
+      "addr": 46500,
+      "bytes": [
         173,
         4,
-        9,
+        9
+      ],
+      "labels": [
+        "cb5a4"
+      ],
+      "xref_summaries": [
+        "&b5a4 referenced 1 time by &b59b"
+      ],
+      "references": [
+        {
+          "addr": 46491,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0904",
+      "target": 2308,
+      "target_label": "l0904"
+    },
+    {
+      "addr": 46503,
+      "bytes": [
         105,
-        4,
+        4
+      ],
+      "type": "code",
+      "mnemonic": "adc",
+      "operand": "#4"
+    },
+    {
+      "addr": 46505,
+      "bytes": [
         141,
         4,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0904",
+      "target": 2308,
+      "target_label": "l0904"
+    },
+    {
+      "addr": 46508,
+      "bytes": [
         144,
-        3,
+        3
+      ],
+      "type": "code",
+      "mnemonic": "bcc",
+      "operand": "cb5b1",
+      "target": 46513,
+      "target_label": "cb5b1"
+    },
+    {
+      "addr": 46510,
+      "bytes": [
         238,
         5,
-        9,
-        128,
-        25,
-        173,
-        4,
-        9,
-        13,
-        5,
-        9,
-        240,
-        17,
-        173,
-        4,
-        9,
-        56,
-        233,
-        4,
-        141,
-        4,
-        9,
-        173,
-        5,
-        9,
-        233,
-        0,
-        141,
-        5,
-        9,
-        152,
-        41,
-        8,
-        240
+        9
       ],
-      "type": "byte",
-      "values": [
-        204,
-        182,
-        240,
-        29,
-        173,
-        5,
-        9,
-        201,
-        4,
-        208,
-        7,
-        173,
-        4,
-        9,
-        201,
-        252,
-        176,
-        40,
-        173,
-        4,
-        9,
-        105,
-        4,
-        141,
-        4,
-        9,
-        144,
-        3,
-        238,
-        5,
-        9,
-        128,
-        25,
-        173,
-        4,
-        9,
-        13,
-        5,
-        9,
-        240,
-        17,
-        173,
-        4,
-        9,
-        56,
-        233,
-        4,
-        141,
-        4,
-        9,
-        173,
-        5,
-        9,
-        233,
-        0,
-        141,
-        5,
-        9,
-        152,
-        41,
-        8,
-        240
-      ]
+      "type": "code",
+      "mnemonic": "inc",
+      "operand": "l0905",
+      "target": 2309,
+      "target_label": "l0905"
     },
     {
-      "addr": 46544,
+      "addr": 46513,
       "bytes": [
-        56,
-        104,
-        61
+        128,
+        25
       ],
-      "type": "string",
-      "string": "8h="
+      "labels": [
+        "cb5b1"
+      ],
+      "xref_summaries": [
+        "&b5b1 referenced 1 time by &b5ac"
+      ],
+      "references": [
+        {
+          "addr": 46508,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "bra",
+      "operand": "cb5cc",
+      "target": 46540,
+      "target_label": "cb5cc"
     },
     {
-      "addr": 46547,
+      "addr": 46515,
       "bytes": [
+        173,
+        4,
+        9
+      ],
+      "labels": [
+        "cb5b3"
+      ],
+      "xref_summaries": [
+        "&b5b3 referenced 1 time by &b594"
+      ],
+      "references": [
+        {
+          "addr": 46484,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0904",
+      "target": 2308,
+      "target_label": "l0904"
+    },
+    {
+      "addr": 46518,
+      "bytes": [
+        13,
+        5,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "ora",
+      "operand": "l0905",
+      "target": 2309,
+      "target_label": "l0905"
+    },
+    {
+      "addr": 46521,
+      "bytes": [
+        240,
+        17
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb5cc",
+      "target": 46540,
+      "target_label": "cb5cc"
+    },
+    {
+      "addr": 46523,
+      "bytes": [
+        173,
+        4,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0904",
+      "target": 2308,
+      "target_label": "l0904"
+    },
+    {
+      "addr": 46526,
+      "bytes": [
+        56
+      ],
+      "type": "code",
+      "mnemonic": "sec"
+    },
+    {
+      "addr": 46527,
+      "bytes": [
+        233,
+        4
+      ],
+      "type": "code",
+      "mnemonic": "sbc",
+      "operand": "#4"
+    },
+    {
+      "addr": 46529,
+      "bytes": [
+        141,
+        4,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0904",
+      "target": 2308,
+      "target_label": "l0904"
+    },
+    {
+      "addr": 46532,
+      "bytes": [
+        173,
+        5,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0905",
+      "target": 2309,
+      "target_label": "l0905"
+    },
+    {
+      "addr": 46535,
+      "bytes": [
+        233,
+        0
+      ],
+      "type": "code",
+      "mnemonic": "sbc",
+      "operand": "#0"
+    },
+    {
+      "addr": 46537,
+      "bytes": [
+        141,
+        5,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0905",
+      "target": 2309,
+      "target_label": "l0905"
+    },
+    {
+      "addr": 46540,
+      "bytes": [
+        152
+      ],
+      "labels": [
+        "cb5cc"
+      ],
+      "xref_summaries": [
+        "&b5cc referenced 4 times by &b58d, &b5a2, &b5b1, &b5b9"
+      ],
+      "references": [
+        {
+          "addr": 46477,
+          "kind": "direct"
+        },
+        {
+          "addr": 46498,
+          "kind": "direct"
+        },
+        {
+          "addr": 46513,
+          "kind": "direct"
+        },
+        {
+          "addr": 46521,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "tya"
+    },
+    {
+      "addr": 46541,
+      "bytes": [
+        41,
+        8
+      ],
+      "type": "code",
+      "mnemonic": "and",
+      "operand": "#8"
+    },
+    {
+      "addr": 46543,
+      "bytes": [
+        240,
+        56
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb609",
+      "target": 46601,
+      "target_label": "cb609"
+    },
+    {
+      "addr": 46545,
+      "bytes": [
+        104
+      ],
+      "type": "code",
+      "mnemonic": "pla"
+    },
+    {
+      "addr": 46546,
+      "bytes": [
+        61,
         203,
-        182,
+        182
+      ],
+      "type": "code",
+      "mnemonic": "and",
+      "operand": "lb6cb,x",
+      "target": 46795,
+      "target_label": "lb6cb"
+    },
+    {
+      "addr": 46549,
+      "bytes": [
         240,
-        26,
+        26
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb5f1",
+      "target": 46577,
+      "target_label": "cb5f1"
+    },
+    {
+      "addr": 46551,
+      "bytes": [
         173,
         7,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0907",
+      "target": 2311,
+      "target_label": "l0907"
+    },
+    {
+      "addr": 46554,
+      "bytes": [
         201,
-        3,
+        3
+      ],
+      "type": "code",
+      "mnemonic": "cmp",
+      "operand": "#3"
+    },
+    {
+      "addr": 46556,
+      "bytes": [
         173,
         6,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0906",
+      "target": 2310,
+      "target_label": "l0906"
+    },
+    {
+      "addr": 46559,
+      "bytes": [
         144,
-        4,
+        4
+      ],
+      "type": "code",
+      "mnemonic": "bcc",
+      "operand": "cb5e5",
+      "target": 46565,
+      "target_label": "cb5e5"
+    },
+    {
+      "addr": 46561,
+      "bytes": [
         201,
-        252,
+        252
+      ],
+      "type": "code",
+      "mnemonic": "cmp",
+      "operand": "#&fc"
+    },
+    {
+      "addr": 46563,
+      "bytes": [
         176,
-        37,
+        37
+      ],
+      "type": "code",
+      "mnemonic": "bcs",
+      "operand": "cb60a",
+      "target": 46602,
+      "target_label": "cb60a"
+    },
+    {
+      "addr": 46565,
+      "bytes": [
         105,
-        4,
+        4
+      ],
+      "labels": [
+        "cb5e5"
+      ],
+      "xref_summaries": [
+        "&b5e5 referenced 1 time by &b5df"
+      ],
+      "references": [
+        {
+          "addr": 46559,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "adc",
+      "operand": "#4"
+    },
+    {
+      "addr": 46567,
+      "bytes": [
         141,
         6,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0906",
+      "target": 2310,
+      "target_label": "l0906"
+    },
+    {
+      "addr": 46570,
+      "bytes": [
         144,
-        30,
+        30
+      ],
+      "type": "code",
+      "mnemonic": "bcc",
+      "operand": "cb60a",
+      "target": 46602,
+      "target_label": "cb60a"
+    },
+    {
+      "addr": 46572,
+      "bytes": [
         238,
         7,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "inc",
+      "operand": "l0907",
+      "target": 2311,
+      "target_label": "l0907"
+    },
+    {
+      "addr": 46575,
+      "bytes": [
         128,
-        25,
+        25
+      ],
+      "type": "code",
+      "mnemonic": "bra",
+      "operand": "cb60a",
+      "target": 46602,
+      "target_label": "cb60a"
+    },
+    {
+      "addr": 46577,
+      "bytes": [
         173,
         6,
-        9,
+        9
+      ],
+      "labels": [
+        "cb5f1"
+      ],
+      "xref_summaries": [
+        "&b5f1 referenced 1 time by &b5d5"
+      ],
+      "references": [
+        {
+          "addr": 46549,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0906",
+      "target": 2310,
+      "target_label": "l0906"
+    },
+    {
+      "addr": 46580,
+      "bytes": [
         13,
         7,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "ora",
+      "operand": "l0907",
+      "target": 2311,
+      "target_label": "l0907"
+    },
+    {
+      "addr": 46583,
+      "bytes": [
         240,
-        17,
+        17
+      ],
+      "type": "code",
+      "mnemonic": "beq",
+      "operand": "cb60a",
+      "target": 46602,
+      "target_label": "cb60a"
+    },
+    {
+      "addr": 46585,
+      "bytes": [
         173,
         6,
-        9,
-        56,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l0906",
+      "target": 2310,
+      "target_label": "l0906"
+    },
+    {
+      "addr": 46588,
+      "bytes": [
+        56
+      ],
+      "type": "code",
+      "mnemonic": "sec"
+    },
+    {
+      "addr": 46589,
+      "bytes": [
         233,
-        4,
+        4
+      ],
+      "type": "code",
+      "mnemonic": "sbc",
+      "operand": "#4"
+    },
+    {
+      "addr": 46591,
+      "bytes": [
         141,
         6,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0906",
+      "target": 2310,
+      "target_label": "l0906"
+    },
+    {
+      "addr": 46594,
+      "bytes": [
         176,
-        6,
+        6
+      ],
+      "type": "code",
+      "mnemonic": "bcs",
+      "operand": "cb60a",
+      "target": 46602,
+      "target_label": "cb60a"
+    },
+    {
+      "addr": 46596,
+      "bytes": [
         206,
         7,
-        9,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "dec",
+      "operand": "l0907",
+      "target": 2311,
+      "target_label": "l0907"
+    },
+    {
+      "addr": 46599,
+      "bytes": [
         128,
-        1,
-        104,
+        1
+      ],
+      "type": "code",
+      "mnemonic": "bra",
+      "operand": "cb60a",
+      "target": 46602,
+      "target_label": "cb60a"
+    },
+    {
+      "addr": 46601,
+      "bytes": [
+        104
+      ],
+      "labels": [
+        "cb609"
+      ],
+      "xref_summaries": [
+        "&b609 referenced 1 time by &b5cf"
+      ],
+      "references": [
+        {
+          "addr": 46543,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "pla"
+    },
+    {
+      "addr": 46602,
+      "bytes": [
         173,
         96,
-        254,
+        254
+      ],
+      "labels": [
+        "cb60a"
+      ],
+      "xref_summaries": [
+        "&b60a referenced 6 times by &b5e3, &b5ea, &b5ef, &b5f7, &b602, &b607"
+      ],
+      "references": [
+        {
+          "addr": 46563,
+          "kind": "direct"
+        },
+        {
+          "addr": 46570,
+          "kind": "direct"
+        },
+        {
+          "addr": 46575,
+          "kind": "direct"
+        },
+        {
+          "addr": 46583,
+          "kind": "direct"
+        },
+        {
+          "addr": 46594,
+          "kind": "direct"
+        },
+        {
+          "addr": 46599,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "user_via_orb_irb",
+      "target": 65120,
+      "target_label": "user_via_orb_irb"
+    },
+    {
+      "addr": 46605,
+      "bytes": [
         32,
         212,
-        182,
-        104,
+        182
+      ],
+      "type": "code",
+      "mnemonic": "jsr",
+      "operand": "sub_cb6d4",
+      "target": 46804,
+      "target_label": "sub_cb6d4"
+    },
+    {
+      "addr": 46608,
+      "bytes": [
+        104
+      ],
+      "type": "code",
+      "mnemonic": "pla"
+    },
+    {
+      "addr": 46609,
+      "bytes": [
         133,
+        133
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0085",
+      "target": 133,
+      "target_label": "l0085"
+    },
+    {
+      "addr": 46611,
+      "bytes": [
+        104
+      ],
+      "type": "code",
+      "mnemonic": "pla"
+    },
+    {
+      "addr": 46612,
+      "bytes": [
         133,
-        104,
-        133,
-        132,
-        122,
-        250,
+        132
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0084",
+      "target": 132,
+      "target_label": "l0084"
+    },
+    {
+      "addr": 46614,
+      "bytes": [
+        122
+      ],
+      "type": "code",
+      "mnemonic": "ply"
+    },
+    {
+      "addr": 46615,
+      "bytes": [
+        250
+      ],
+      "type": "code",
+      "mnemonic": "plx"
+    },
+    {
+      "addr": 46616,
+      "bytes": [
         165,
-        252,
+        252
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "l00fc",
+      "target": 252,
+      "target_label": "l00fc"
+    },
+    {
+      "addr": 46618,
+      "bytes": [
         96
       ],
-      "type": "byte",
-      "values": [
-        203,
-        182,
-        240,
-        26,
-        173,
-        7,
-        9,
-        201,
-        3,
-        173,
-        6,
-        9,
-        144,
-        4,
-        201,
-        252,
-        176,
-        37,
-        105,
-        4,
-        141,
-        6,
-        9,
-        144,
-        30,
-        238,
-        7,
-        9,
-        128,
-        25,
-        173,
-        6,
-        9,
-        13,
-        7,
-        9,
-        240,
-        17,
-        173,
-        6,
-        9,
-        56,
-        233,
-        4,
-        141,
-        6,
-        9,
-        176,
-        6,
-        206,
-        7,
-        9,
-        128,
-        1,
-        104,
-        173,
-        96,
-        254,
-        32,
-        212,
-        182,
-        104,
-        133,
-        133,
-        104,
-        133,
-        132,
-        122,
-        250,
-        165,
-        252,
-        96
-      ]
+      "type": "code",
+      "mnemonic": "rts"
     },
     {
       "addr": 46619,
@@ -91631,9 +91788,17 @@
         "sub_cb65b"
       ],
       "xref_summaries": [
-        "&b65b referenced 1 time by &b67e"
+        "&b65b referenced 3 times by &b534, &b587, &b67e"
       ],
       "references": [
+        {
+          "addr": 46388,
+          "kind": "direct"
+        },
+        {
+          "addr": 46471,
+          "kind": "direct"
+        },
         {
           "addr": 46718,
           "kind": "direct"
@@ -92332,33 +92497,7 @@
     {
       "addr": 46794,
       "bytes": [
-        4,
-        16,
-        8,
-        5,
-        224,
-        32,
-        64,
-        128,
-        4,
-        1,
-        160,
-        6,
-        190,
-        4,
-        9,
-        177,
-        132,
-        153,
-        4,
-        9,
-        138,
-        145,
-        132,
-        136,
-        16,
-        242,
-        96
+        4
       ],
       "labels": [
         "lb6ca"
@@ -92374,8 +92513,34 @@
       ],
       "type": "byte",
       "values": [
-        4,
-        16,
+        4
+      ]
+    },
+    {
+      "addr": 46795,
+      "bytes": [
+        16
+      ],
+      "labels": [
+        "lb6cb"
+      ],
+      "xref_summaries": [
+        "&b6cb used as index base 1 time by &b5d2"
+      ],
+      "references": [
+        {
+          "addr": 46546,
+          "kind": "indexed"
+        }
+      ],
+      "type": "byte",
+      "values": [
+        16
+      ]
+    },
+    {
+      "addr": 46796,
+      "bytes": [
         8,
         5,
         224,
@@ -92383,25 +92548,155 @@
         64,
         128,
         4,
-        1,
+        1
+      ],
+      "labels": [
+        "lb6cc"
+      ],
+      "xref_summaries": [
+        "&b6cc used as index base 1 time by &b591"
+      ],
+      "references": [
+        {
+          "addr": 46481,
+          "kind": "indexed"
+        }
+      ],
+      "type": "byte",
+      "values": [
+        8,
+        5,
+        224,
+        32,
+        64,
+        128,
+        4,
+        1
+      ]
+    },
+    {
+      "addr": 46804,
+      "bytes": [
         160,
-        6,
+        6
+      ],
+      "labels": [
+        "sub_cb6d4"
+      ],
+      "xref_summaries": [
+        "&b6d4 referenced 2 times by &b583, &b60d"
+      ],
+      "references": [
+        {
+          "addr": 46467,
+          "kind": "direct"
+        },
+        {
+          "addr": 46605,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "ldy",
+      "operand": "#6"
+    },
+    {
+      "addr": 46806,
+      "bytes": [
         190,
         4,
-        9,
+        9
+      ],
+      "labels": [
+        "loop_cb6d6"
+      ],
+      "xref_summaries": [
+        "&b6d6 referenced 1 time by &b6e2"
+      ],
+      "references": [
+        {
+          "addr": 46818,
+          "kind": "direct"
+        }
+      ],
+      "type": "code",
+      "mnemonic": "ldx",
+      "operand": "l0904,y",
+      "target": 2308,
+      "target_label": "l0904"
+    },
+    {
+      "addr": 46809,
+      "bytes": [
         177,
-        132,
+        132
+      ],
+      "type": "code",
+      "mnemonic": "lda",
+      "operand": "(l0084),y",
+      "target": 132,
+      "target_label": "l0084"
+    },
+    {
+      "addr": 46811,
+      "bytes": [
         153,
         4,
-        9,
-        138,
+        9
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "l0904,y",
+      "target": 2308,
+      "target_label": "l0904"
+    },
+    {
+      "addr": 46814,
+      "bytes": [
+        138
+      ],
+      "type": "code",
+      "mnemonic": "txa"
+    },
+    {
+      "addr": 46815,
+      "bytes": [
         145,
-        132,
-        136,
+        132
+      ],
+      "type": "code",
+      "mnemonic": "sta",
+      "operand": "(l0084),y",
+      "target": 132,
+      "target_label": "l0084"
+    },
+    {
+      "addr": 46817,
+      "bytes": [
+        136
+      ],
+      "type": "code",
+      "mnemonic": "dey"
+    },
+    {
+      "addr": 46818,
+      "bytes": [
         16,
-        242,
+        242
+      ],
+      "type": "code",
+      "mnemonic": "bpl",
+      "operand": "loop_cb6d6",
+      "target": 46806,
+      "target_label": "loop_cb6d6"
+    },
+    {
+      "addr": 46820,
+      "bytes": [
         96
-      ]
+      ],
+      "type": "code",
+      "mnemonic": "rts"
     },
     {
       "addr": 46821,
@@ -100053,14 +100348,6 @@
         103,
         101
       ],
-      "labels": [
-        "lbfb7"
-      ],
-      "sub_labels": {
-        "49149": [
-          "lbffd"
-        ]
-      },
       "xref_summaries": [
         "&bffd used as index base 4 times by &8502, &8508, &8559, &8baf"
       ],
@@ -100071,9 +100358,6 @@
       "addr": 49151,
       "bytes": [
         13
-      ],
-      "labels": [
-        "lbfff"
       ],
       "xref_summaries": [
         "&bfff used as index base 2 times by &8b90, &8be0"

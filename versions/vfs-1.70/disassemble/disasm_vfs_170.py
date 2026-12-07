@@ -38,11 +38,91 @@ d.use_environment('acorn_mos')
 d.use_environment('acorn_master_hardware')
 d.use_environment('acorn_sideways_rom')
 
+# The AIV SCSI host adapter is not part of any dasmos environment: it
+# sits on the Master's internal 1 MHz bus connector, and VFS addresses
+# its four registers at &FE80-&FE83. Declare them as external hardware
+# here; the d.label() calls further down add their descriptions.
+for _addr, _name in [(0xFE80, 'scsi_data'), (0xFE81, 'scsi_status'),
+                     (0xFE82, 'scsi_select'), (0xFE83, 'scsi_irq_enable')]:
+    d.optional_label(_addr, _name)
+
 # Service-call dispatch tables (PHA/PHA/RTS, target - 1).
 for _i in range(10):
     d.rts_code_ptr(0x8F86 + _i, 0x8F90 + _i)
 for _i in range(9):
     d.rts_code_ptr(0x8F9A + _i, 0x8FA3 + _i)
+
+# ---------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------
+d.constant(0x08, 'adfs_filing_system_number')
+d.constant(0x8F, 'osbyte_issue_service_request')
+d.constant(0xA8, 'osbyte_read_address_of_rom_pointer_table')
+d.constant(0xBA, 'osbyte_read_vdu_driver_screen_bank')
+d.constant(0xFF, 'osbyte_startup_options')
+d.constant(0x72, 'osword_disc_access')
+d.constant(0x03, 'service_auto_boot')
+d.constant(0x04, 'service_unrecognised_command')
+d.constant(0x08, 'service_unrecognised_osword')
+d.constant(0x09, 'service_unrecognised_help')
+d.constant(0x0E, 'service_read_file_handle_range')
+d.constant(0x12, 'service_select_filing_system')
+d.constant(0x21, 'service_close_all_files')
+d.constant(0x25, 'service_filing_system_info')
+d.constant(0x26, 'service_close_file_handles')
+d.constant(0x27, 'service_reset_claimed_areas')
+d.constant(0x92, 'err_aborted')
+d.constant(0x93, 'err_wont')
+d.constant(0x94, 'err_bad_parms')
+d.constant(0x96, 'err_cant_delete_csd')
+d.constant(0x97, 'err_cant_delete_library')
+d.constant(0x98, 'err_compaction_required')
+d.constant(0x99, 'err_map_full')
+d.constant(0xA8, 'err_broken_directory')
+d.constant(0xA9, 'err_bad_fs_map')
+d.constant(0xAA, 'err_bad_checksum')
+d.constant(0xB0, 'err_bad_rename')
+d.constant(0xB3, 'err_dir_full')
+d.constant(0xB4, 'err_dir_not_empty')
+d.constant(0xB7, 'err_outside_file')
+d.constant(0xBD, 'err_access_violation')
+d.constant(0xC0, 'err_too_many_open_files')
+d.constant(0xC1, 'err_not_open_for_update')
+d.constant(0xC2, 'err_already_open')
+d.constant(0xC3, 'err_locked')
+d.constant(0xC4, 'err_already_exists')
+d.constant(0xC6, 'err_disc_full')
+d.constant(0xC7, 'err_disc_error')
+d.constant(0xCA, 'err_data_lost')
+d.constant(0xCB, 'err_bad_opt')
+d.constant(0xCC, 'err_bad_name')
+d.constant(0xD6, 'err_not_found')
+d.constant(0xDE, 'err_channel')
+d.constant(0xDF, 'err_eof')
+d.constant(0xFD, 'err_wild_cards')
+d.constant(0xFE, 'err_bad_command')
+d.constant(0x0A, 'vfs_filing_system_number')
+d.constant(0x95, 'err_irq_already_indirected')
+d.constant(0xAD, 'err_turn_interlace_on')
+d.constant(0xC9, 'err_disc_read_only')
+d.constant(0xDC, 'err_bad_number')
+d.constant(0xFF, 'err_bad_parameter')
+
+# ---------------------------------------------------------------------
+# Indexed bases in the free space map and workspace
+# ---------------------------------------------------------------------
+# The FSM image sits at the start of Master hidden RAM (&C000), so the
+# "pre-entry" slots that the free-space code reaches with base-relative
+# indexing (fsm_sector_0-6/-3/-1,X with X >= 6/3/1) have addresses in
+# the top of this ROM. Every such access lands at &C000 or above.
+d.index_region(0xC000, 'fsm_sector_0', window=(-6, 3))
+d.index_region(0xC100, 'fsm_sector_1', window=(0, 3))
+d.index_base(0xC20D, 'wksp_entry_field_base', group='ram_workspace',
+             description="Index base for the directory-entry field copy: an entry's load/exec/length/attribute fields are read/written as base+Y with Y a field offset (&0A-&15), landing in the disc-op block at &C217-&C222.")
+d.index_base(0xC20E, 'wksp_entry_len_base', group='ram_workspace',
+             description="Index base for the entry length field (accessed as base+Y with Y a directory-entry field offset >= &12).")
+d.index_base(0xC2FE, 'wksp_alt_csd_sector', group='ram_workspace',
+             description="Index base for setting the CSD sector during subdirectory traversal: written as base+Y with Y=&16-&18, landing on wksp_csd_sector at &C314-&C316.")
 
 # ---------------------------------------------------------------------
 # Command tables
@@ -201,21 +281,27 @@ d.label(0x95CE, 'tbl_help_param_ptrs')
 for _i in range(8):
     d.byte(0x95CE + _i)
 
+# Handlers reached through extended vectors installed by service &27.
+d.entry(0xB4B6)
+d.label(0xB4B6, 'bytev_handler')
+d.entry(0xB54F)
+d.label(0xB54F, 'irq1v_handler')
+d.entry(0xB6D4)
+d.entry(0xB566)
+
+# *STEP F-codes for step values 255, 0 and 1 (indexed by value + 1).
+d.label(0xAD97, 'tbl_step_fcodes')
+d.byte(0xAD97, 3)
+
 # Routines followed by inline data.
 d.hook_subroutine(0x8C57, 'print_inline_string', stringhi_skip_hook)
+d.hook_subroutine(0xAB3D, 'print_inline_osasci', stringhi_skip_hook)
 d.hook_subroutine(0x8326, 'reload_fsm_and_dir_then_brk', brk_error_hook)
 d.hook_subroutine(0x8309, 'generate_disc_error', brk_error_hook)
 d.hook_subroutine(0x832F, 'generate_error_suffix_x', brk_error_hook)
 d.hook_subroutine(0x832D, 'generate_error_no_suffix', brk_error_hook)
 
 # BEGIN BASELINE
-d.label(0x00A0, 'zp_floppy_error', length=1, group='floppy_workspace', access='rw', description="WD1770 floppy driver: result / error code from the last disc operation.")
-d.label(0x00A1, 'zp_floppy_control', length=1, group='floppy_workspace', access='rw', description="WD1770 floppy driver: control flags for the current operation (read vs write direction, etc.).")
-d.label(0x00A2, 'zp_floppy_state', length=1, group='floppy_workspace', access='rw', description="WD1770 floppy driver: transfer state-machine flags, rotated through as the operation proceeds.")
-d.label(0x00A3, 'zp_floppy_track', length=1, group='floppy_workspace', access='rw', description="WD1770 floppy driver: target track for the current operation.")
-d.label(0x00A4, 'zp_floppy_sector', length=1, group='floppy_workspace', access='rw', description="WD1770 floppy driver: target sector for the current operation.")
-d.label(0x00A5, 'zp_floppy_track_num', length=1, group='floppy_workspace', access='rw', description="WD1770 floppy driver: physical track number, adjusted for the selected head / side.")
-d.label(0x00A6, 'zp_floppy_scratch', length=1, group='floppy_workspace', access='rw', description="WD1770 floppy driver: scratch byte, reused for three unrelated purposes. floppy_format_track holds the copy destination's high byte here; the format and multi-sector loops save the FDC read/write command byte here across the NMI wait; setup_track_for_rw holds the combined drive byte here while validating it. floppy_format_track likewise reuses zp_floppy_track, zp_floppy_sector and zp_floppy_track_num as a pair of copy pointers.")
 d.label(0x00B0, 'zp_ctrl_blk_lo', length=1, group='fs_workspace_temp', access='rw', description="Pointer to the current OSWORD &72 disc-access control block, low byte.")
 d.label(0x00B1, 'zp_ctrl_blk_hi', length=1, group='fs_workspace_temp', access='rw', description="Pointer to the current OSWORD &72 disc-access control block, high byte.")
 d.label(0x00B2, 'zp_mem_ptr_lo', length=1, group='fs_workspace_temp', access='rw', description="Pointer to the host memory address for the current data transfer, low byte.")
@@ -246,14 +332,12 @@ d.label(0x00CA, 'zp_temp_ptr_2', length=1, group='fs_workspace_persistent', acce
 d.label(0x00CB, 'zp_temp_ptr_3', length=1, group='fs_workspace_persistent', access='r', description="Temporary 4-byte pointer, byte 3.")
 d.label(0x00CC, 'zp_scsi_status', length=1, group='fs_workspace_persistent', access='rw', description="Holds a SCSI status byte read back from the host adapter while waiting for the bus to settle.")
 d.label(0x00CD, 'zp_adfs_flags', length=1, group='fs_workspace_persistent', access='rw', description="Primary ADFS state flags, the most heavily consulted flag byte. Bit 6 = Tube in use; also records Tube presence and other per-operation conditions.")
-d.label(0x00CE, 'zp_retry_count', length=1, group='fs_workspace_persistent', access='rw', description="Retry counter for disc operations, decremented on each failed attempt.")
 d.label(0x00CF, 'zp_channel_offset', length=1, group='fs_workspace_persistent', access='rw', description="Index of the current open-file channel within the channel tables.")
 d.label(0x00EF, 'zp_osbyte_last_a', length=1, group='mos_zero_page', access='r', description="MOS scratch: A on entry to the last OSBYTE / OSWORD. ADFS reads the OSWORD routine number here when dispatching OSWORD &72.")
 d.label(0x00F0, 'zp_osword_pb_ptr', length=1, group='mos_zero_page', access='rw', description="MOS scratch (X on the last OSBYTE / OSWORD): pointer to the OSWORD parameter block, low byte. ADFS reads the disc-access control-block address here.")
 d.label(0x00F1, 'zp_osword_pb_ptr_hi', length=1, group='mos_zero_page', access='r', description="MOS scratch (Y on the last OSBYTE / OSWORD): pointer to the OSWORD parameter block, high byte.")
 d.label(0x00F2, 'os_text_ptr', length=2, group='mos_zero_page', access='r', description="MOS command-line text pointer (&F2/&F3). ADFS reads through it to fetch each character of a *command tail.")
 d.label(0x00F4, 'romsel_copy', length=1, group='mos_zero_page', access='rw', description="MOS RAM copy of the paged-ROM select latch. ADFS reads it to discover its own ROM bank number.")
-d.label(0x00F6, 'osrdsc_ptr', length=2, group='mos_zero_page', access='rw', description="MOS address pointer (&F6/&F7) used with paged-ROM / OSRDSC access.")
 d.label(0x00FF, 'zp_escape_flag', length=1, group='mos_zero_page', access='r', description="MOS Escape flag (bit 7 set when an Escape is pending); ADFS polls it during long operations.")
 d.label(0x0100, 'brk_error_block')
 d.label(0x0101, 'brk_error_block_1')
@@ -262,22 +346,9 @@ d.label(0x0103, 'brk_error_block_3')
 d.label(0x0104, 'brk_error_block_4')
 d.label(0x0212, 'filev', length=2, group='os_vectors', access='w',
         description="MOS FILEV vector (OSFILE). ADFS points it at its own OSFILE handler when the filing system is selected.")
-d.label(0x0214, 'argsv', length=2, group='os_vectors', access='w',
-        description="MOS ARGSV vector (OSARGS), claimed by ADFS on selection.")
-d.label(0x0216, 'bgetv', length=2, group='os_vectors', access='w',
-        description="MOS BGETV vector (OSBGET), claimed by ADFS on selection.")
-d.label(0x0218, 'bputv', length=2, group='os_vectors', access='w',
-        description="MOS BPUTV vector (OSBPUT), claimed by ADFS on selection.")
-d.label(0x021A, 'gbpbv', length=2, group='os_vectors', access='w',
-        description="MOS GBPBV vector (OSGBPB), claimed by ADFS on selection.")
-d.label(0x021C, 'findv', length=2, group='os_vectors', access='w',
-        description="MOS FINDV vector (OSFIND), claimed by ADFS on selection.")
 d.label(0x021E, 'fscv', length=2, group='os_vectors', access='rw',
         description="MOS FSCV vector (filing-system control). ADFS claims it on selection and the MOS calls through it for *commands, file-system selection and similar control operations.")
-d.label(0x028D, 'last_break_type', length=1, group='os_vectors', access='r',
-        description="MOS last-break-type flag (0=soft, 1=power-on, 2=hard). ADFS reads it during initialisation to decide how much state to rebuild.")
 d.label(0x0406, 'tube_entry')
-d.label(0x06A9, 'ext_vec_fsc_lo')
 d.label(0x0DF0, 'rom_wksp_table', length=1, group='rom_wksp_table', access='rw', description="Base of the sideways-ROM private workspace table (&0DF0-&0DFF, one byte per ROM bank holding the high byte of that ROM's private RAM). ADFS reads and updates its own bank's entry.")
 d.label(0x8025, 'claim_tube')
 d.entry(0x8025)
@@ -5043,11 +5114,8 @@ d.label(0xAFB5, 'set_format_sector_id')
 d.comment(0xAFB5, 'Clear sector position counter', align=Align.INLINE)
 d.comment(0xAFB7, 'Store in NMI workspace', align=Align.INLINE)
 d.label(0xC000, 'fsm_sector_0', length=1, group='free_space_map', access='rw', description="Free space map sector 0 (&C000-&C0FF), the RAM image of on-disc sector 0. Holds the START sector address of each free-space fragment, 3 bytes per fragment, lowest first.")
-d.label(0xC0FA, 'fsm_s0_reserved', length=1, group='free_space_map', access='r', description="Reserved byte in FSM sector 0, just below the total-disc-size field. The compaction also reaches it as fsm_sector_1-6 (the notional entry before the first length entry).")
 d.label(0xC0FB, 'fsm_s0_pre_disc_size', length=1, group='free_space_map', access='r', description="Byte just below the total-disc-size field in FSM sector 0; read by the Y-indexed loop that fetches the size.")
-d.label(0xC0FC, 'fsm_s0_disc_size_lo', length=1, group='free_space_map', access='rw', description="Total number of sectors on the disc (3-byte little-endian), low byte, in FSM sector 0.")
 d.label(0xC0FD, 'fsm_s0_disc_size_mid', length=1, group='free_space_map', access='rw', description="Total number of sectors on the disc, middle byte.")
-d.label(0xC0FE, 'fsm_s0_disc_size_hi', length=1, group='free_space_map', access='r', description="Total number of sectors on the disc, high byte.")
 d.label(0xC0FF, 'fsm_s0_checksum', length=1, group='free_space_map', access='rw', description="Checksum byte of FSM sector 0 (validates the free-space start-address map).")
 d.label(0xC100, 'fsm_sector_1', length=1, group='free_space_map', access='rw', description="Free space map sector 1 (&C100-&C1FF), the RAM image of on-disc sector 1. Holds the LENGTH in sectors of each free-space fragment, 3 bytes each, paired by index with the start addresses in [sector 0](address:0E00).")
 d.label(0xC1FB, 'fsm_s1_disc_id_lo', length=1, group='free_space_map', access='rw', description="Disc identifier (random 16-bit value assigned at format), low byte, in FSM sector 1.")
@@ -5055,7 +5123,6 @@ d.label(0xC1FC, 'fsm_s1_disc_id_hi', length=1, group='free_space_map', access='r
 d.label(0xC1FD, 'fsm_s1_boot_option', length=1, group='free_space_map', access='rw', description="Boot option (*OPT 4 value, 0-3) stored in FSM sector 1.")
 d.label(0xC1FE, 'fsm_s1_end_of_list_ptr', length=1, group='free_space_map', access='rw', description="Pointer to the end of the free-space list: the number of free-space fragments times 3. Zero means the disc is full.")
 d.label(0xC1FF, 'fsm_s1_checksum', length=1, group='free_space_map', access='rw', description="Checksum byte of FSM sector 1 (validates the free-space length map and disc parameters).")
-d.label(0xC200, 'wksp', length=1, group='ram_workspace', access='rw', description="Base of ADFS's private workspace (&C200-&C3FF); holds the default retry count.")
 d.label(0xC201, 'wksp_buf_sec_lo', length=1, group='ram_workspace', access='rw', description="Sector address of the data currently in the sector buffer, low byte (mid/high at &C202/&C203).")
 d.label(0xC202, 'wksp_buf_sec_mid', length=1, group='ram_workspace', access='rw')
 d.label(0xC203, 'wksp_buf_sec_hi', length=1, group='ram_workspace', access='rw')
@@ -5063,7 +5130,6 @@ d.label(0xC204, 'wksp_buf_flag', length=1, group='ram_workspace', access='rw', d
 d.label(0xC208, 'wksp_buf_flag_1', length=1, group='ram_workspace', access='w')
 d.label(0xC20C, 'wksp_buf_flag_2', length=1, group='ram_workspace', access='w')
 d.label(0xC210, 'wksp_osword_block', length=1, group='ram_workspace', access='w', description="OSWORD parameter block used to issue low-level disc operations.")
-d.label(0xC211, 'wksp_entry_calc_base', length=1, group='ram_workspace', access='r')
 d.label(0xC214, 'wksp_disc_op_block', length=1, group='ram_workspace', access='w', description="Low-level disc-operation control block: the result, transfer address, command, sector, count and control fields follow.")
 d.label(0xC215, 'wksp_disc_op_result', length=1, group='ram_workspace', access='rw', description="Disc-operation result / status byte.")
 d.label(0xC216, 'wksp_disc_op_mem_addr', length=1, group='ram_workspace', access='rw', description="Host transfer address for the disc operation, byte 0 (4-byte address &C216-&C219).")
@@ -5080,7 +5146,6 @@ d.label(0xC220, 'wksp_disc_op_transfer_len', length=1, group='ram_workspace', ac
 d.label(0xC221, 'wksp_disc_op_xfer_len_1', length=1, group='ram_workspace', access='rw')
 d.label(0xC222, 'wksp_disc_op_xfer_len_2', length=1, group='ram_workspace', access='rw')
 d.label(0xC223, 'wksp_disc_op_xfer_len_3', length=1, group='ram_workspace', access='rw')
-d.label(0xC224, 'wksp_entry_size_base', length=1, group='ram_workspace', access='w', description="Scratch for an object's sector count during directory-entry processing.")
 d.label(0xC226, 'wksp_tube_transfer_addr', length=1, group='ram_workspace', access='w', description="Tube transfer address for the current operation (4 bytes), when data is moving via the Tube.")
 d.label(0xC227, 'wksp_tube_transfer_addr_1', length=1, group='ram_workspace', access='rw')
 d.label(0xC228, 'wksp_tube_xfer_addr_2', length=1, group='ram_workspace', access='rw')
@@ -5096,54 +5161,20 @@ d.label(0xC233, 'wksp_last_access_drive', length=1, group='ram_workspace', acces
 d.label(0xC234, 'wksp_object_sector', length=1, group='ram_workspace', access='rw', description="Sector address of the object (file or directory) being processed, low byte (3 bytes).")
 d.label(0xC235, 'wksp_object_sector_mid', length=1, group='ram_workspace', access='rw')
 d.label(0xC236, 'wksp_object_sector_hi', length=1, group='ram_workspace', access='rw')
-d.label(0xC237, 'wksp_object_size', length=1, group='ram_workspace', access='rw', description="Size in bytes of the object being processed, low byte (3 bytes).")
-d.label(0xC238, 'wksp_object_size_mid', length=1, group='ram_workspace', access='rw')
-d.label(0xC239, 'wksp_object_size_hi', length=1, group='ram_workspace', access='rw')
 d.label(0xC23A, 'wksp_alloc_sector', length=1, group='ram_workspace', access='rw', description="Start sector of a newly allocated region.")
 d.label(0xC23B, 'wksp_saved_count', length=1, group='ram_workspace', access='rw', description="Saved sector / entry count.")
-d.label(0xC23C, 'wksp_saved_count_1', length=1, group='ram_workspace', access='rw')
 d.label(0xC23D, 'wksp_alloc_size', length=1, group='ram_workspace', access='rw', description="Size of a newly allocated region, low byte (3 bytes).")
-d.label(0xC23E, 'wksp_alloc_size_mid', length=1, group='ram_workspace', access='w')
 d.label(0xC23F, 'wksp_alloc_size_hi', length=1, group='ram_workspace', access='rw')
 d.label(0xC240, 'wksp_osfile_block', length=1, group='ram_workspace', access='rw', description="OSFILE control block built and parsed here: filename pointer, load/exec/start/end addresses and attributes.")
 d.label(0xC241, 'wksp_osfile_block_1', length=1, group='ram_workspace', access='rw')
 d.label(0xC242, 'wksp_osfile_load_addr', length=1, group='ram_workspace', access='rw', description="OSFILE load address (4 bytes).")
 d.label(0xC243, 'wksp_osfile_load_addr_1', length=1, group='ram_workspace', access='rw')
-d.label(0xC246, 'wksp_osfile_exec_addr', length=1, group='ram_workspace', access='w', description="OSFILE execution address (4 bytes).")
-d.label(0xC247, 'wksp_osfile_exec_addr_1', length=1, group='ram_workspace', access='w')
-d.label(0xC248, 'wksp_osfile_exec_addr_2', length=1, group='ram_workspace', access='w')
-d.label(0xC249, 'wksp_osfile_exec_addr_3', length=1, group='ram_workspace', access='w')
-d.label(0xC24A, 'wksp_osfile_start_addr', length=1, group='ram_workspace', access='w', description="OSFILE start address / length, byte 0 (4 bytes).")
-d.label(0xC24B, 'wksp_osfile_start_addr_1', length=1, group='ram_workspace', access='w')
-d.label(0xC24C, 'wksp_osfile_start_addr_2', length=1, group='ram_workspace', access='w')
-d.label(0xC24D, 'wksp_osfile_start_addr_3', length=1, group='ram_workspace', access='w')
-d.label(0xC24F, 'wksp_osfile_end_addr_1', length=1, group='ram_workspace', access='rw')
-d.label(0xC250, 'wksp_osfile_end_addr_2', length=1, group='ram_workspace', access='w')
-d.label(0xC252, 'wksp_osfile_attr', length=1, group='ram_workspace', access='rw', description="Object attributes (access bits) in the OSFILE block.")
-d.label(0xC253, 'wksp_osfile_attr_1', length=1, group='ram_workspace', access='w')
-d.label(0xC254, 'wksp_osfile_attr_2', length=1, group='ram_workspace', access='w')
 d.label(0xC25D, 'wksp_access_accum', length=1, group='ram_workspace', access='rw', description="Accumulator for summing free space and sizes, low byte (3 bytes).")
 d.label(0xC25E, 'wksp_access_accum_1', length=1, group='ram_workspace', access='w')
 d.label(0xC25F, 'wksp_free_space_total', length=1, group='ram_workspace', access='w', description="Running total of free space (high byte of the accumulator).")
-d.label(0xC260, 'wksp_compact_start_page', length=1, group='ram_workspace', access='rw', description="Start page of the buffer used during *COMPACT.")
-d.label(0xC261, 'wksp_compact_length', length=1, group='ram_workspace', access='rw', description="Length of data held in the compaction buffer.")
 d.label(0xC262, 'wksp_object_name', length=1, group='ram_workspace', access='rw', description="Name of the object being processed (10 bytes).")
 d.label(0xC263, 'wksp_object_name_1', length=1, group='ram_workspace', access='w')
-d.label(0xC26C, 'wksp_saved_dir_sector', length=1, group='ram_workspace', access='rw', description="Saved directory sector.")
 d.label(0xC26F, 'wksp_drive_number', length=1, group='ram_workspace', access='rw', description="Working drive number (e.g. for *MOUNT).")
-d.label(0xC270, 'wksp_new_parent_sector', length=1, group='ram_workspace', access='rw', description="New parent-directory sector for a created or moved object.")
-d.label(0xC273, 'wksp_dest_drive', length=1, group='ram_workspace', access='r', description="Destination drive for *COPY / *RENAME.")
-d.label(0xC274, 'wksp_dest_name', length=1, group='ram_workspace', access='rw', description="Destination object name (for *COPY / *RENAME).")
-d.label(0xC27E, 'wksp_dest_filename_end', length=1, group='ram_workspace', access='w', description="End marker of the destination filename.")
-d.label(0xC27F, 'wksp_copy_name_ptr', length=1, group='ram_workspace', access='w', description="Pointer to the source name during *COPY, low byte (high at &C280).")
-d.label(0xC280, 'wksp_copy_name_ptr_hi', length=1, group='ram_workspace', access='w')
-d.label(0xC289, 'wksp_copy_osfile_params', length=1, group='ram_workspace', access='rw', description="Saved source OSFILE parameters during *COPY.")
-d.label(0xC28C, 'wksp_copy_osfile_exec', length=1, group='ram_workspace', access='rw')
-d.label(0xC28D, 'wksp_copy_dest_params', length=1, group='ram_workspace', access='w', description="Destination OSFILE parameters during *COPY.")
-d.label(0xC291, 'wksp_filename_save', length=1, group='ram_workspace', access='rw', description="Saved filename pointer, low byte (high at &C292).")
-d.label(0xC292, 'wksp_filename_save_hi', length=1, group='ram_workspace', access='rw')
-d.label(0xC293, 'wksp_entry_save', length=1, group='ram_workspace', access='rw', description="Saved directory-entry pointer, low byte (high at &C294).")
-d.label(0xC294, 'wksp_entry_save_hi', length=1, group='ram_workspace', access='rw')
 d.label(0xC295, 'wksp_osgbpb_end_ptr', length=1, group='ram_workspace', access='rw', description="OSGBPB working end pointer.")
 d.label(0xC296, 'wksp_osgbpb_sector_lo', length=1, group='ram_workspace', access='rw', description="OSGBPB working sector, low byte (3 bytes).")
 d.label(0xC297, 'wksp_osgbpb_sector_mid', length=1, group='ram_workspace', access='rw')
@@ -5152,22 +5183,13 @@ d.label(0xC29A, 'wksp_new_ptr_lo', length=1, group='ram_workspace', access='rw',
 d.label(0xC29B, 'wksp_new_ptr_mid', length=1, group='ram_workspace', access='rw')
 d.label(0xC29C, 'wksp_new_ptr_mid_hi', length=1, group='ram_workspace', access='rw')
 d.label(0xC29D, 'wksp_new_ptr_hi', length=1, group='ram_workspace', access='rw')
-d.label(0xC29E, 'wksp_new_ptr_4', length=1, group='ram_workspace', access='rw')
-d.label(0xC29F, 'wksp_osgbpb_wksp_9f', length=1, group='ram_workspace', access='rw')
 d.label(0xC2A0, 'wksp_ch_buf_sector', length=1, group='ram_workspace', access='rw', description="Current sector held in the channel buffer.")
 d.label(0xC2A1, 'wksp_ch_buf_sector_1', length=1, group='ram_workspace', access='rw')
 d.label(0xC2A2, 'wksp_copy_read_sector', length=1, group='ram_workspace', access='rw', description="*COPY source (read) sector, byte 0.")
 d.label(0xC2A3, 'wksp_copy_read_sector_1', length=1, group='ram_workspace', access='rw')
-d.label(0xC2A4, 'wksp_copy_read_sector_2', length=1, group='ram_workspace', access='rw')
-d.label(0xC2A5, 'wksp_copy_write_sector', length=1, group='ram_workspace', access='rw', description="*COPY destination (write) sector, byte 0.")
-d.label(0xC2A6, 'wksp_copy_write_sector_1', length=1, group='ram_workspace', access='rw')
-d.label(0xC2A7, 'wksp_copy_write_sector_2', length=1, group='ram_workspace', access='rw')
 d.label(0xC2A8, 'wksp_copy_src_sector', length=1, group='ram_workspace', access='rw', description="*COPY source sector working copy.")
-d.label(0xC2A9, 'wksp_copy_src_sector_1', length=1, group='ram_workspace', access='rw')
 d.label(0xC2AA, 'wksp_copy_src_sector_2', length=1, group='ram_workspace', access='rw')
 d.label(0xC2AB, 'wksp_copy_dest_sector', length=1, group='ram_workspace', access='rw', description="*COPY destination sector working copy.")
-d.label(0xC2AC, 'wksp_copy_dest_sector_1', length=1, group='ram_workspace', access='w')
-d.label(0xC2AD, 'wksp_copy_dest_sector_2', length=1, group='ram_workspace', access='w')
 d.label(0xC2B4, 'wksp_osgbpb_func', length=1, group='ram_workspace', access='rw', description="OSGBPB function code (1-8).")
 d.label(0xC2B5, 'wksp_osgbpb_mode', length=1, group='ram_workspace', access='rw', description="OSGBPB open mode / extension flag.")
 d.label(0xC2B6, 'wksp_osgbpb_start', length=1, group='ram_workspace', access='rw', description="OSGBPB transfer start position.")
@@ -5176,19 +5198,9 @@ d.label(0xC2B8, 'wksp_osgbpb_data_addr', length=1, group='ram_workspace', access
 d.label(0xC2B9, 'wksp_osgbpb_data_addr_1', length=1, group='ram_workspace', access='rw')
 d.label(0xC2BA, 'wksp_osgbpb_data_addr_2', length=1, group='ram_workspace', access='rw')
 d.label(0xC2BB, 'wksp_osgbpb_data_addr_3', length=1, group='ram_workspace', access='rw')
-d.label(0xC2BC, 'wksp_osgbpb_wksp_bc', length=1, group='ram_workspace', access='rw')
-d.label(0xC2BD, 'wksp_osgbpb_byte_count', length=1, group='ram_workspace', access='rw', description="OSGBPB byte count for the transfer.")
-d.label(0xC2BE, 'wksp_osgbpb_name_offset', length=1, group='ram_workspace', access='rw', description="OSGBPB offset into the name being read or written.")
-d.label(0xC2BF, 'wksp_saved_drive_2', length=1, group='ram_workspace', access='rw', description="Second saved drive number.")
 d.label(0xC2C0, 'wksp_search_flag', length=1, group='ram_workspace', access='rw', description="Directory-search state flag.")
 d.label(0xC2C1, 'wksp_workspace_checksum', length=1, group='ram_workspace', access='rw', description="Checksum of critical workspace, validated to detect corruption.")
 d.label(0xC2C2, 'wksp_drive_change_mask', length=1, group='ram_workspace', access='rw', description="Bit mask of drives whose media may have changed.")
-d.label(0xC2C3, 'wksp_prev_clock', length=1, group='ram_workspace', access='rw', description="Previous clock reading, for elapsed-time comparison.")
-d.label(0xC2C8, 'wksp_clock', length=1, group='ram_workspace', access='rw', description="Cached system clock value, byte 0 (5-byte TIME).")
-d.label(0xC2C9, 'wksp_clock_1', length=1, group='ram_workspace', access='r')
-d.label(0xC2CA, 'wksp_clock_2', length=1, group='ram_workspace', access='r')
-d.label(0xC2CB, 'wksp_clock_3', length=1, group='ram_workspace', access='r')
-d.label(0xC2CC, 'wksp_clock_4', length=1, group='ram_workspace', access='r')
 d.label(0xC2CD, 'wksp_clock_5', length=1, group='ram_workspace', access='rw')
 d.label(0xC2CE, 'wksp_error_suppress', length=1, group='ram_workspace', access='rw', description="Flag suppressing error reporting in some code paths.")
 d.label(0xC2CF, 'wksp_bput_modified', length=1, group='ram_workspace', access='rw', description="Flag: the current channel buffer was modified by OSBPUT and needs flushing.")
@@ -5196,20 +5208,10 @@ d.label(0xC2D0, 'wksp_err_sector', length=1, group='ram_workspace', access='rw',
 d.label(0xC2D1, 'wksp_err_sector_mid', length=1, group='ram_workspace', access='w')
 d.label(0xC2D2, 'wksp_err_sector_hi', length=1, group='ram_workspace', access='rw')
 d.label(0xC2D3, 'wksp_err_code', length=1, group='ram_workspace', access='rw', description="Last disc error code.")
-d.label(0xC2D4, 'wksp_err_handle', length=1, group='ram_workspace', access='rw', description="File handle associated with the last error.")
 d.label(0xC2D5, 'wksp_cur_channel', length=1, group='ram_workspace', access='rw', description="Current open-file channel number.")
 d.label(0xC2D6, 'wksp_cmd_tail', length=1, group='ram_workspace', access='rw', description="Pointer to the *command tail, low byte (high at &C2D7).")
 d.label(0xC2D7, 'wksp_cmd_tail_hi', length=1, group='ram_workspace', access='rw')
 d.label(0xC2D8, 'wksp_compaction_reported', length=1, group='ram_workspace', access='rw', description="Flag: a compaction-needed condition has already been reported.")
-d.label(0xC2E0, 'wksp_fdc_xfer_mode', length=1, group='ram_workspace', access='rw', description="WD1770 transfer direction / mode for the current floppy operation.")
-d.label(0xC2E1, 'wksp_nmi_owner', length=1, group='ram_workspace', access='rw', description="Owner of the NMI, claimed during disc transfers and released afterwards.")
-d.label(0xC2E2, 'wksp_format_page', length=1, group='ram_workspace', access='rw', description="Page counter / buffer during *FORMAT.")
-d.label(0xC2E3, 'wksp_err_number', length=1, group='ram_workspace', access='rw', description="Working error number.")
-d.label(0xC2E4, 'wksp_fdc_head_state', length=1, group='ram_workspace', access='rw', description="WD1770 head / load state.")
-d.label(0xC2E5, 'wksp_fdc_track_0', length=1, group='ram_workspace', access='rw', description="Last known track for drive 0 (head-position cache).")
-d.label(0xC2E6, 'wksp_fdc_track_1', length=1, group='ram_workspace', access='rw', description="Last known track for drive 1 (head-position cache).")
-d.label(0xC2E7, 'wksp_stack_save', length=1, group='ram_workspace', access='rw', description="Saved stack pointer for error recovery.")
-d.label(0xC2E8, 'wksp_fdc_cmd_step', length=1, group='ram_workspace', access='rw', description="WD1770 Type I stepping-rate setting (from keyboard link 3); copied into nmi_step_rate for the NMI transfer.")
 d.label(0xC300, 'wksp_csd_name', length=1, group='ram_workspace', access='rw', description="Name of the current selected directory (CSD), 10 characters.")
 d.label(0xC30A, 'wksp_lib_name', length=1, group='ram_workspace', access='w', description="Name of the library directory, 10 characters.")
 d.label(0xC313, 'wksp_csd_sector', length=1, group='ram_workspace', access='rw', description="CSD sector marker / validity byte.")
@@ -5222,7 +5224,6 @@ d.label(0xC319, 'wksp_lib_sector_lo', length=1, group='ram_workspace', access='r
 d.label(0xC31A, 'wksp_lib_sector_mid', length=1, group='ram_workspace', access='rw')
 d.label(0xC31B, 'wksp_lib_sector_hi', length=1, group='ram_workspace', access='rw')
 d.label(0xC31C, 'wksp_prev_dir_sector', length=1, group='ram_workspace', access='rw', description="Previous directory (^) sector marker / validity byte.")
-d.label(0xC31D, 'wksp_prev_dir_sector_lo', length=1, group='ram_workspace', access='w', description="Sector of the previous directory, low byte (3 bytes).")
 d.label(0xC31E, 'wksp_prev_dir_sector_mid', length=1, group='ram_workspace', access='w')
 d.label(0xC31F, 'wksp_prev_dir_sector_hi', length=1, group='ram_workspace', access='rw')
 d.label(0xC320, 'wksp_flags_save', length=1, group='ram_workspace', access='rw', description="Saved status flags.")
@@ -5260,60 +5261,29 @@ d.label(0xC8D6, 'dir_parent_sector', length=1, group='dir_buffer', access='w', d
 d.label(0xC8D9, 'dir_title', length=1, group='dir_buffer', access='rw', description="Directory title string, stored in the footer.")
 d.label(0xC8FA, 'dir_master_sequence', length=1, group='dir_buffer', access='rw', description="Master sequence number in the footer, bumped on each change to detect concurrent updates.")
 d.label(0xC8FB, 'dir_identity_string', length=1, group='dir_buffer', access='rw', description="Footer identity string ('Hugo'); must match the header's copy to validate the directory.")
-d.label(0xC900, 'ra_buffer_1', length=1, group='ra_buffers', access='w', description="General-purpose buffer page 1 (&C900). Used for sector read-ahead and as scratch during directory and free-space operations; also reused as a second directory header.")
-d.label(0xCA00, 'ra_buffer_2', length=1, group='ra_buffers', access='w', description="General-purpose buffer page 2 (&CA00).")
-d.label(0xCB00, 'ra_buffer_3', length=1, group='ra_buffers', access='w', description="General-purpose buffer page 3 (&CB00).")
-d.label(0xCC00, 'ra_buffer_4', length=1, group='ra_buffers', access='w', description="General-purpose buffer page 4 (&CC00).")
-d.label(0xCD00, 'ra_buffer_5', length=1, group='ra_buffers', access='w', description="General-purpose buffer page 5 (&CD00); also holds a second directory image when an operation works on two directories at once.")
-d.label(0xCDCC, 'dir2_name', length=1, group='ra_buffers', access='w', description="Footer name of the second directory held in the &CD00 buffer (used by operations that touch two directories, such as *COPY or rename across directories).")
-d.label(0xCDD6, 'dir2_parent_sector', length=1, group='ra_buffers', access='w', description="Parent-directory sector of the second directory, in its footer.")
-d.label(0xCDD9, 'dir2_title', length=1, group='ra_buffers', access='w', description="Title of the second directory, in its footer.")
-d.label(0xCDFA, 'dir2_master_sequence', length=1, group='ra_buffers', access='w', description="Master sequence number of the second directory, in its footer.")
-d.label(0xFE30, 'romsel', length=1, group='mmio', access='w',
-        description="Paged-ROM select latch. ADFS writes a bank number "
-        "here to page in sideways ROM 0 (and to restore the previous "
-        "bank afterwards) when reaching code or data in another bank.")
-d.label(0xFE44, 'system_via_t1c_l', length=1, group='mmio', access='r',
-        description="System VIA Timer 1 counter, low byte. ADFS reads the "
-        "free-running counter to seed the low byte of a newly formatted "
-        "disc's identifier; the read also clears the Timer 1 interrupt "
-        "flag.")
 d.label(0xFE80, 'scsi_data', length=1, group='mmio', access='rw',
-        description="SCSI data-bus register. Each read or write transfers "
-        "one byte to or from the Adaptec ACB-4000 controller during the "
-        "data, status, message and command phases of the SCSI handshake.")
-d.label(0xFE80, 'fdc_1770_drive_control', length=1, group='mmio', access='rw',
-        description="WD1770 drive-control latch (external to the FDC). "
-        "Selects the drive, side and density, and drives the controller "
-        "reset line.")
+        description="AIV SCSI adapter data register (MODEM0). A read returns "
+        "the SCSI data bus, inverted by the adapter to positive logic. A write "
+        "drives the data bus without inversion, so VFS inverts each byte "
+        "itself (EOR #&FF) before writing it, to meet the bus's active-low "
+        "convention.")
 d.label(0xFE81, 'scsi_status', length=1, group='mmio', access='r',
-        description="SCSI bus-status register. Reflects the control-bus "
-        "phase lines (BSY, REQ, C/D, I/O, MSG) so the driver can step "
-        "through the SCSI handshake.")
+        description="AIV SCSI adapter status register (MODEM1). Bit 0 MSG, "
+        "bit 1 BSY, bit 5 REQ, bit 6 I/O and bit 7 C/D, all positive logic; "
+        "bit 4 is the adapter's interrupt flag, which on this board reads "
+        "active-low. VFS reads it twice until two reads agree, because the "
+        "lines can change while the bus is being sampled.")
 d.label(0xFE82, 'scsi_select', length=1, group='mmio', access='w',
-        description="SCSI select register. A write asserts SEL to start "
-        "the selection phase and address the controller.")
+        description="AIV SCSI adapter select register (MODEM2). A write "
+        "asserts SEL to begin the selection phase.")
 d.label(0xFE83, 'scsi_irq_enable', length=1, group='mmio', access='w',
-        description="SCSI interrupt-enable register. Controls whether the "
-        "host adapter raises IRQ on a SCSI data request.")
-d.label(0xFE84, 'fdc_1770_command_or_status', length=1, group='mmio',
-        access='rw',
-        description="WD1770 command register (write) / status register "
-        "(read).")
-d.label(0xFE85, 'fdc_1770_track', length=1, group='mmio', access='rw',
-        description="WD1770 track register — current track number under "
-        "the head.")
-d.label(0xFE86, 'fdc_1770_sector', length=1, group='mmio', access='rw',
-        description="WD1770 sector register — target sector for the next "
-        "read or write.")
-d.label(0xFE87, 'fdc_1770_data', length=1, group='mmio', access='rw',
-        description="WD1770 data register — byte transferred to or from "
-        "the disc.")
+        description="AIV SCSI adapter interrupt-enable register (MODEM3). "
+        "Bit 0 of the value written enables or disables the adapter's "
+        "interrupt.")
 d.label(0xFEE5, 'tube_data_register_3', length=1, group='mmio', access='rw',
         description="Tube FIFO register 3 data port. When a second "
         "processor is attached, ADFS streams file data through Tube R3 "
         "rather than moving it through host memory.")
-d.label(0xFFFF, 'nmi_patched_addr')
 # END BASELINE
 
 ir = d.disassemble()
