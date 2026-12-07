@@ -3391,14 +3391,14 @@ cpu 1
     tay                                                               ; 8bf5: a8          .        ; Transfer function code to Y
     ldx #0                                                            ; 8bf6: a2 00       ..       ; Clear current channel
     stx wksp_cur_channel                                              ; 8bf8: 8e d5 c2    ...      ; Clear current channel
-    asl a                                                             ; 8bfb: 0a          .        ; A = function * 2 (table index)
+    asl a                                                             ; 8bfb: 0a          .        ; A*2: bit 7 of A is lost (&80-&87 alias 0-7)
     tax                                                               ; 8bfc: aa          .        ; Transfer A*2 to X
-    inx                                                               ; 8bfd: e8          .        ; X = A*2 + 1 (skip table base)
+    inx                                                               ; 8bfd: e8          .        ; X = 2A+2: &FF wraps to 0
     inx                                                               ; 8bfe: e8          .        ; X = A*2 + 2 (dispatch table offset)
-    bmi return_17                                                     ; 8bff: 30 1e       0.       ; Function < 0? Invalid
-    cpx #&12                                                          ; 8c01: e0 12       ..       ; Function >= 8? Invalid
-    bcs return_17                                                     ; 8c03: b0 1a       ..       ; Function >= 8: unsupported
-    lda tbl_osfile_dispatch_hi,x                                      ; 8c05: bd 21 8c    .!.      ; Push dispatch address high byte
+    bmi return_17                                                     ; 8bff: 30 1e       0.       ; X >= &80 (A=&3F-&7E or &BF-&FE): ignore
+    cpx #&12                                                          ; 8c01: e0 12       ..       ; Beyond A=7?
+    bcs return_17                                                     ; 8c03: b0 1a       ..       ; Yes: ignore
+    lda tbl_osfile_dispatch_hi,x                                      ; 8c05: bd 21 8c    .!.      ; Handler address high byte
     bne push_osfile_handler                                           ; 8c08: d0 03       ..       ; Non-zero high byte: dispatch
     jmp store_error_sector                                            ; 8c0a: 4c c3 82    L..      ; Zero: raise "Disc read only"
 ; &8c0d referenced 1 time by &8c08

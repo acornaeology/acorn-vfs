@@ -26251,7 +26251,7 @@
       "bytes": [
         10
       ],
-      "comment_inline": "A = function * 2 (table index)",
+      "comment_inline": "A*2: bit 7 of A is lost (&80-&87 alias 0-7)",
       "type": "code",
       "mnemonic": "asl"
     },
@@ -26269,7 +26269,7 @@
       "bytes": [
         232
       ],
-      "comment_inline": "X = A*2 + 1 (skip table base)",
+      "comment_inline": "X = 2A+2: &FF wraps to 0",
       "type": "code",
       "mnemonic": "inx"
     },
@@ -26288,7 +26288,7 @@
         48,
         30
       ],
-      "comment_inline": "Function < 0? Invalid",
+      "comment_inline": "X >= &80 (A=&3F-&7E or &BF-&FE): ignore",
       "type": "code",
       "mnemonic": "bmi",
       "operand": "return_17",
@@ -26301,7 +26301,7 @@
         224,
         18
       ],
-      "comment_inline": "Function >= 8? Invalid",
+      "comment_inline": "Beyond A=7?",
       "type": "code",
       "mnemonic": "cpx",
       "operand": "#&12"
@@ -26312,7 +26312,7 @@
         176,
         26
       ],
-      "comment_inline": "Function >= 8: unsupported",
+      "comment_inline": "Yes: ignore",
       "type": "code",
       "mnemonic": "bcs",
       "operand": "return_17",
@@ -26326,7 +26326,7 @@
         33,
         140
       ],
-      "comment_inline": "Push dispatch address high byte",
+      "comment_inline": "Handler address high byte",
       "type": "code",
       "mnemonic": "lda",
       "operand": "tbl_osfile_dispatch_hi,x",
